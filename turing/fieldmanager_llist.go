@@ -1,5 +1,6 @@
 package turing
 
+// FMmap: A field manager that is based on linked lists
 type FMllist[F FieldValue] struct {
 	list *Linkedlist[*Field[F]]
 }

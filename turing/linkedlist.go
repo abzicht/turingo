@@ -1,12 +1,6 @@
 package turing
 
-type node[T any] struct {
-	index FieldIndex
-	t     T
-	prev  *node[T]
-	next  *node[T]
-}
-
+// Linkedlist: A linked list
 type Linkedlist[T any] struct {
 	headPos *node[T] // head as in r/w head. Not the start of the list.
 }
@@ -31,6 +25,14 @@ func (l *Linkedlist[T]) Get(index FieldIndex) (val T, found bool) {
 		return
 	}
 	return l.headPos.get(index)
+}
+
+// node: Internal, used by LinkedList
+type node[T any] struct {
+	index FieldIndex
+	t     T
+	prev  *node[T]
+	next  *node[T]
 }
 
 func newNode[T any](index FieldIndex, value T) *node[T] {

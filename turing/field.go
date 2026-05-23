@@ -4,18 +4,21 @@ package turing
 
 import "github.com/abzicht/gogenericfunc/fun"
 
+// FieldIndex: Index that identifies a field in a single band
 type FieldIndex int64
 
 type Field[F FieldValue] struct {
 	value fun.Option[F]
 }
 
+// NewField: Create a new, empty field
 func NewField[F FieldValue]() *Field[F] {
 	field := new(Field[F])
 	field.value = fun.NewNone[F]()
 	return field
 }
 
+// WithValue: Extend a field with a given value
 func (field *Field[F]) WithValue(value F) *Field[F] {
 	field.value = fun.NewSome[F](value)
 	return field
@@ -32,6 +35,7 @@ func (field *Field[F]) GetValue() (val F, isInitialized bool) {
 	panic("Unknown option type")
 }
 
+// IsEmpty: Return true, if the field has no value
 func (field *Field[F]) IsEmpty() bool {
 	switch field.value.(type) {
 	case fun.Some[F]:

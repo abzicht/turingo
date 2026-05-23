@@ -4,70 +4,70 @@ package turing
 
 import "github.com/abzicht/gogenericfunc/fun"
 
-type BandDirection int
+type TapeDirection int
 
 const (
-	Left  BandDirection = -1
-	None  BandDirection = 0
-	Right BandDirection = 1
+	Left  TapeDirection = -1
+	None  TapeDirection = 0
+	Right TapeDirection = 1
 )
 
-// The input/output/working band of a Turing Machine. Holds a manager of the
-// band's fields and the current band head.
-type Band[F FieldValue] struct {
+// The input/output/working tape of a Turing Machine. Holds a manager of the
+// tape's fields and the current tape head.
+type Tape[F FieldValue] struct {
 	head         FieldIndex
 	fieldManager FieldManager[F]
-	logger       fun.Option[BandLogger[F]]
+	logger       fun.Option[TapeLogger[F]]
 }
 
-// NewBand: Create a new band with a given head position. Assigns a field
-// manager to the band
-func NewBand[F FieldValue](head FieldIndex, fieldManager FieldManager[F]) *Band[F] {
-	band := new(Band[F])
-	band.head = head
-	band.fieldManager = fieldManager
-	band.logger = fun.NewNone[BandLogger[F]]()
-	return band
+// NewTape: Create a new tape with a given head position. Assigns a field
+// manager to the tape
+func NewTape[F FieldValue](head FieldIndex, fieldManager FieldManager[F]) *Tape[F] {
+	tape := new(Tape[F])
+	tape.head = head
+	tape.fieldManager = fieldManager
+	tape.logger = fun.NewNone[TapeLogger[F]]()
+	return tape
 }
 
-// Move the head on the band
-func (band *Band[F]) Move(move BandDirection) *Band[F] {
-	band.logger.FlatMap(func(logger BandLogger[F]) fun.Option[BandLogger[F]] {
-		logger.LogMove(band, band.head, move)
-		return band.logger
+// Move the head on the tape
+func (tape *Tape[F]) Move(move TapeDirection) *Tape[F] {
+	tape.logger.FlatMap(func(logger TapeLogger[F]) fun.Option[TapeLogger[F]] {
+		logger.LogMove(tape, tape.head, move)
+		return tape.logger
 	})
 	switch move {
 	case Left:
-		band.head -= 1
+		tape.head -= 1
 	case Right:
-		band.head += 1
+		tape.head += 1
 	}
-	return band
+	return tape
 }
 
 // Read the value of the field that the head is currently located at
-func (band *Band[F]) Read() (val F, isInitialized bool) {
-	field := band.fieldManager.GetField(band.head)
-	band.logger.FlatMap(func(logger BandLogger[F]) fun.Option[BandLogger[F]] {
-		logger.LogRead(band, band.head, field)
-		return band.logger
+func (tape *Tape[F]) Read() (val F, isInitialized bool) {
+	field := tape.fieldManager.GetField(tape.head)
+	tape.logger.FlatMap(func(logger TapeLogger[F]) fun.Option[TapeLogger[F]] {
+		logger.LogRead(tape, tape.head, field)
+		return tape.logger
 	})
 	return field.GetValue()
 }
 
 // Write a value to the field that the head is currently located at
-func (band *Band[F]) Write(val F) *Band[F] {
-	field := band.fieldManager.GetField(band.head)
-	band.logger.FlatMap(func(logger BandLogger[F]) fun.Option[BandLogger[F]] {
-		logger.LogWrite(band, band.head, field, val)
-		return band.logger
+func (tape *Tape[F]) Write(val F) *Tape[F] {
+	field := tape.fieldManager.GetField(tape.head)
+	tape.logger.FlatMap(func(logger TapeLogger[F]) fun.Option[TapeLogger[F]] {
+		logger.LogWrite(tape, tape.head, field, val)
+		return tape.logger
 	})
-	band.fieldManager.SetField(band.head, field.WithValue(val))
-	return band
+	tape.fieldManager.SetField(tape.head, field.WithValue(val))
+	return tape
 }
 
-// Extend the band with a logger that logs read/write/move events
-func (band *Band[F]) WithLogger(bandLogger BandLogger[F]) *Band[F] {
-	band.logger = fun.NewSome[BandLogger[F]](bandLogger)
-	return band
+// Extend the tape with a logger that logs read/write/move events
+func (tape *Tape[F]) WithLogger(tapeLogger TapeLogger[F]) *Tape[F] {
+	tape.logger = fun.NewSome[TapeLogger[F]](tapeLogger)
+	return tape
 }

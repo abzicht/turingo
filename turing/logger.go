@@ -1,8 +1,8 @@
 package turing
 
-// BandLogger: Logger for band updates
-type BandLogger[F FieldValue] interface {
-	LogRead(*Band[F], FieldIndex, *Field[F])
-	LogWrite(*Band[F], FieldIndex, *Field[F], F)
-	LogMove(*Band[F], FieldIndex, BandDirection)
+// TapeLogger: Logger for tape updates
+type TapeLogger[F FieldValue] interface {
+	LogRead(*Tape[F], FieldIndex, *Field[F])
+	LogWrite(*Tape[F], FieldIndex, *Field[F], F)
+	LogMove(*Tape[F], FieldIndex, TapeDirection)
 }

@@ -2,7 +2,7 @@
 
 package turing
 
-// FieldManager: Interface for accessing fields in a band. Can use various
+// FieldManager: Interface for accessing fields in a tape. Can use various
 // approaches under its hood (simple array, linked list, buckets, etc.) for
 // desired optimization.
 type FieldManager[F FieldValue] interface {

@@ -6,105 +6,105 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func testBand(t *testing.T, band *Band[FieldValueInt32]) {
+func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	// --.-- < head
 	// ----- < values
 	{
-		_, init := band.Read()
+		_, init := tape.Read()
 		assert.False(t, init)
 	}
 	// --.--
 	// --5--
-	band.Write(5)
+	tape.Write(5)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(5), val)
 	}
 	// -.---
 	// --5--
-	band.Move(Left)
+	tape.Move(Left)
 	{
-		_, init := band.Read()
+		_, init := tape.Read()
 		assert.False(t, init)
 	}
 	// -.---
 	// -05--
-	band.Write(0)
+	tape.Write(0)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(0), val)
 	}
 	// --.--
 	// -05--
-	band.Move(Right)
+	tape.Move(Right)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(5), val)
 	}
 	// ---.-
 	// -05--
-	band.Move(Right)
+	tape.Move(Right)
 	{
-		_, init := band.Read()
+		_, init := tape.Read()
 		assert.False(t, init)
 	}
 	// --.--
 	// -05--
-	band.Move(Left)
+	tape.Move(Left)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(5), val)
 	}
 	// --.--
 	// -01--
-	band.Write(1)
+	tape.Write(1)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(1), val)
 	}
 	// ---.-
 	// -01--
-	band.Move(Right)
+	tape.Move(Right)
 	{
-		_, init := band.Read()
+		_, init := tape.Read()
 		assert.False(t, init)
 	}
 	// ---.-
 	// -012-
-	band.Write(2)
+	tape.Write(2)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(2), val)
 	}
 	// ----.
 	// -012-
-	band.Move(Right)
+	tape.Move(Right)
 	// ----.
 	// -0123
-	band.Write(3)
+	tape.Write(3)
 	{
-		val, init := band.Read()
+		val, init := tape.Read()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(3), val)
 	}
 }
 
-func TestBand(t *testing.T) {
+func TestTape(t *testing.T) {
 	{
 		fmLlist := NewFMllist[FieldValueInt32]()
-		band1 := NewBand[FieldValueInt32](0, fmLlist)
-		testBand(t, band1)
+		tape1 := NewTape[FieldValueInt32](0, fmLlist)
+		testTape(t, tape1)
 	}
 
 	{
 		fmMap := NewFMmap[FieldValueInt32]()
-		band2 := NewBand[FieldValueInt32](0, fmMap)
-		testBand(t, band2)
+		tape2 := NewTape[FieldValueInt32](0, fmMap)
+		testTape(t, tape2)
 	}
 }

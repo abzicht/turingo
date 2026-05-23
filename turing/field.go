@@ -4,7 +4,7 @@ package turing
 
 import "github.com/abzicht/gogenericfunc/fun"
 
-// FieldIndex: Index that identifies a field in a single band
+// FieldIndex: Index that identifies a field in a single tape
 type FieldIndex int64
 
 type Field[F FieldValue] struct {

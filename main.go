@@ -9,12 +9,12 @@ import (
 )
 
 func main() {
-	//band := turing.NewBand[turing.FieldValueInt32](0, turing.NewFMmap[turing.FieldValueInt32]())
+	//tape := turing.NewTape[turing.FieldValueInt32](0, turing.NewFMmap[turing.FieldValueInt32]())
 	llist := turing.NewFMllist[turing.FieldValueInt32]()
-	band := turing.NewBand[turing.FieldValueInt32](0, llist)
-	band.Read()
-	band.Write(1)
-	band.Move(turing.Left)
+	tape := turing.NewTape[turing.FieldValueInt32](0, llist)
+	tape.Read()
+	tape.Write(1)
+	tape.Move(turing.Left)
 
 	fmt.Println("vim-go")
 }

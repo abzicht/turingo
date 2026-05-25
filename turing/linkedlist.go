@@ -1,10 +1,30 @@
 package turing
 
-import "fmt"
+import (
+	"fmt"
+	"iter"
+)
 
-// Linkedlist: A linked list
+/*
+* Linkedlist: A linked list.
+* Optimized for consecutive operations in the same "area".
+*
+* Description
+* ===========
+* Consider the set of entries E.
+* The list remembers the entry e_i, with (i in {0..|E|-1}). e_i is the entry
+* that was accessed by the latest get/set operation.
+
+* Setting / Getting an entry e_j is performed in O(|i-j|).
+
+* This list is intended for use as "tape" in Turing Machines.
+* As those only move one entry/field at a time (|i-j|=1), its time consumption
+* in Turing Machines is O(1).
+ */
 type Linkedlist[T any] struct {
-	headPos *node[T] // head as in r/w head. Not the start of the list.
+	start   *node[T] // The leftmost element
+	end     *node[T] // The rightmost element
+	current *node[T] // The latest element that was accessed
 }
 
 func NewLinkedlist[T any]() *Linkedlist[T] {
@@ -12,21 +32,28 @@ func NewLinkedlist[T any]() *Linkedlist[T] {
 	return l
 }
 
-//	func (l *Linkedlist[T]) Set(index FieldIndex, value T) *Linkedlist[T] {
-//		if nil == l.headPos {
-//			l.headPos = newNode(index, value)
-//		} else {
-//			l.headPos = l.headPos.set(index, value)
-//		}
-//		return l
-//	}
+// Iterate over all elements in the linked list
+func (l *Linkedlist[T]) Enumerate() iter.Seq2[int64, T] {
+	return func(yield func(int64, T) bool) {
+		n := l.start
+		for nil != n {
+			if !yield(n.index, n.t) {
+				return
+			}
+			n = n.next
+		}
+	}
+}
 
-func (l *Linkedlist[T]) Set(index FieldIndex, value T) *Linkedlist[T] {
-	if nil == l.headPos {
-		l.headPos = newNode(index, value)
+// Add a new entry at the given index. Index can be any number in int64.
+func (l *Linkedlist[T]) Set(index int64, value T) *Linkedlist[T] {
+	if nil == l.current {
+		l.current = newNode(index, value)
+		l.start = l.current
+		l.end = l.current
 		return l
 	}
-	n := l.headPos
+	n := l.current
 	for {
 		if index == n.index {
 			// current node index matches
@@ -37,6 +64,7 @@ func (l *Linkedlist[T]) Set(index FieldIndex, value T) *Linkedlist[T] {
 			if nil == n.next {
 				// there is no successor, so create one
 				n = n.addSuccessor(index, value)
+				l.end = n
 				break
 			} else {
 				if index >= n.next.index {
@@ -54,6 +82,7 @@ func (l *Linkedlist[T]) Set(index FieldIndex, value T) *Linkedlist[T] {
 			if nil == n.prev {
 				// there is no predecessor, so create one
 				n = n.addPredecessor(index, value)
+				l.start = n
 				break
 			} else {
 				if index <= n.prev.index {
@@ -70,16 +99,18 @@ func (l *Linkedlist[T]) Set(index FieldIndex, value T) *Linkedlist[T] {
 	}
 	// Update the head position to the new node (the next added node is
 	// probably nearby)
-	l.headPos = n
+	l.current = n
 	return l
 }
 
-func (l *Linkedlist[T]) Get(index FieldIndex) (val T, found bool) {
+// Return the value at the given index. found is false, iff there is no
+// matching entry.
+func (l *Linkedlist[T]) Get(index int64) (val T, found bool) {
 	found = false
-	if nil == l.headPos {
+	if nil == l.current {
 		return
 	}
-	n := l.headPos
+	n := l.current
 	for {
 		if index == n.index {
 			// current node index matches
@@ -118,26 +149,27 @@ func (l *Linkedlist[T]) Get(index FieldIndex) (val T, found bool) {
 	}
 	// Update the head position to the found node (the next searched node is
 	// probably nearby)
-	l.headPos = n
+	l.current = n
 	return n.t, true
 }
 
 // node: Internal, used by LinkedList
 type node[T any] struct {
-	index FieldIndex
+	index int64
 	t     T
 	prev  *node[T]
 	next  *node[T]
 }
 
-func newNode[T any](index FieldIndex, value T) *node[T] {
+func newNode[T any](index int64, value T) *node[T] {
 	n := new(node[T])
 	n.index = index
 	n.t = value
 	return n
 }
 
-func (n *node[T]) addPredecessor(index FieldIndex, value T) *node[T] {
+// Add a predecessor to the given node
+func (n *node[T]) addPredecessor(index int64, value T) *node[T] {
 	if index >= n.index {
 		panic(fmt.Sprintf("Tried to add before node with index %d a node with larger/equal index %d", n.index, index))
 	}
@@ -147,7 +179,8 @@ func (n *node[T]) addPredecessor(index FieldIndex, value T) *node[T] {
 	return prev
 }
 
-func (n *node[T]) addSuccessor(index FieldIndex, value T) *node[T] {
+// Add a successor to the given node
+func (n *node[T]) addSuccessor(index int64, value T) *node[T] {
 	if index <= n.index {
 		panic(fmt.Sprintf("Tried to append to node with index %d a node with smaller/equal index %d", n.index, index))
 	}
@@ -157,7 +190,8 @@ func (n *node[T]) addSuccessor(index FieldIndex, value T) *node[T] {
 	return next
 }
 
-func nodeAddMiddle[T any](n1, n2 *node[T], index FieldIndex, value T) *node[T] {
+// Add a node in-between two existing nodes
+func nodeAddMiddle[T any](n1, n2 *node[T], index int64, value T) *node[T] {
 	if n1.index >= n2.index {
 		panic(fmt.Sprintf("Illegal value: node 1 (%d) has larger/equal index than node 2 (%d)", n1.index, n2.index))
 	}

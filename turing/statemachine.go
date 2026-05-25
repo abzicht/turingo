@@ -21,17 +21,45 @@ type StateMachine[IF, OF, F FieldValue] struct {
 	states       []*TuringState[IF, OF, F] // All states of the machine
 }
 
+// TuringState is a single state in the StateMachine
+type TuringState[IF, OF, F FieldValue] struct {
+	transitions        []*TuringStateTransition[IF, OF, F] // Next state to be entered
+	isTerminatingState bool                                // If true, then reaching this state ends the program
+}
+
+// TuringStateTransition defines precondition and result of a transition from
+// one state to another.
+type TuringStateTransition[IF, OF, F FieldValue] struct {
+	precondition *TuringTransitionPrecondition[IF, F] // Precondition for this transition
+	result       *TuringTransitionResult[IF, OF, F]   // Next state to be entered
+}
+
+// TuringTransitionPrecondition holds all preconditions of a state transition.
+type TuringTransitionPrecondition[IF, F FieldValue] struct {
+	input   *FieldState[IF]
+	working []*FieldState[F]
+}
+
+// TuringTransitionResult holds all tape operations and a subsequent state.
+type TuringTransitionResult[IF, OF, F FieldValue] struct {
+	working        []*FieldState[F]
+	tapeDirections []TapeDirection // tapeDirections must hold the directions for both all working tapes and the input tape! len(tapeDirections) = 1 +len(working)
+	output         *FieldState[OF]
+	state          *TuringState[IF, OF, F]
+}
+
+// FieldState: Either holds a new field or indicates that this field should be
+// ignored / not updated
+type FieldState[F FieldValue] struct {
+	field  *Field[F]
+	ignore bool
+}
+
 func NewStateMachine[IF, OF, F FieldValue](initialState *TuringState[IF, OF, F], states []*TuringState[IF, OF, F]) *StateMachine[IF, OF, F] {
 	s := new(StateMachine[IF, OF, F])
 	s.initialState = initialState
 	s.states = states
 	return s
-}
-
-// TuringState is a single state in the StateMachine
-type TuringState[IF, OF, F FieldValue] struct {
-	transitions        []*TuringStateTransition[IF, OF, F] // Next state to be entered
-	isTerminatingState bool                                // If true, then reaching this state ends the program
 }
 
 // Create a new state with transitions
@@ -49,24 +77,11 @@ func NewTuringTerminatingState[IF, OF, F FieldValue]() *TuringState[IF, OF, F] {
 	return t
 }
 
-// TuringStateTransition defines precondition and result of a transition from
-// one state to another.
-type TuringStateTransition[IF, OF, F FieldValue] struct {
-	precondition *TuringTransitionPrecondition[IF, F] // Precondition for this transition
-	result       *TuringTransitionResult[IF, OF, F]   // Next state to be entered
-}
-
 func NewTuringStateTransition[IF, OF, F FieldValue](precondition *TuringTransitionPrecondition[IF, F], result *TuringTransitionResult[IF, OF, F]) *TuringStateTransition[IF, OF, F] {
 	t := new(TuringStateTransition[IF, OF, F])
 	t.precondition = precondition
 	t.result = result
 	return t
-}
-
-// TuringTransitionPrecondition holds all preconditions of a state transition.
-type TuringTransitionPrecondition[IF, F FieldValue] struct {
-	input   *FieldState[IF]
-	working []*FieldState[F]
 }
 
 func NewTuringTransitionPrecondition[IF, F FieldValue](input *FieldState[IF], working []*FieldState[F]) *TuringTransitionPrecondition[IF, F] {
@@ -89,14 +104,6 @@ func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working [
 		}
 	}
 	return true
-}
-
-// TuringTransitionResult holds all tape operations and a subsequent state.
-type TuringTransitionResult[IF, OF, F FieldValue] struct {
-	working        []*FieldState[F]
-	tapeDirections []TapeDirection // tapeDirections must hold the directions for both all working tapes and the input tape! len(tapeDirections) = 1 +len(working)
-	output         *FieldState[OF]
-	state          *TuringState[IF, OF, F]
 }
 
 func NewTuringTransitionResult[IF, OF, F FieldValue](working []*FieldState[F], tapeDirections []TapeDirection, output *FieldState[OF], state *TuringState[IF, OF, F]) *TuringTransitionResult[IF, OF, F] {
@@ -131,13 +138,6 @@ func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[OF], working []*Ta
 	}
 	// Report the resulting state to **state.
 	*state = t.state
-}
-
-// FieldState: Either holds a new field or indicates that this field should be
-// ignored / not updated
-type FieldState[F FieldValue] struct {
-	field  *Field[F]
-	ignore bool
 }
 
 func NewFieldState[F FieldValue](field *Field[F]) *FieldState[F] {

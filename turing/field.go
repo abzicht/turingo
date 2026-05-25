@@ -24,6 +24,16 @@ func (field *Field[F]) WithValue(value F) *Field[F] {
 	return field
 }
 
+func (field *Field[F]) Equals(field2 *Field[F]) bool {
+	val1, isInit1 := field.GetValue()
+	val2, isInit2 := field2.GetValue()
+	if !isInit1 && !isInit2 {
+		// Both empty
+		return true
+	}
+	return val1.Equals(val2)
+}
+
 func (field *Field[F]) GetValue() (val F, isInitialized bool) {
 	switch field.value.(type) {
 	case fun.Some[F]:

@@ -13,8 +13,8 @@ func main() {
 	llist := turing.NewFMllist[turing.FieldValueInt32]()
 	tape := turing.NewTape[turing.FieldValueInt32](0, llist)
 	tape.Read()
-	tape.Write(1)
-	tape.Move(turing.Left)
+	tape.WriteValue(1)
+	tape.Move(turing.TapeMoveLeft)
 
 	fmt.Println("vim-go")
 }

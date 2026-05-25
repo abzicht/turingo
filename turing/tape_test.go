@@ -10,86 +10,86 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	// --.-- < head
 	// ----- < values
 	{
-		_, init := tape.Read()
+		_, init := tape.ReadValue()
 		assert.False(t, init)
 	}
 	// --.--
 	// --5--
-	tape.Write(5)
+	tape.WriteValue(5)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(5), val)
 	}
 	// -.---
 	// --5--
-	tape.Move(Left)
+	tape.Move(TapeMoveLeft)
 	{
-		_, init := tape.Read()
+		_, init := tape.ReadValue()
 		assert.False(t, init)
 	}
 	// -.---
 	// -05--
-	tape.Write(0)
+	tape.WriteValue(0)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(0), val)
 	}
 	// --.--
 	// -05--
-	tape.Move(Right)
+	tape.Move(TapeMoveRight)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(5), val)
 	}
 	// ---.-
 	// -05--
-	tape.Move(Right)
+	tape.Move(TapeMoveRight)
 	{
-		_, init := tape.Read()
+		_, init := tape.ReadValue()
 		assert.False(t, init)
 	}
 	// --.--
 	// -05--
-	tape.Move(Left)
+	tape.Move(TapeMoveLeft)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(5), val)
 	}
 	// --.--
 	// -01--
-	tape.Write(1)
+	tape.WriteValue(1)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(1), val)
 	}
 	// ---.-
 	// -01--
-	tape.Move(Right)
+	tape.Move(TapeMoveRight)
 	{
-		_, init := tape.Read()
+		_, init := tape.ReadValue()
 		assert.False(t, init)
 	}
 	// ---.-
 	// -012-
-	tape.Write(2)
+	tape.WriteValue(2)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(2), val)
 	}
 	// ----.
 	// -012-
-	tape.Move(Right)
+	tape.Move(TapeMoveRight)
 	// ----.
 	// -0123
-	tape.Write(3)
+	tape.WriteValue(3)
 	{
-		val, init := tape.Read()
+		val, init := tape.ReadValue()
 		assert.True(t, init)
 		assert.Equal(t, FieldValueInt32(3), val)
 	}

@@ -1,6 +1,6 @@
 package turing
 
-type Machine[IF, OF, F CellValue] struct {
+type TuringMachine[IF, OF, F CellValue] struct {
 	input        *Tape[IF]
 	working      []*Tape[F]
 	output       *Tape[OF]
@@ -12,8 +12,8 @@ type Machine[IF, OF, F CellValue] struct {
 // OF: CellValue of    output tape
 //
 //	F: CellValue of k working tapes
-func NewMachineLList[IF, OF, F CellValue](k uint, stateMachine *StateMachine[IF, OF, F]) *Machine[IF, OF, F] {
-	m := new(Machine[IF, OF, F])
+func NewTuringMachineLList[IF, OF, F CellValue](k uint, stateMachine *StateMachine[IF, OF, F]) *TuringMachine[IF, OF, F] {
+	m := new(TuringMachine[IF, OF, F])
 	m.stateMachine = stateMachine
 	m.input = NewTape[IF](0, NewFMllist[IF]())
 	m.output = NewTape[OF](0, NewFMllist[OF]())
@@ -25,7 +25,7 @@ func NewMachineLList[IF, OF, F CellValue](k uint, stateMachine *StateMachine[IF,
 }
 
 // Write a value to the end of the input tape
-func (m *Machine[IF, OF, F]) WriteInput(val IF) {
+func (m *TuringMachine[IF, OF, F]) WriteInput(val IF) {
 	index := m.input.Max()
 	cell := m.input.ReadAt(index)
 	if !cell.IsEmpty() {
@@ -36,7 +36,7 @@ func (m *Machine[IF, OF, F]) WriteInput(val IF) {
 }
 
 // Perform one clock cycle of the Turing machine
-func (m *Machine[IF, OF, F]) ClockCycle() {
+func (m *TuringMachine[IF, OF, F]) ClockCycle() {
 	valOutput, hasOutput := m.clockCycleStateMachine()
 	if hasOutput {
 		m.output = m.output.WriteValue(valOutput).Move(TapeMoveRight)
@@ -45,6 +45,6 @@ func (m *Machine[IF, OF, F]) ClockCycle() {
 
 // Perform one clock cycle of the state machine and, if there is one, returns a
 // new value that should be written to the end of the output tape.
-func (m *Machine[IF, OF, F]) clockCycleStateMachine() (val OF, hasVal bool) {
+func (m *TuringMachine[IF, OF, F]) clockCycleStateMachine() (val OF, hasVal bool) {
 	return
 }

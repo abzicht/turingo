@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
+func testTape(t *testing.T, tape *Tape[CellValueInt32]) {
 	// --.-- < head
 	// ----- < values
 	{
@@ -19,7 +19,7 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(5), val)
+		assert.Equal(t, CellValueInt32(5), val)
 	}
 	// -.---
 	// --5--
@@ -34,7 +34,7 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(0), val)
+		assert.Equal(t, CellValueInt32(0), val)
 	}
 	// --.--
 	// -05--
@@ -42,7 +42,7 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(5), val)
+		assert.Equal(t, CellValueInt32(5), val)
 	}
 	// ---.-
 	// -05--
@@ -57,7 +57,7 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(5), val)
+		assert.Equal(t, CellValueInt32(5), val)
 	}
 	// --.--
 	// -01--
@@ -65,7 +65,7 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(1), val)
+		assert.Equal(t, CellValueInt32(1), val)
 	}
 	// ---.-
 	// -01--
@@ -80,7 +80,7 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(2), val)
+		assert.Equal(t, CellValueInt32(2), val)
 	}
 	// ----.
 	// -012-
@@ -91,20 +91,20 @@ func testTape(t *testing.T, tape *Tape[FieldValueInt32]) {
 	{
 		val, init := tape.ReadValue()
 		assert.True(t, init)
-		assert.Equal(t, FieldValueInt32(3), val)
+		assert.Equal(t, CellValueInt32(3), val)
 	}
 }
 
 func TestTape(t *testing.T) {
 	{
-		fmLlist := NewFMllist[FieldValueInt32]()
-		tape1 := NewTape[FieldValueInt32](0, fmLlist)
+		fmLlist := NewFMllist[CellValueInt32]()
+		tape1 := NewTape[CellValueInt32](0, fmLlist)
 		testTape(t, tape1)
 	}
 
 	{
-		fmMap := NewFMmap[FieldValueInt32]()
-		tape2 := NewTape[FieldValueInt32](0, fmMap)
+		fmMap := NewFMmap[CellValueInt32]()
+		tape2 := NewTape[CellValueInt32](0, fmMap)
 		testTape(t, tape2)
 	}
 }

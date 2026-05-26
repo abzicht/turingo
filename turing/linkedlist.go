@@ -18,7 +18,7 @@ import (
 * Setting / Getting an entry e_j is performed in O(|i-j|).
 
 * This list is intended for use as "tape" in Turing Machines.
-* As those only move one entry/field at a time (|i-j|=1), its time consumption
+* As those only move one entry/cell at a time (|i-j|=1), its time consumption
 * in Turing Machines is O(1).
  */
 type Linkedlist[T any] struct {

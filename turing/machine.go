@@ -1,18 +1,18 @@
 package turing
 
-type Machine[IF, OF, F FieldValue] struct {
+type Machine[IF, OF, F CellValue] struct {
 	input        *Tape[IF]
 	working      []*Tape[F]
 	output       *Tape[OF]
 	stateMachine *StateMachine[IF, OF, F]
 }
 
-// Create a new k-tape Turing Machine that uses a linked-list field manager.
-// IF: FieldValue of     input tape
-// OF: FieldValue of    output tape
+// Create a new k-tape Turing Machine that uses a linked-list cell manager.
+// IF: CellValue of     input tape
+// OF: CellValue of    output tape
 //
-//	F: FieldValue of k working tapes
-func NewMachineLList[IF, OF, F FieldValue](k uint, stateMachine *StateMachine[IF, OF, F]) *Machine[IF, OF, F] {
+//	F: CellValue of k working tapes
+func NewMachineLList[IF, OF, F CellValue](k uint, stateMachine *StateMachine[IF, OF, F]) *Machine[IF, OF, F] {
 	m := new(Machine[IF, OF, F])
 	m.stateMachine = stateMachine
 	m.input = NewTape[IF](0, NewFMllist[IF]())
@@ -27,12 +27,12 @@ func NewMachineLList[IF, OF, F FieldValue](k uint, stateMachine *StateMachine[IF
 // Write a value to the end of the input tape
 func (m *Machine[IF, OF, F]) WriteInput(val IF) {
 	index := m.input.Max()
-	field := m.input.ReadAt(index)
-	if !field.IsEmpty() {
-		// Max field is not empty. We need to step one field further right
+	cell := m.input.ReadAt(index)
+	if !cell.IsEmpty() {
+		// Max cell is not empty. We need to step one cell further right
 		index++
 	}
-	m.input = m.input.WriteTo(index, field.WithValue(val))
+	m.input = m.input.WriteTo(index, cell.WithValue(val))
 }
 
 // Perform one clock cycle of the Turing machine

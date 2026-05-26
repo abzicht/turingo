@@ -17,23 +17,23 @@ const (
 )
 
 // The input/output/working tape of a Turing Machine. Holds a manager of the
-// tape's fields and the current tape head.
-type Tape[F FieldValue] struct {
-	head         FieldIndex                // The head location of the tape writer
-	fieldManager FieldManager[F]           // The "medium" that holds the tape's fields
+// tape's cells and the current tape head.
+type Tape[F CellValue] struct {
+	head         CellIndex                // The head location of the tape writer
+	cellManager CellManager[F]           // The "medium" that holds the tape's cells
 	logger       fun.Option[TapeLogger[F]] // A logger for recording operations
-	fieldMin     FieldIndex                // The non-empty field on the tape with the minimum index
-	fieldMax     FieldIndex                // The non-empty field on the tape with the highest index
+	cellMin     CellIndex                // The non-empty cell on the tape with the minimum index
+	cellMax     CellIndex                // The non-empty cell on the tape with the highest index
 }
 
-// NewTape: Create a new tape with a given head position. Assigns a field
+// NewTape: Create a new tape with a given head position. Assigns a cell
 // manager to the tape
-func NewTape[F FieldValue](head FieldIndex, fieldManager FieldManager[F]) *Tape[F] {
+func NewTape[F CellValue](head CellIndex, cellManager CellManager[F]) *Tape[F] {
 	tape := new(Tape[F])
 	tape.head = head
-	tape.fieldMin = head
-	tape.fieldMax = head
-	tape.fieldManager = fieldManager
+	tape.cellMin = head
+	tape.cellMax = head
+	tape.cellManager = cellManager
 	tape.logger = fun.NewNone[TapeLogger[F]]()
 	return tape
 }
@@ -45,7 +45,7 @@ func (tape *Tape[F]) WithLogger(tapeLogger TapeLogger[F]) *Tape[F] {
 }
 
 // Internal. Move the head to the given index
-func (tape *Tape[F]) MoveTo(index FieldIndex) *Tape[F] {
+func (tape *Tape[F]) MoveTo(index CellIndex) *Tape[F] {
 	tape.logger.FlatMap(func(logger TapeLogger[F]) fun.Option[TapeLogger[F]] {
 		logger.LogMove(tape, tape.head, index)
 		return tape.logger
@@ -70,94 +70,94 @@ func (tape *Tape[F]) Move(move TapeDirection) *Tape[F] {
 	return tape.MoveTo(index)
 }
 
-// Internal. Read the field at the given index
-func (tape *Tape[F]) ReadAt(index FieldIndex) *Field[F] {
-	field := tape.fieldManager.GetField(index)
+// Internal. Read the cell at the given index
+func (tape *Tape[F]) ReadAt(index CellIndex) *Cell[F] {
+	cell := tape.cellManager.GetCell(index)
 	tape.logger.FlatMap(func(logger TapeLogger[F]) fun.Option[TapeLogger[F]] {
-		logger.LogRead(tape, index, field)
+		logger.LogRead(tape, index, cell)
 		return tape.logger
 	})
-	return field
+	return cell
 }
 
-// Read the field that the head is currently located at
-func (tape *Tape[F]) Read() *Field[F] {
+// Read the cell that the head is currently located at
+func (tape *Tape[F]) Read() *Cell[F] {
 	return tape.ReadAt(tape.head)
 }
 
-// Read the value of the field that the head is currently located at
+// Read the value of the cell that the head is currently located at
 func (tape *Tape[F]) ReadValue() (val F, isInitialized bool) {
 	return tape.Read().GetValue()
 }
 
-// Internal. Write a field at the given index.
-func (tape *Tape[F]) WriteTo(index FieldIndex, field *Field[F]) *Tape[F] {
-	fieldPrev := tape.fieldManager.GetField(index)
+// Internal. Write a cell at the given index.
+func (tape *Tape[F]) WriteTo(index CellIndex, cell *Cell[F]) *Tape[F] {
+	cellPrev := tape.cellManager.GetCell(index)
 	tape.logger.FlatMap(func(logger TapeLogger[F]) fun.Option[TapeLogger[F]] {
-		logger.LogWrite(tape, index, fieldPrev, field)
+		logger.LogWrite(tape, index, cellPrev, cell)
 		return tape.logger
 	})
-	tape.fieldManager.SetField(index, field)
+	tape.cellManager.SetCell(index, cell)
 	tape.updateMinMax()
 	return tape
 }
 
-// Write the field that the head is currently located at
-func (tape *Tape[F]) Write(field *Field[F]) *Tape[F] {
-	return tape.WriteTo(tape.head, field)
+// Write the cell that the head is currently located at
+func (tape *Tape[F]) Write(cell *Cell[F]) *Tape[F] {
+	return tape.WriteTo(tape.head, cell)
 }
 
-// Write a value to the field that the head is currently located at
+// Write a value to the cell that the head is currently located at
 func (tape *Tape[F]) WriteValue(val F) *Tape[F] {
-	return tape.Write(NewField[F]().WithValue(val))
+	return tape.Write(NewCell[F]().WithValue(val))
 }
 
-// Clear the field that the head is currently located at
+// Clear the cell that the head is currently located at
 func (tape *Tape[F]) Clear() *Tape[F] {
-	return tape.WriteTo(tape.head, NewField[F]())
+	return tape.WriteTo(tape.head, NewCell[F]())
 }
 
 // Update min/max values
 func (tape *Tape[F]) updateMinMax() *Tape[F] {
-	if tape.head > tape.fieldMax {
-		tape.fieldMax = tape.head
-	} else if tape.head < tape.fieldMin {
-		tape.fieldMin = tape.head
+	if tape.head > tape.cellMax {
+		tape.cellMax = tape.head
+	} else if tape.head < tape.cellMin {
+		tape.cellMin = tape.head
 	}
 	return tape
 }
 
 // Write all values in a slice to the tape, starting at the given index.
 // Does not log operations
-func (tape *Tape[F]) InitializeFields(index FieldIndex, fields []*Field[F]) *Tape[F] {
-	for i, field := range fields {
-		tape.fieldManager.SetField(index+FieldIndex(i), field)
+func (tape *Tape[F]) InitializeCells(index CellIndex, cells []*Cell[F]) *Tape[F] {
+	for i, cell := range cells {
+		tape.cellManager.SetCell(index+CellIndex(i), cell)
 	}
-	if index < tape.fieldMin {
-		tape.fieldMin = index
+	if index < tape.cellMin {
+		tape.cellMin = index
 	}
-	indexEnd := index + FieldIndex(len(fields)) - 1
-	if indexEnd > tape.fieldMax {
-		tape.fieldMax = indexEnd
+	indexEnd := index + CellIndex(len(cells)) - 1
+	if indexEnd > tape.cellMax {
+		tape.cellMax = indexEnd
 	}
 	return tape
 }
 
-// Return the index of the "leftmost" non-empty field on the tape
-// If all fields (or all but one field) are empty, then this function returns
+// Return the index of the "leftmost" non-empty cell on the tape
+// If all cells (or all but one cell) are empty, then this function returns
 // the same value as Max()
-func (tape *Tape[F]) Min() FieldIndex {
-	return tape.fieldMin
+func (tape *Tape[F]) Min() CellIndex {
+	return tape.cellMin
 }
 
-// Return the index of the "rightmost" non-empty field on the tape
-// If all fields (or all but one field) are empty, then this function returns
+// Return the index of the "rightmost" non-empty cell on the tape
+// If all cells (or all but one cell) are empty, then this function returns
 // the same value as Min()
-func (tape *Tape[F]) Max() FieldIndex {
-	return tape.fieldMax
+func (tape *Tape[F]) Max() CellIndex {
+	return tape.cellMax
 }
 
-// Return the index of the field that the tape is currently positioned at.
-func (tape *Tape[F]) Head() FieldIndex {
+// Return the index of the cell that the tape is currently positioned at.
+func (tape *Tape[F]) Head() CellIndex {
 	return tape.head
 }

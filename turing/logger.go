@@ -1,8 +1,8 @@
 package turing
 
 // TapeLogger: Logger for tape updates
-type TapeLogger[F FieldValue] interface {
-	LogRead(*Tape[F], FieldIndex, *Field[F])
-	LogWrite(*Tape[F], FieldIndex, *Field[F], *Field[F])
-	LogMove(*Tape[F], FieldIndex, FieldIndex)
+type TapeLogger[F CellValue] interface {
+	LogRead(*Tape[F], CellIndex, *Cell[F])
+	LogWrite(*Tape[F], CellIndex, *Cell[F], *Cell[F])
+	LogMove(*Tape[F], CellIndex, CellIndex)
 }

@@ -15,47 +15,47 @@ import "fmt"
  */
 
 // StateMachine encodes the program of a Turing Machine
-type StateMachine[IF, OF, F FieldValue] struct {
+type StateMachine[IF, OF, F CellValue] struct {
 	initialState *TuringState[IF, OF, F]   // State at program start
 	currentState *TuringState[IF, OF, F]   // Current state
 	states       []*TuringState[IF, OF, F] // All states of the machine
 }
 
 // TuringState is a single state in the StateMachine
-type TuringState[IF, OF, F FieldValue] struct {
+type TuringState[IF, OF, F CellValue] struct {
 	transitions        []*TuringStateTransition[IF, OF, F] // Next state to be entered
 	isTerminatingState bool                                // If true, then reaching this state ends the program
 }
 
 // TuringStateTransition defines precondition and result of a transition from
 // one state to another.
-type TuringStateTransition[IF, OF, F FieldValue] struct {
+type TuringStateTransition[IF, OF, F CellValue] struct {
 	precondition *TuringTransitionPrecondition[IF, F] // Precondition for this transition
 	result       *TuringTransitionResult[IF, OF, F]   // Next state to be entered
 }
 
 // TuringTransitionPrecondition holds all preconditions of a state transition.
-type TuringTransitionPrecondition[IF, F FieldValue] struct {
-	input   *FieldState[IF]
-	working []*FieldState[F]
+type TuringTransitionPrecondition[IF, F CellValue] struct {
+	input   *CellState[IF]
+	working []*CellState[F]
 }
 
 // TuringTransitionResult holds all tape operations and a subsequent state.
-type TuringTransitionResult[IF, OF, F FieldValue] struct {
-	working        []*FieldState[F]
+type TuringTransitionResult[IF, OF, F CellValue] struct {
+	working        []*CellState[F]
 	tapeDirections []TapeDirection // tapeDirections must hold the directions for both all working tapes and the input tape! len(tapeDirections) = 1 +len(working)
-	output         *FieldState[OF]
+	output         *CellState[OF]
 	state          *TuringState[IF, OF, F]
 }
 
-// FieldState: Either holds a new field or indicates that this field should be
+// CellState: Either holds a new cell or indicates that this cell should be
 // ignored / not updated
-type FieldState[F FieldValue] struct {
-	field  *Field[F]
+type CellState[F CellValue] struct {
+	cell  *Cell[F]
 	ignore bool
 }
 
-func NewStateMachine[IF, OF, F FieldValue](initialState *TuringState[IF, OF, F], states []*TuringState[IF, OF, F]) *StateMachine[IF, OF, F] {
+func NewStateMachine[IF, OF, F CellValue](initialState *TuringState[IF, OF, F], states []*TuringState[IF, OF, F]) *StateMachine[IF, OF, F] {
 	s := new(StateMachine[IF, OF, F])
 	s.initialState = initialState
 	s.states = states
@@ -63,7 +63,7 @@ func NewStateMachine[IF, OF, F FieldValue](initialState *TuringState[IF, OF, F],
 }
 
 // Create a new state with transitions
-func NewTuringState[IF, OF, F FieldValue](transitions []*TuringStateTransition[IF, OF, F]) *TuringState[IF, OF, F] {
+func NewTuringState[IF, OF, F CellValue](transitions []*TuringStateTransition[IF, OF, F]) *TuringState[IF, OF, F] {
 	t := new(TuringState[IF, OF, F])
 	t.transitions = transitions
 	t.isTerminatingState = false
@@ -71,20 +71,20 @@ func NewTuringState[IF, OF, F FieldValue](transitions []*TuringStateTransition[I
 }
 
 // Create a new state that terminates the program
-func NewTuringTerminatingState[IF, OF, F FieldValue]() *TuringState[IF, OF, F] {
+func NewTuringTerminatingState[IF, OF, F CellValue]() *TuringState[IF, OF, F] {
 	t := new(TuringState[IF, OF, F])
 	t.isTerminatingState = true
 	return t
 }
 
-func NewTuringStateTransition[IF, OF, F FieldValue](precondition *TuringTransitionPrecondition[IF, F], result *TuringTransitionResult[IF, OF, F]) *TuringStateTransition[IF, OF, F] {
+func NewTuringStateTransition[IF, OF, F CellValue](precondition *TuringTransitionPrecondition[IF, F], result *TuringTransitionResult[IF, OF, F]) *TuringStateTransition[IF, OF, F] {
 	t := new(TuringStateTransition[IF, OF, F])
 	t.precondition = precondition
 	t.result = result
 	return t
 }
 
-func NewTuringTransitionPrecondition[IF, F FieldValue](input *FieldState[IF], working []*FieldState[F]) *TuringTransitionPrecondition[IF, F] {
+func NewTuringTransitionPrecondition[IF, F CellValue](input *CellState[IF], working []*CellState[F]) *TuringTransitionPrecondition[IF, F] {
 	t := new(TuringTransitionPrecondition[IF, F])
 	t.input = input
 	t.working = working
@@ -92,13 +92,13 @@ func NewTuringTransitionPrecondition[IF, F FieldValue](input *FieldState[IF], wo
 }
 func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working []*Tape[F]) bool {
 	if !t.input.IsIgnored() {
-		if !input.Read().Equals(t.input.Field()) {
+		if !input.Read().Equals(t.input.Cell()) {
 			return false
 		}
 	}
 	for i, tape := range working {
 		if !t.working[i].IsIgnored() {
-			if !tape.Read().Equals(t.working[i].Field()) {
+			if !tape.Read().Equals(t.working[i].Cell()) {
 				return false
 			}
 		}
@@ -106,7 +106,7 @@ func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working [
 	return true
 }
 
-func NewTuringTransitionResult[IF, OF, F FieldValue](working []*FieldState[F], tapeDirections []TapeDirection, output *FieldState[OF], state *TuringState[IF, OF, F]) *TuringTransitionResult[IF, OF, F] {
+func NewTuringTransitionResult[IF, OF, F CellValue](working []*CellState[F], tapeDirections []TapeDirection, output *CellState[OF], state *TuringState[IF, OF, F]) *TuringTransitionResult[IF, OF, F] {
 	t := new(TuringTransitionResult[IF, OF, F])
 	t.working = working
 	t.tapeDirections = tapeDirections
@@ -127,38 +127,38 @@ func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[OF], working []*Ta
 	// Write/Clear and move all working tapes
 	for i, tape := range working {
 		if !t.working[i].IsIgnored() {
-			tape.Write(t.working[i].Field())
+			tape.Write(t.working[i].Cell())
 		}
 		// Move working tape (+1 for the input tape)
 		tape.Move(t.tapeDirections[i+1])
 	}
 	// Write to output
 	if !t.output.IsIgnored() {
-		output.Write(t.output.Field())
+		output.Write(t.output.Cell())
 	}
 	// Report the resulting state to **state.
 	*state = t.state
 }
 
-func NewFieldState[F FieldValue](field *Field[F]) *FieldState[F] {
-	f := new(FieldState[F])
-	f.field = field
+func NewCellState[F CellValue](cell *Cell[F]) *CellState[F] {
+	f := new(CellState[F])
+	f.cell = cell
 	f.ignore = false
 	return f
 }
-func NewFieldStateIgnore[F FieldValue]() *FieldState[F] {
-	f := new(FieldState[F])
-	f.field = nil
+func NewCellStateIgnore[F CellValue]() *CellState[F] {
+	f := new(CellState[F])
+	f.cell = nil
 	f.ignore = true
 	return f
 }
-func (f *FieldState[F]) IsIgnored() bool {
+func (f *CellState[F]) IsIgnored() bool {
 	return f.ignore
 }
 
-func (f *FieldState[F]) Field() *Field[F] {
+func (f *CellState[F]) Cell() *Cell[F] {
 	if f.ignore {
-		panic("Cannot return field as it is supposed to be ignored")
+		panic("Cannot return cell as it is supposed to be ignored")
 	}
-	return f.field
+	return f.cell
 }

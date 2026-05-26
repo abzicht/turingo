@@ -62,7 +62,7 @@ func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working [
 	return true
 }
 
-func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[OF], working []*Tape[F], output *Tape[OF], state **TuringState[IF, OF, F]) {
+func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F]) {
 	if len(working) != len(t.working) {
 		panic(fmt.Sprintf("Mismatch between number of tapes (%d) and number of transition values (%d)", len(working), len(t.working)))
 	}
@@ -81,8 +81,17 @@ func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[OF], working []*Ta
 	}
 	// Write to output
 	if !t.output.IsIgnored() {
-		output.Write(t.output.Cell())
+		output.Write(t.output.Cell()).Move(TapeMoveRight)
 	}
-	// Report the resulting state to **state.
-	*state = t.state
+	// Report the resulting state.
+	state = t.state
+	return
+}
+
+func (t *TuringStateTransition[IF, OF, F]) Matches(input *Tape[IF], working []*Tape[F]) bool {
+	return t.precondition.Matches(input, working)
+}
+
+func (t *TuringStateTransition[IF, OF, F]) Apply(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F]) {
+	return t.result.Apply(input, working, output)
 }

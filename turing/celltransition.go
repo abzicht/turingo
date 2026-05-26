@@ -13,6 +13,7 @@ func NewCellTransition[F CellValue](cell *Cell[F]) *CellTransition[F] {
 	f.ignore = false
 	return f
 }
+
 func NewCellTransitionIgnore[F CellValue]() *CellTransition[F] {
 	f := new(CellTransition[F])
 	f.cell = nil

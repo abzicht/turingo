@@ -1,5 +1,11 @@
 package turing
 
+import "strings"
+
+const (
+	SYM_IGNORE = "_"
+)
+
 // CellTransition: Either holds a new cell or indicates that this cell should be
 // ignored / not updated
 type CellTransition[F CellValue] struct {
@@ -29,4 +35,15 @@ func (f *CellTransition[F]) Cell() *Cell[F] {
 		panic("Cannot return cell as it is supposed to be ignored")
 	}
 	return f.cell
+}
+
+// Parse a value. If value matches SYM_IGNORE, a NOOP cell transition is
+// returned. Else, the provided parsing function is used for returning a cell
+// transition that is initialized with a cell that is parsed using the provided
+// function.
+func CellTransitionParse[F CellValue](value string, parseValFn func(string) F) *CellTransition[F] {
+	if strings.EqualFold(value, SYM_IGNORE) {
+		return NewCellTransitionIgnore[F]()
+	}
+	return NewCellTransition(CellParse[F](value, parseValFn))
 }

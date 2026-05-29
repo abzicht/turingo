@@ -2,7 +2,15 @@
 
 package turing
 
-import "github.com/abzicht/gogenericfunc/fun"
+import (
+	"strings"
+
+	"github.com/abzicht/gogenericfunc/fun"
+)
+
+const (
+	SYM_EMPTY_CELL = "#"
+)
 
 // CellIndex: Index that identifies a cell in a single tape
 type CellIndex int64
@@ -52,4 +60,14 @@ func (cell *Cell[F]) IsEmpty() bool {
 		return false
 	}
 	return true
+}
+
+// Parse a value. If value matches SYM_EMPTY_CELL, an empty cell is returned.
+// Else, the provided parsing function is used for returning a cell that is
+// initialized with the parsed value
+func CellParse[F CellValue](value string, parseValFn func(string) F) *Cell[F] {
+	if strings.EqualFold(value, SYM_EMPTY_CELL) {
+		return NewCell[F]()
+	}
+	return NewCell[F]().WithValue(parseValFn(value))
 }

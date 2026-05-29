@@ -8,22 +8,14 @@ import (
 	"github.com/abzicht/gogenericfunc/fun"
 )
 
-type TapeDirection int
-
-const (
-	TapeMoveLeft  TapeDirection = -1
-	TapeMoveNone  TapeDirection = 0
-	TapeMoveRight TapeDirection = 1
-)
-
 // The input/output/working tape of a Turing Machine. Holds a manager of the
 // tape's cells and the current tape head.
 type Tape[F CellValue] struct {
-	head         CellIndex                // The head location of the tape writer
-	cellManager CellManager[F]           // The "medium" that holds the tape's cells
-	logger       fun.Option[TapeLogger[F]] // A logger for recording operations
-	cellMin     CellIndex                // The non-empty cell on the tape with the minimum index
-	cellMax     CellIndex                // The non-empty cell on the tape with the highest index
+	head        CellIndex                 // The head location of the tape writer
+	cellManager CellManager[F]            // The "medium" that holds the tape's cells
+	logger      fun.Option[TapeLogger[F]] // A logger for recording operations
+	cellMin     CellIndex                 // The non-empty cell on the tape with the minimum index
+	cellMax     CellIndex                 // The non-empty cell on the tape with the highest index
 }
 
 // NewTape: Create a new tape with a given head position. Assigns a cell

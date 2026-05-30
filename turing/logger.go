@@ -12,20 +12,23 @@ type TapeLogger[F CellValue] interface {
 	LogMove(*Tape[F], CellIndex, CellIndex)
 }
 
-type StdoutWriteLogger[F CellValue] struct {
+type FileWriteLogger[F CellValue] struct {
+	file *os.File
 }
 
-func NewStdoutWriteLogger[F CellValue]() *StdoutWriteLogger[F] {
-	return new(StdoutWriteLogger[F])
+func NewFileWriteLogger[F CellValue](file *os.File) *FileWriteLogger[F] {
+	s := new(FileWriteLogger[F])
+	s.file = file
+	return s
 }
 
-func (s *StdoutWriteLogger[F]) LogRead(tape *Tape[F], index CellIndex, cell *Cell[F]) {
+func (s *FileWriteLogger[F]) LogRead(tape *Tape[F], index CellIndex, cell *Cell[F]) {
 }
 
-func (s *StdoutWriteLogger[F]) LogMove(tape *Tape[F], indexPrev, indexNow CellIndex) {
+func (s *FileWriteLogger[F]) LogMove(tape *Tape[F], indexPrev, indexNow CellIndex) {
 }
 
-func (s *StdoutWriteLogger[F]) LogWrite(tape *Tape[F], index CellIndex, cellPrev, cellCurrent *Cell[F]) {
+func (s *FileWriteLogger[F]) LogWrite(tape *Tape[F], index CellIndex, cellPrev, cellCurrent *Cell[F]) {
 	valCurrent, isInitialized := cellCurrent.GetValue()
 	var str string
 	if isInitialized {
@@ -33,7 +36,7 @@ func (s *StdoutWriteLogger[F]) LogWrite(tape *Tape[F], index CellIndex, cellPrev
 	} else {
 		str = fmt.Sprintf("[%x]: #\n", index)
 	}
-	n, err := os.Stdout.WriteString(str)
+	n, err := s.file.WriteString(str)
 	if err != nil {
 		panic(err)
 	}

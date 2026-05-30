@@ -41,7 +41,7 @@ func main() {
 	lines := readFile("instructions.txt")
 
 	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32)
-	tm.Output.WithLogger(turing.NewStdoutWriteLogger[turing.CellValueInt32]())
+	tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
 	tm.WriteInput(1).WriteInput(1)
 	var terminated, illegalState bool
 	for !terminated && !illegalState {

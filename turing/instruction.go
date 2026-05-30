@@ -5,10 +5,6 @@ import (
 	"strings"
 )
 
-const (
-	SYM_ARROW string = "->"
-)
-
 type ValParserFn[F CellValue] func(string) F
 
 type Instruction[IF, OF, F CellValue] struct {
@@ -45,7 +41,7 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 	}
 
 	// Split at arrow
-	parts := strings.Split(line, SYM_ARROW)
+	parts := strings.Split(line, SYM_TRANSITION)
 	if len(parts) != 2 {
 		fields := strings.Fields(line)
 		if len(fields) == 1 {
@@ -55,7 +51,7 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 				IsTerminating: true,
 			}
 		}
-		panic("instruction must contain a single '" + SYM_ARROW + "'")
+		panic("instruction must contain a single '" + SYM_TRANSITION + "'")
 	}
 	left := strings.TrimSpace(parts[0])
 	right := strings.TrimSpace(parts[1])

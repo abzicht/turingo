@@ -1,11 +1,14 @@
 package turing
 
+import "github.com/abzicht/gogenericfunc/fun"
+
 type TuringMachine[IF, OF, F CellValue] struct {
-	input        *Tape[IF]
-	working      []*Tape[F]
+	Input        *Tape[IF]
+	Working      []*Tape[F]
 	Output       *Tape[OF]
 	initialState *TuringState[IF, OF, F] // State at program start
 	currentState *TuringState[IF, OF, F] // Current state
+	stateLogger  fun.Option[StateLogger[IF, OF, F]]
 }
 
 // Create a new k-tape Turing Machine that uses a linked-list cell manager.
@@ -15,15 +18,18 @@ type TuringMachine[IF, OF, F CellValue] struct {
 // F: CellValue of k working tapes
 func NewTuringMachineLList[IF, OF, F CellValue](k uint) *TuringMachine[IF, OF, F] {
 	m := new(TuringMachine[IF, OF, F])
-	m.input = NewTape[IF](0, NewFMllist[IF]())
+	m.Input = NewTape[IF](0, NewFMllist[IF]())
 	m.Output = NewTape[OF](0, NewFMllist[OF]())
-	m.working = make([]*Tape[F], k)
-	for i, _ := range m.working {
-		m.working[i] = NewTape[F](0, NewFMllist[F]())
+	m.Working = make([]*Tape[F], k)
+	for i, _ := range m.Working {
+		m.Working[i] = NewTape[F](0, NewFMllist[F]())
 	}
+	m.stateLogger = fun.NewNone[StateLogger[IF, OF, F]]()
 	return m
 }
 
+// Set the current (and initial) state. Must be called at least once before
+// starting the machine
 func (m *TuringMachine[IF, OF, F]) SetState(state *TuringState[IF, OF, F]) *TuringMachine[IF, OF, F] {
 	if nil == state {
 		panic("Provided state is nil")
@@ -39,15 +45,21 @@ func (m *TuringMachine[IF, OF, F]) GetState() (state *TuringState[IF, OF, F]) {
 	return m.currentState
 }
 
+// Add a logger for state transitions
+func (m *TuringMachine[IF, OF, F]) WithStateLogger(stateLogger StateLogger[IF, OF, F]) *TuringMachine[IF, OF, F] {
+	m.stateLogger = fun.NewSome[StateLogger[IF, OF, F]](stateLogger)
+	return m
+}
+
 // Write a value to the end of the input tape
 func (m *TuringMachine[IF, OF, F]) WriteInput(val IF) *TuringMachine[IF, OF, F] {
-	index := m.input.Max()
-	cell := m.input.ReadAt(index)
+	index := m.Input.Max()
+	cell := m.Input.ReadAt(index)
 	if !cell.IsEmpty() {
 		// Max cell is not empty. We need to step one cell further right
 		index++
 	}
-	m.input = m.input.WriteTo(index, cell.WithValue(val))
+	m.Input = m.Input.WriteTo(index, cell.WithValue(val))
 	return m
 }
 
@@ -56,9 +68,20 @@ func (m *TuringMachine[IF, OF, F]) ClockCycle() (state *TuringState[IF, OF, F], 
 	if nil == m.currentState {
 		panic("Cannot perform clock cycle. Turing machine state is nil. Set a state via SetState.")
 	}
-	state, terminated, illegalState = m.currentState.ClockCycle(m.input, m.working, m.Output)
-	if !terminated && !illegalState {
-		m.currentState = state
+	var transition *TuringStateTransition[IF, OF, F]
+	transition, terminated, illegalState = m.currentState.MatchTransition(m.Input, m.Working)
+	if terminated || illegalState {
+		return
 	}
+	switch m.stateLogger.(type) {
+	case fun.Some[StateLogger[IF, OF, F]]:
+		m.stateLogger.GetValue().LogStateChange(m.currentState, transition)
+	case fun.None[StateLogger[IF, OF, F]]:
+		// Nothing to log
+	default:
+		panic("Unknown type of state logger")
+	}
+	state = transition.Apply(m.Input, m.Working, m.Output)
+	m.currentState = state
 	return
 }

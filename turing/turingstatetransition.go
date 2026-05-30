@@ -2,6 +2,10 @@ package turing
 
 import "fmt"
 
+const (
+	SYM_TRANSITION string = "->"
+)
+
 // TuringStateTransition defines precondition and result of a transition from
 // one state to another.
 type TuringStateTransition[IF, OF, F CellValue] struct {
@@ -62,6 +66,14 @@ func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working [
 	return true
 }
 
+func (t *TuringTransitionPrecondition[IF, F]) String() string {
+	str := t.input.String()
+	for _, w := range t.working {
+		str += " " + w.String()
+	}
+	return str
+}
+
 func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F]) {
 	if len(working) != len(t.working) {
 		panic(fmt.Sprintf("Mismatch between number of tapes (%d) and number of transition values (%d)", len(working), len(t.working)))
@@ -88,10 +100,26 @@ func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[IF], working []*Ta
 	return
 }
 
+func (t *TuringTransitionResult[IF, OF, F]) String() string {
+	str := string(t.state.ID()) + " "
+	for _, w := range t.working {
+		str += w.String() + " "
+	}
+	for _, d := range t.tapeDirections {
+		str += d.String() + " "
+	}
+	str += t.output.String()
+	return str
+}
+
 func (t *TuringStateTransition[IF, OF, F]) Matches(input *Tape[IF], working []*Tape[F]) bool {
 	return t.precondition.Matches(input, working)
 }
 
 func (t *TuringStateTransition[IF, OF, F]) Apply(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F]) {
 	return t.result.Apply(input, working, output)
+}
+
+func (t *TuringStateTransition[IF, OF, F]) String() string {
+	return t.precondition.String() + " " + SYM_TRANSITION + " " + t.result.String()
 }

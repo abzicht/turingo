@@ -37,6 +37,13 @@ func (f *CellTransition[F]) Cell() *Cell[F] {
 	return f.cell
 }
 
+func (f *CellTransition[F]) String() string {
+	if f.ignore {
+		return SYM_IGNORE
+	}
+	return f.cell.String()
+}
+
 // Parse a value. If value matches SYM_IGNORE, a NOOP cell transition is
 // returned. Else, the provided parsing function is used for returning a cell
 // transition that is initialized with a cell that is parsed using the provided

@@ -8,6 +8,10 @@ import (
 	"github.com/abzicht/gogenericfunc/fun"
 )
 
+const (
+	SYM_TAPE_HEAD = "head"
+)
+
 // The input/output/working tape of a Turing Machine. Holds a manager of the
 // tape's cells and the current tape head.
 type Tape[F CellValue] struct {
@@ -152,4 +156,20 @@ func (tape *Tape[F]) Max() CellIndex {
 // Return the index of the cell that the tape is currently positioned at.
 func (tape *Tape[F]) Head() CellIndex {
 	return tape.head
+}
+
+// Return a string representation of the tape
+func (tape *Tape[F]) String() string {
+	s := fmt.Sprintf("[0x%X] ", tape.cellMin)
+	for index := tape.cellMin; index <= tape.cellMax; index++ {
+		s += tape.cellManager.GetCell(index).String()
+		if index == tape.head {
+			s += " (" + SYM_TAPE_HEAD + ")"
+		}
+		if index != tape.cellMax {
+			s += ", "
+		}
+	}
+	s += fmt.Sprintf(" [0x%X]", tape.cellMax)
+	return s
 }

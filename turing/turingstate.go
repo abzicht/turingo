@@ -38,6 +38,10 @@ func NewTuringTerminatingState[IF, OF, F CellValue](id TuringStateID) *TuringSta
 	return t
 }
 
+func (t *TuringState[IF, OF, F]) ID() TuringStateID {
+	return t.id
+}
+
 // Add transitions. Doesn't care, if state is terminating and, hence, won't
 // utilize the transitions in its ClockCycle
 func (t *TuringState[IF, OF, F]) AddTransition(transitions ...*TuringStateTransition[IF, OF, F]) {
@@ -47,19 +51,20 @@ func (t *TuringState[IF, OF, F]) AddTransition(transitions ...*TuringStateTransi
 	t.transitions = append(t.transitions, transitions...)
 }
 
-// Find an applicable transition and apply it, returning the new state.
-// If the current state is terminating, then terminated is true.
+// Return a transition that matches the given input on all tapes
+// If the current state is terminating, then terminated is true and no
+// transition is returned.
 // If the current state is not terminating and no applicable transition was
 // found, then illegalState is true.
-func (t *TuringState[IF, OF, F]) ClockCycle(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F], terminated bool, illegalState bool) {
+func (t *TuringState[IF, OF, F]) MatchTransition(input *Tape[IF], working []*Tape[F]) (transition *TuringStateTransition[IF, OF, F], terminated bool, illegalState bool) {
 	if t.isTerminatingState {
-		return t, true, false
+		return nil, true, false
 	}
-	for _, transition := range t.transitions {
+	for _, transition = range t.transitions {
 		if transition.Matches(input, working) {
-			return transition.Apply(input, working, output), false, false
+			return transition, false, false
 		}
 	}
 	// Found no transition. Program should abort
-	return t, false, true
+	return nil, false, true
 }

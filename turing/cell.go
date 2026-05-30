@@ -62,6 +62,16 @@ func (cell *Cell[F]) IsEmpty() bool {
 	return true
 }
 
+func (cell *Cell[F]) String() string {
+	switch cell.value.(type) {
+	case fun.Some[F]:
+		return cell.value.GetValue().String()
+	case fun.None[F]:
+		return SYM_EMPTY_CELL
+	}
+	panic("Unknown option type")
+}
+
 // Parse a value. If value matches SYM_EMPTY_CELL, an empty cell is returned.
 // Else, the provided parsing function is used for returning a cell that is
 // initialized with the parsed value

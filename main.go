@@ -40,18 +40,19 @@ func main() {
 
 	lines := readFile("instructions.txt")
 
-	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32)
-	tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
+	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32).WithStateLogger(turing.NewFileStateLogger[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](os.Stdout))
+	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
 	tm.WriteInput(1).WriteInput(1)
 	var terminated, illegalState bool
 	for !terminated && !illegalState {
 		_, terminated, illegalState = tm.ClockCycle()
 	}
 	if illegalState {
-		fmt.Printf("Turing machine reached illegal state")
+		fmt.Printf("Turing machine reached illegal state\n")
 		os.Exit(1)
 	}
 	if terminated {
-		fmt.Printf("Turing machine terminated")
+		fmt.Printf("Turing machine terminated\n")
 	}
+	fmt.Printf("Output: %s\n", tm.Output.String())
 }

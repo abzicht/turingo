@@ -16,7 +16,7 @@ type CellValue interface {
 type CellValueInt32 int32
 
 func (f CellValueInt32) String() string {
-	return fmt.Sprintf("%08X", int32(f))
+	return fmt.Sprintf("0x%08X", int32(f))
 }
 
 func (f CellValueInt32) Equals(f2 CellValue) bool {

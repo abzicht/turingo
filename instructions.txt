@@ -1,3 +1,4 @@
 main 1 # -> main 1 R N _
-main 1 1 -> terminating 2 R N 2
+main 1 1 -> main 2 N N 2
+main 1 2 -> terminating 3 R N 3
 terminating

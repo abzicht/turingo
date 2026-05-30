@@ -29,9 +29,9 @@ func (s *StdoutWriteLogger[F]) LogWrite(tape *Tape[F], index CellIndex, cellPrev
 	valCurrent, isInitialized := cellCurrent.GetValue()
 	var str string
 	if isInitialized {
-		str = fmt.Sprintf("[%x]: %08X\n", index, valCurrent.String())
+		str = fmt.Sprintf("[%x]: %s\n", index, valCurrent.String())
 	} else {
-		str = fmt.Sprintf("[%x]: ########\n", index)
+		str = fmt.Sprintf("[%x]: #\n", index)
 	}
 	n, err := os.Stdout.WriteString(str)
 	if err != nil {

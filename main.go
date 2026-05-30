@@ -42,7 +42,7 @@ func main() {
 
 	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32)
 	tm.Output.WithLogger(turing.NewStdoutWriteLogger[turing.CellValueInt32]())
-	tm.WriteInput(0).WriteInput(1).WriteInput(0)
+	tm.WriteInput(1).WriteInput(1)
 	var terminated, illegalState bool
 	for !terminated && !illegalState {
 		_, terminated, illegalState = tm.ClockCycle()

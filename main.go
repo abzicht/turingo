@@ -54,7 +54,7 @@ func main() {
 	//tm = tm.WithStateLogger(turing.NewFileStateLogger[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
 	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
-	term.TermRunTuringMachine(tm)
+	term.TermRunTuringMachine(tm, 1)
 
 	//var terminated, illegalState bool
 	//for !terminated && !illegalState {

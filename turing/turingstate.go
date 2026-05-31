@@ -42,6 +42,10 @@ func (t *TuringState[IF, OF, F]) ID() TuringStateID {
 	return t.id
 }
 
+func (t *TuringState[IF, OF, F]) IsTerminating() bool {
+	return t.isTerminatingState
+}
+
 // Add transitions. Doesn't care, if state is terminating and, hence, won't
 // utilize the transitions in its ClockCycle
 func (t *TuringState[IF, OF, F]) AddTransition(transitions ...*TuringStateTransition[IF, OF, F]) {

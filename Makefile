@@ -7,7 +7,7 @@ go_files=./*.go ./**/*.go
 
 BUILDLDFLAGS=-s -w
 
-all: $(target_dbg)
+all: $(target) $(target_dbg)
 
 
 $(builddir):

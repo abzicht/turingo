@@ -4,15 +4,29 @@ import (
 	"fmt"
 	"iter"
 	"maps"
+	"strings"
 )
 
 const (
-	SYM_INITIALSTATE = TuringStateID("main")
+	SYM_INITIALSTATE   = TuringStateID("main")
+	SYM_COMMENT_PREFIX = "#"
 )
 
 func ParseProgram[IF, OF, F CellValue](instructionLines []string, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) *TuringMachine[IF, OF, F] {
 	instructions := make([]*Instruction[IF, OF, F], 0)
 	for _, instructionLine := range instructionLines {
+		{
+			fields := strings.Fields(instructionLine)
+			if 0 < len(fields) {
+				if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
+					// Line starts with comment prefix. It is being ignored
+					continue
+				}
+			} else {
+				// Empty line
+				continue
+			}
+		}
 		instructions = append(instructions, ParseInstruction[IF, OF, F](instructionLine, parseValIF, parseValOF, parseValF))
 	}
 	k, initialState, _ := LoadStates(instructions)

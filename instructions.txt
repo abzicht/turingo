@@ -1,4 +1,16 @@
-main 1 # -> main 1 R N _
-main 1 1 -> main 2 N N 2
-main 1 2 -> terminating 3 R N 3
-terminating
+# main 1 # -> main 1 R N _
+# main 1 1 -> main 2 N N 2
+# main 1 2 -> terminating 3 R N 3
+# terminating
+
+# Binary Count ->
+count _ _ -> increment _ N N _
+
+increment _ # -> propagate 1 N R _
+increment _ 0 -> propagate 1 N R _
+increment _ 1 -> increment _ N L _
+propagate _ 1 -> propagate 0 N R _
+propagate _ # -> increment _ N L _
+# <- Binary Count
+
+main _ _ -> count _ N N _

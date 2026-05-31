@@ -4,9 +4,11 @@ package main
 
 import (
 	"bufio"
+	"flag"
 	"fmt"
 	"os"
 
+	"github.com/abzicht/goturing/term"
 	"github.com/abzicht/goturing/turing"
 )
 
@@ -33,26 +35,37 @@ func readFile(path string) []string {
 	return lines
 }
 
+type Clargs struct {
+	programPath string
+}
+
+func (clargs *Clargs) parseArgs() {
+	programPath := flag.String("program", "", "Path to a Turing Machine program")
+	flag.Parse()
+	clargs.programPath = *programPath
+}
+
 func main() {
-	//terminating := turing.NewTuringTerminatingState[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32]()
-	//state := turing.NewTuringState[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](transitions)
-	// Todo: Create preconditions and results
+	var clargs Clargs
+	clargs.parseArgs()
+	lines := readFile(clargs.programPath)
 
-	lines := readFile("instructions.txt")
-
-	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32).WithStateLogger(turing.NewFileStateLogger[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](os.Stdout))
+	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32)
+	//tm = tm.WithStateLogger(turing.NewFileStateLogger[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
-	tm.WriteInput(1).WriteInput(1)
-	var terminated, illegalState bool
-	for !terminated && !illegalState {
-		_, terminated, illegalState = tm.ClockCycle()
-	}
-	if illegalState {
-		fmt.Printf("Turing machine reached illegal state\n")
-		os.Exit(1)
-	}
-	if terminated {
-		fmt.Printf("Turing machine terminated\n")
-	}
+	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
+	term.TermRunTuringMachine(tm)
+
+	//var terminated, illegalState bool
+	//for !terminated && !illegalState {
+	//	_, terminated, illegalState = tm.ClockCycle()
+	//}
+	//if illegalState {
+	//	fmt.Printf("Turing machine reached illegal state\n")
+	//	os.Exit(1)
+	//}
+	//if terminated {
+	//	fmt.Printf("Turing machine terminated\n")
+	//}
 	fmt.Printf("Output: %s\n", tm.Output.String())
 }

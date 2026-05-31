@@ -3,6 +3,7 @@
 package turing
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/abzicht/gogenericfunc/fun"
@@ -14,6 +15,10 @@ const (
 
 // CellIndex: Index that identifies a cell in a single tape
 type CellIndex int64
+
+func (c CellIndex) String() string {
+	return fmt.Sprintf("%d", int64(c))
+}
 
 type Cell[F CellValue] struct {
 	value fun.Option[F]

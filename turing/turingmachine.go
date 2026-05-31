@@ -42,6 +42,9 @@ func (m *TuringMachine[IF, OF, F]) SetState(state *TuringState[IF, OF, F]) *Turi
 }
 
 func (m *TuringMachine[IF, OF, F]) GetState() (state *TuringState[IF, OF, F]) {
+	if nil == m.currentState {
+		panic("Turing machine state is nil")
+	}
 	return m.currentState
 }
 

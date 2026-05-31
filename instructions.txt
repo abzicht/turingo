@@ -12,5 +12,8 @@ increment _ 1 -> increment _ N L _
 propagate _ 1 -> propagate 0 N R _
 propagate _ # -> increment _ N L _
 # <- Binary Count
-
 main _ _ -> count _ N N _
+
+
+#main _ _ -> main' 1 N L 1
+#main' _ _ -> main 0 N L 0

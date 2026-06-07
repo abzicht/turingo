@@ -94,7 +94,7 @@ func (tape *Tape[F]) WriteTo(index CellIndex, cell *Cell[F]) *Tape[F] {
 		return tape.logger
 	})
 	tape.cellManager.SetCell(index, cell)
-	tape.updateMinMax()
+	tape.updateMinMax(index)
 	return tape
 }
 
@@ -114,11 +114,12 @@ func (tape *Tape[F]) Clear() *Tape[F] {
 }
 
 // Update min/max values
-func (tape *Tape[F]) updateMinMax() *Tape[F] {
-	if tape.head > tape.cellMax {
-		tape.cellMax = tape.head
-	} else if tape.head < tape.cellMin {
-		tape.cellMin = tape.head
+func (tape *Tape[F]) updateMinMax(index CellIndex) *Tape[F] {
+	if index > tape.cellMax {
+		tape.cellMax = index
+	}
+	if index < tape.cellMin {
+		tape.cellMin = index
 	}
 	return tape
 }

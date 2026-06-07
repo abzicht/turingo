@@ -21,6 +21,7 @@ type TermState[IF, OF, F turing.CellValue] struct {
 	cellSize     int
 	offsetKey    int
 	offsetValue  int
+	footer       string
 }
 
 func NewTermState[IF, OF, F turing.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turing.TuringMachine[IF, OF, F], cellSize int) *TermState[IF, OF, F] {
@@ -89,7 +90,7 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 
 	termLine := 0
 	// Title
-	drawText(t.screen, t.offsetKey, termLine, &t.style, "Turing Machine Viewer (Space=manual, A=automatic, +/-=increase/decrease speed, Esc/Q/Ctrl-C=quit)")
+	drawText(t.screen, t.offsetKey, termLine, &t.style, "Turing Machine Viewer (Space=manual, A=automatic, +/-=increase/decrease speed, :{string}=Write string to input tape, Esc/Q/Ctrl-C=quit)")
 	termLine += 1
 	{
 		drawText(t.screen, t.offsetKey, termLine, &t.style, "Clock:")
@@ -133,19 +134,16 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 	drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Output [%s]: ", (t.tm.Output.Max()-maxCells).String()))
 	drawTape(t.screen, t.offsetValue, termLine, t.tm.Output, &t.style, &t.highlight, t.tm.Output.Max()-maxCells, maxCells, t.cellSize)
 	termLine += 3
-	// Footer/status
-	//	status := "state: " + t.tm.States[t.tm.CurrentState]
-	//	if t.tm.Halted {
-	//		status += " (HALT)"
-	//	}
-	//	drawText(s, 1, termLine, &t.style, status)
+
+	// Footer
+	drawText(t.screen, t.offsetKey, termLine, &t.style, t.footer)
 
 	t.screen.Show()
 }
 
 // Create a new terminal-bound Turing Machine simulation.
 // cellSize: maximum number of characters per tape cell printed to terminal
-func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[IF, OF, F], cellSize int) {
+func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[IF, OF, F], cellSize int, parseInputF turing.ValParserFn[IF]) {
 	// Init tcell screen
 	screen, err := tcell.NewScreen()
 	if err != nil {
@@ -183,10 +181,14 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 	ticker := time.NewTicker(termState.stepInterval)
 	defer ticker.Stop()
 
-	var terminated, illegalState, isManual bool
+	var terminated, illegalState, isManual, stdinStateIsCmd bool
+	isManual = true
+	stdinStateIsCmd = true
+	var stdinString string
 	for {
 		if terminated || illegalState {
-			return
+			// In case of program stop, switch to manual
+			isManual = true
 		}
 		select {
 		case ev := <-evtCh:
@@ -199,33 +201,59 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 				case tcell.KeyCtrlC:
 					screen.Fini()
 					return
+				case tcell.KeyEnter:
+					if !stdinStateIsCmd {
+						termState.footer = ""
+						tm.WriteInput(parseInputF(stdinString))
+						stdinStateIsCmd = true
+						termState.prepareScreen()
+						termState.renderScreen()
+					}
 				case tcell.KeyRune:
-					switch tev.Rune() {
-					case '+':
-						termState.stepInterval = time.Duration(float64(termState.stepInterval) / 1.1)
-						if 1 > termState.stepInterval {
-							termState.stepInterval = 1
-						}
-						ticker.Reset(termState.stepInterval)
-					case '-':
-						termState.stepInterval = time.Duration(float64(termState.stepInterval) * 1.1)
-						if 10 > termState.stepInterval {
-							termState.stepInterval = 10
-						}
-						ticker.Reset(termState.stepInterval)
-					case 'a', 'A':
-						isManual = false
-					case 'q', 'Q':
-						screen.Fini()
-						return
-					case ' ':
-						if !isManual {
-							// First ' ' causes switch to manual
-							isManual = true
-						} else {
+					r_ev := tev.Rune()
+					if !stdinStateIsCmd {
+						termState.footer += string(r_ev)
+						stdinString += string(r_ev)
+						termState.prepareScreen()
+						termState.renderScreen()
+					} else {
+						switch r_ev {
+						case '+':
+							termState.stepInterval = time.Duration(float64(termState.stepInterval) / 1.1)
+							if 1 > termState.stepInterval {
+								termState.stepInterval = 1
+							}
+							ticker.Reset(termState.stepInterval)
 							termState.prepareScreen()
-							// All ' ' thereafter step a single cycle
-							_, terminated, illegalState = tm.ClockCycle()
+							termState.renderScreen()
+						case '-':
+							termState.stepInterval = time.Duration(float64(termState.stepInterval) * 1.1)
+							if 10 > termState.stepInterval {
+								termState.stepInterval = 10
+							}
+							ticker.Reset(termState.stepInterval)
+							termState.prepareScreen()
+							termState.renderScreen()
+						case 'a', 'A':
+							isManual = false
+						case 'q', 'Q':
+							screen.Fini()
+							return
+						case ' ':
+							if !isManual {
+								// First ' ' causes switch to manual
+								isManual = true
+							} else {
+								termState.prepareScreen()
+								// All ' ' thereafter step a single cycle
+								_, terminated, illegalState = tm.ClockCycle()
+								termState.renderScreen()
+							}
+						case ':':
+							stdinString = ""
+							termState.footer += ": "
+							stdinStateIsCmd = false
+							termState.prepareScreen()
 							termState.renderScreen()
 						}
 					}

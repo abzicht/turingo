@@ -1,6 +1,8 @@
 package turing
 
-import "github.com/abzicht/gogenericfunc/fun"
+import (
+	"github.com/abzicht/gogenericfunc/fun"
+)
 
 type TuringMachine[IF, OF, F CellValue] struct {
 	Input        *Tape[IF]
@@ -23,6 +25,23 @@ func NewTuringMachineLList[IF, OF, F CellValue](k uint) *TuringMachine[IF, OF, F
 	m.Working = make([]*Tape[F], k)
 	for i, _ := range m.Working {
 		m.Working[i] = NewTape[F](0, NewFMllist[F]())
+	}
+	m.stateLogger = fun.NewNone[StateLogger[IF, OF, F]]()
+	return m
+}
+
+// Create a new k-tape Turing Machine that uses a map-based cell manager.
+// Make sure that a state is set (SetState) before starting the clock
+// IF: CellValue of     input tape
+// OF: CellValue of    output tape
+// F: CellValue of k working tapes
+func NewTuringMachineMap[IF, OF, F CellValue](k uint) *TuringMachine[IF, OF, F] {
+	m := new(TuringMachine[IF, OF, F])
+	m.Input = NewTape[IF](0, NewFMmap[IF]())
+	m.Output = NewTape[OF](0, NewFMmap[OF]())
+	m.Working = make([]*Tape[F], k)
+	for i, _ := range m.Working {
+		m.Working[i] = NewTape[F](0, NewFMmap[F]())
 	}
 	m.stateLogger = fun.NewNone[StateLogger[IF, OF, F]]()
 	return m
@@ -62,7 +81,7 @@ func (m *TuringMachine[IF, OF, F]) WriteInput(val IF) *TuringMachine[IF, OF, F] 
 		// Max cell is not empty. We need to step one cell further right
 		index++
 	}
-	m.Input = m.Input.WriteTo(index, cell.WithValue(val))
+	m.Input = m.Input.WriteTo(index, NewCell[IF]().WithValue(val))
 	return m
 }
 

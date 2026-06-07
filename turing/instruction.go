@@ -51,7 +51,7 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 				IsTerminating: true,
 			}
 		}
-		panic("instruction must contain a single '" + SYM_TRANSITION + "'")
+		panic(fmt.Sprintf("instruction must contain a single '"+SYM_TRANSITION+"': '%s'", line))
 	}
 	left := strings.TrimSpace(parts[0])
 	right := strings.TrimSpace(parts[1])
@@ -61,10 +61,10 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 	rightToks := strings.Fields(right)
 
 	if len(leftToks) < 3 {
-		panic("left side must contain at least a state and two tape symbols")
+		panic(fmt.Sprintf("left side must contain at least a state and two tape symbols: '%s'", line))
 	}
 	if len(rightToks) < 5 {
-		panic("right side must contain at least a state, two tape symbols and two directions")
+		panic(fmt.Sprintf("right side must contain at least a state, two tape symbols and two directions: '%s'", line))
 	}
 
 	fromState := TuringStateID(leftToks[0])
@@ -83,7 +83,7 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 	// and the remainder are directions (one per tape position)
 	n := len(fromTape)
 	if len(toFields) < n {
-		panic(fmt.Sprintf("right side must contain at least %d tokens for tape output", n))
+		panic(fmt.Sprintf("right side must contain at least %d tokens for tape output': '%s'", n, line))
 	}
 
 	// If the right side has exactly 2*n fields, treat first n as symbols, last n as directions.

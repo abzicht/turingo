@@ -40,11 +40,16 @@ func (cell *Cell[F]) WithValue(value F) *Cell[F] {
 func (cell *Cell[F]) Equals(cell2 *Cell[F]) bool {
 	val1, isInit1 := cell.GetValue()
 	val2, isInit2 := cell2.GetValue()
-	if !isInit1 && !isInit2 {
+	if (!isInit1) && (!isInit2) {
 		// Both empty
 		return true
 	}
-	return val1.Equals(val2)
+	if (isInit1) && (isInit2) {
+		// Both filled
+		return val1.Equals(val2)
+	}
+	// One is filled, one is not
+	return false
 }
 
 func (cell *Cell[F]) GetValue() (val F, isInitialized bool) {

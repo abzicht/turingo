@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/abzicht/goturing/term"
 	"github.com/abzicht/goturing/turing"
@@ -37,12 +38,15 @@ func readFile(path string) []string {
 
 type Clargs struct {
 	programPath string
+	inputTape   string
 }
 
 func (clargs *Clargs) parseArgs() {
 	programPath := flag.String("program", "", "Path to a Turing Machine program")
+	inputTape := flag.String("input", "", "Space-separated list of values on the input tape")
 	flag.Parse()
 	clargs.programPath = *programPath
+	clargs.inputTape = *inputTape
 }
 
 func main() {
@@ -51,10 +55,14 @@ func main() {
 	lines := readFile(clargs.programPath)
 
 	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32)
+	for _, inputValue := range strings.Fields(clargs.inputTape) {
+		tm.WriteInput(turing.ParseCellValueInt32(inputValue))
+	}
+
 	//tm = tm.WithStateLogger(turing.NewFileStateLogger[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
 	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueInt32](os.Stdout))
-	term.TermRunTuringMachine(tm, 1)
+	term.TermRunTuringMachine(tm, 1, turing.ParseCellValueInt32)
 
 	//var terminated, illegalState bool
 	//for !terminated && !illegalState {

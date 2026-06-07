@@ -33,7 +33,8 @@ func ParseProgram[IF, OF, F CellValue](instructionLines []string, parseValIF Val
 	if nil == initialState {
 		panic(fmt.Sprintf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE))
 	}
-	return NewTuringMachineLList[IF, OF, F](k).SetState(initialState)
+	return NewTuringMachineMap[IF, OF, F](k).SetState(initialState)
+	//return NewTuringMachineLlist[IF, OF, F](k).SetState(initialState)
 }
 
 // Load states from a set of instructions. Returns a list of states and the

@@ -13,15 +13,19 @@ import (
 )
 
 type TermState[IF, OF, F turing.CellValue] struct {
-	screen       tcell.Screen
-	stepInterval time.Duration
-	tm           *turing.TuringMachine[IF, OF, F]
-	style        tcell.Style
-	highlight    tcell.Style
-	cellSize     int
-	offsetKey    int
-	offsetValue  int
-	footer       string
+	screen         tcell.Screen
+	stepInterval   time.Duration
+	tm             *turing.TuringMachine[IF, OF, F]
+	style          tcell.Style
+	styleHighlight tcell.Style
+	styleEmpty     tcell.Style
+	cellSize       int
+	offsetKey      int
+	offsetValue    int
+	footer         string
+	isManual       bool
+	terminated     bool
+	illegalState   bool
 }
 
 func NewTermState[IF, OF, F turing.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turing.TuringMachine[IF, OF, F], cellSize int) *TermState[IF, OF, F] {
@@ -31,9 +35,11 @@ func NewTermState[IF, OF, F turing.CellValue](screen tcell.Screen, stepInterval 
 	t.tm = tm
 	t.cellSize = cellSize
 	t.style = tcell.StyleDefault.Foreground(tcell.ColorWhite)
-	t.highlight = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorYellow)
+	t.styleHighlight = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorYellow)
+	t.styleEmpty = tcell.StyleDefault.Foreground(tcell.ColorGray)
 	t.offsetKey = 0
 	t.offsetValue = 22
+	t.isManual = true
 	return t
 }
 
@@ -44,28 +50,43 @@ func drawText(s tcell.Screen, x, y int, style *tcell.Style, text string) {
 	}
 }
 
+type textStyled struct {
+	text  string
+	style *tcell.Style
+}
+
+func drawTexts(s tcell.Screen, x, y int, texts ...textStyled) {
+	offset := 0
+	for _, ts := range texts {
+		drawText(s, x+offset, y, ts.style, ts.text)
+		offset += len(ts.text)
+	}
+}
+
 // Render tape. Of each cell, a maximum of cellSize characters are printed
-func drawTape[F turing.CellValue](s tcell.Screen, x, y int, tape *turing.Tape[F], style, headStyle *tcell.Style, tapeOffset, tapeLen turing.CellIndex, cellSize int) {
+func drawTape[F turing.CellValue](s tcell.Screen, x, y int, tape *turing.Tape[F], style, headStyle, emptyStyle *tcell.Style, tapeOffset, tapeLen turing.CellIndex, cellSize int) {
+	cellWidth := cellSize + 1 /* 3 = len("[] ") */
 	// tapeLen = number of visible cells
 	for i := tapeOffset; i < tapeOffset+tapeLen; i++ {
-		ch := tape.ReadAt(i).String()
-		if len(ch) > cellSize {
-			ch = ch[:cellSize-1] + "…"
+		cell := tape.ReadAt(i)
+		value := tape.ReadAt(i).String()
+		if len(value) > cellSize {
+			value = value[:cellSize-1] + "…"
 		}
 		// Draw cell like [x]
-		s.SetContent(x+int(i-tapeOffset)*(cellSize+3 /* 3 = len("[] ") */)+0, y, '[', nil, *style)
+		s.SetContent(x+int(i-tapeOffset)*(cellWidth)+0, y, ' ', nil, *style)
 		if i == tape.Head() {
-			s.PutStrStyled(x+int(i-tapeOffset)*(cellSize+3)+1, y, ch, *headStyle)
+			s.PutStrStyled(x+int(i-tapeOffset)*(cellWidth)+1, y, value, *headStyle)
+		} else if cell.IsEmpty() {
+			s.PutStrStyled(x+int(i-tapeOffset)*(cellWidth)+1, y, value, *emptyStyle)
 		} else {
-			s.PutStrStyled(x+int(i-tapeOffset)*(cellSize+3)+1, y, ch, *style)
+			s.PutStrStyled(x+int(i-tapeOffset)*(cellWidth)+1, y, value, *style)
 		}
-		s.SetContent(x+int(i-tapeOffset)*(cellSize+3)+1+len(ch), y, ']', nil, *style)
-		// spacer
-		//s.SetContent(x+int(i-tapeOffset)*(cellSize+1)+1 + cellSize - len(ch), y, ' ', nil, *style)
+		//s.SetContent(x+int(i-tapeOffset)*(cellWidth)+1+len(ch), y, ':', nil, *style)
 	}
 	// draw head arrow on next line if head within width
 	if tape.Head() >= tapeOffset && tape.Head() < tapeOffset+tapeLen {
-		arrowX := x + int(tape.Head()-tapeOffset)*(cellSize+3) + 1
+		arrowX := x + int(tape.Head()-tapeOffset)*(cellWidth) + 1
 		s.SetContent(arrowX, y+1, '🡱', nil, *headStyle)
 	}
 }
@@ -89,9 +110,24 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 	w, _ := t.screen.Size()
 
 	termLine := 0
-	// Title
-	drawText(t.screen, t.offsetKey, termLine, &t.style, "Turing Machine Viewer (Space=manual, A=automatic, +/-=increase/decrease speed, :{string}=Write string to input tape, Esc/Q/Ctrl-C=quit)")
-	termLine += 1
+	{
+		// Title
+		styleManual := &t.style
+		styleAutomatic := &t.style
+		if t.isManual {
+			styleManual = &t.styleHighlight
+		} else {
+			styleAutomatic = &t.styleHighlight
+		}
+		drawTexts(t.screen, t.offsetKey, termLine,
+			textStyled{text: "Turing Machine Viewer (Space=", style: &t.style},
+			textStyled{text: "manual", style: styleManual},
+			textStyled{text: ", A=", style: &t.style},
+			textStyled{text: "automatic", style: styleAutomatic},
+			textStyled{text: ", +/-=increase/decrease speed, :{string}<ENTER>=Write string to input tape, Esc/Q/Ctrl-C=quit)", style: &t.style},
+		)
+	}
+	termLine += 2
 	{
 		drawText(t.screen, t.offsetKey, termLine, &t.style, "Clock:")
 		freq_hz := float64(1*time.Second) / float64(t.stepInterval/time.Nanosecond)
@@ -104,35 +140,37 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 	drawText(t.screen, t.offsetKey, termLine, &t.style, "State: ")
 	if t.tm.GetState().IsTerminating() {
 		drawText(t.screen, t.offsetValue, termLine, &t.style, string(t.tm.GetState().ID())+" (terminating)")
+	} else if t.illegalState {
+		drawText(t.screen, t.offsetValue, termLine, &t.style, string(t.tm.GetState().ID())+" (wrong input / illegal state)")
 	} else {
 		drawText(t.screen, t.offsetValue, termLine, &t.style, string(t.tm.GetState().ID()))
 	}
 	termLine += 3
 
 	// Determine tape width based on terminal width
-	cellWidth := 4 // "[x] "
+	cellWidth := t.cellSize + 1 // "x "
 	maxCells := turing.CellIndex((w - 20) / cellWidth)
 	if maxCells < 8 {
 		maxCells = 8
 	}
-	if maxCells > 40 {
-		maxCells = 40
+	if maxCells > 80 {
+		maxCells = 80
 	}
 	// Input tape
 	drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Input [%s]:  ", t.tm.Input.Min().String()))
-	drawTape(t.screen, t.offsetValue, termLine, t.tm.Input, &t.style, &t.highlight, t.tm.Input.Min()-maxCells/2, maxCells, t.cellSize)
+	drawTape(t.screen, t.offsetValue, termLine, t.tm.Input, &t.style, &t.styleHighlight, &t.styleEmpty, t.tm.Input.Min()-maxCells/2, maxCells, t.cellSize)
 	termLine += 3
 	// Working tape
 	for i, _ := range t.tm.Working {
 		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Working #%d [%s]:", 1+i, t.tm.Working[i].Min().String()))
-		drawTape(t.screen, t.offsetValue, termLine, t.tm.Working[i], &t.style, &t.highlight, t.tm.Working[i].Min()-maxCells/2, maxCells, t.cellSize)
+		drawTape(t.screen, t.offsetValue, termLine, t.tm.Working[i], &t.style, &t.styleHighlight, &t.styleEmpty, t.tm.Working[i].Min()-maxCells/2, maxCells, t.cellSize)
 		termLine += 1
 	}
 	termLine += 2
 
 	// Output tape
-	drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Output [%s]: ", (t.tm.Output.Max()-maxCells).String()))
-	drawTape(t.screen, t.offsetValue, termLine, t.tm.Output, &t.style, &t.highlight, t.tm.Output.Max()-maxCells, maxCells, t.cellSize)
+	drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Output [%s]: ", (t.tm.Output.Min()).String()))
+	drawTape(t.screen, t.offsetValue, termLine, t.tm.Output, &t.style, &t.styleHighlight, &t.styleEmpty, t.tm.Output.Min(), maxCells, t.cellSize)
 	termLine += 3
 
 	// Footer
@@ -181,14 +219,14 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 	ticker := time.NewTicker(termState.stepInterval)
 	defer ticker.Stop()
 
-	var terminated, illegalState, isManual, stdinStateIsCmd bool
-	isManual = true
-	stdinStateIsCmd = true
+	termState.terminated = false
+	termState.illegalState = false
+	stdinStateIsCmd := true
 	var stdinString string
 	for {
-		if terminated || illegalState {
+		if termState.terminated || termState.illegalState {
 			// In case of program stop, switch to manual
-			isManual = true
+			termState.isManual = true
 		}
 		select {
 		case ev := <-evtCh:
@@ -235,20 +273,20 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 							termState.prepareScreen()
 							termState.renderScreen()
 						case 'a', 'A':
-							isManual = false
+							termState.isManual = false
 						case 'q', 'Q':
 							screen.Fini()
 							return
 						case ' ':
-							if !isManual {
+							termState.prepareScreen()
+							if !termState.isManual {
 								// First ' ' causes switch to manual
-								isManual = true
+								termState.isManual = true
 							} else {
-								termState.prepareScreen()
 								// All ' ' thereafter step a single cycle
-								_, terminated, illegalState = tm.ClockCycle()
-								termState.renderScreen()
+								_, termState.terminated, termState.illegalState = tm.ClockCycle()
 							}
+							termState.renderScreen()
 						case ':':
 							stdinString = ""
 							termState.footer += ": "
@@ -264,10 +302,10 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 				termState.renderScreen()
 			}
 		case <-ticker.C:
-			if !isManual {
+			if !termState.isManual {
 				// auto-step if not halted
 				termState.prepareScreen()
-				_, terminated, illegalState = tm.ClockCycle()
+				_, termState.terminated, termState.illegalState = tm.ClockCycle()
 				termState.renderScreen()
 			}
 		}
@@ -288,6 +326,6 @@ func NewTermStateLogger[IF, OF, F turing.CellValue](termState *TermState[IF, OF,
 func (t *TermStateLogger[IF, OF, F]) LogStateChange(currentState *turing.TuringState[IF, OF, F], transition *turing.TuringStateTransition[IF, OF, F]) {
 	str := fmt.Sprintf("%s %s\n", currentState.ID(), transition.String())
 
-	drawText(t.termState.screen, t.termState.offsetKey, 3, &t.termState.style, "Transition:")
-	drawText(t.termState.screen, t.termState.offsetValue, 3, &t.termState.style, str)
+	drawText(t.termState.screen, t.termState.offsetKey, 4, &t.termState.style, "Transition:")
+	drawText(t.termState.screen, t.termState.offsetValue, 4, &t.termState.style, str)
 }

@@ -30,16 +30,17 @@ func (p *PerformanceResult) WithNumClockCycles(numCycles uint64) *PerformanceRes
 	p.numCycles = numCycles
 	return p
 }
+
 func (p *PerformanceResult) String() string {
 	return fmt.Sprintf("Number of clock cycles: %d", p.numCycles)
 }
 
 func RunPerformanceTest[IF, OF, F CellValue](tm *TuringMachine[IF, OF, F], p *PerformanceConfig) *PerformanceResult {
+
+	var terminated, illegalState, timeout bool
+	var numCycles uint64 = 0
 	ticker := time.NewTicker(p.timeout)
 	defer ticker.Stop()
-
-	var numCycles uint64
-	var terminated, illegalState, timeout bool
 	for {
 		select {
 		default:

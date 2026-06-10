@@ -55,3 +55,7 @@ TuringMachine * tm_with_input(TuringMachine *tm, char *input) {
 	}
 	return tm;
 }
+
+TuringMachine * tm_run(TuringMachine *tm) {
+	return tm;
+}

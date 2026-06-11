@@ -18,8 +18,8 @@
 #include <stdint.h>
 typedef int64_t tape_index;
 
-/* CellCluster: one cluster holds multiple cells  */
-typedef uint64_t CellCluster;
+/* CellCluster: one cluster holds multiple cells */
+typedef uint8_t CellCluster;
 
 /* 2 bit */
 #define CELL_SIZE (2)
@@ -31,11 +31,29 @@ typedef uint64_t CellCluster;
  */
 #define CELLS_PER_CLUSTER  ((/* num bits: */ 8 * sizeof(CellCluster)) / CELL_SIZE)
 
+/**
+ * \enum Cell
+ * \brief Representation of cell values within tapes
+ *
+ * Each cell consists of two bits.
+ */
 typedef enum Cell_e {
 	CELL_ZERO = 0x00,
 	CELL_ONE = 0x01,   /* 0b01 */
 	CELL_EMPTY = 0x02, /* 0b10 */
 } Cell;
+
+/**
+ * \enum CellSym
+ * \brief Representation of cell values as printable characters
+ *
+ * These characters should be used for printing a tape's values.
+ */
+typedef enum CellSym_e {
+	CELL_SYM_ZERO = '0',
+	CELL_SYM_ONE = '1',
+	CELL_SYM_EMPTY = '#',
+} CellSym;
 
 #define CELL_EMPTY_BYTE 0xAA /* 0b10101010, not a real cell value */
 
@@ -51,36 +69,30 @@ typedef enum TapeDirection_e {
 #define CELL_CLUSTERS_PER_TAPE_CHUNK  (TAPE_CHUNK_SIZE / CELLS_PER_CLUSTER)
 
 typedef struct TapeChunk_s {
-	CellCluster chunk[CELL_CLUSTERS_PER_TAPE_CHUNK];
 	struct TapeChunk_s *chunk_prev;
 	struct TapeChunk_s *chunk_next;
+	CellCluster chunk[CELL_CLUSTERS_PER_TAPE_CHUNK];
 } TapeChunk;
 
-extern void tape_chunk_free(TapeChunk *tape_chunk);
-
 typedef struct Tape_s {
-	/** \var head_chunk
-	 * \brief The index of the TapeChunk that the head is currently located
-	 * in.
-	 */
-	/** \var head_cluster
-	 * \brief The index of the CellCluster that the head is currently located
-	 * in.
-	 */
-	/** \var head_cell
-	 * \brief The index of the Cell that the head within the active
-	 * CellCluster currently points to.
-	 * ((chunk[head_cluster] >> (CELL_SIZE * head_cell)) & CELL_MASK)
-	 */
-	tape_index head;
-	uint64_t head_chunk, head_cluster;
-	uint8_t head_cell;
-	TapeChunk* chunk;
+	TapeChunk *current_chunk; /* point to current chunk */
+	CellCluster *current_cluster; /* point to current cluster within current chunk */
+	uint8_t current_cell; /* Cell offset in current CellCluster */
+	tape_index head; /* Index of the current cell. Modification has no impact on current read/write location. */
+	tape_index head_min; /* Minimum index that has been modified */
+	tape_index head_max; /* Maximum index that has been modified */
 } Tape;
 
 extern Tape *tape_init(Tape *tape);
+extern void tape_chunks_free(Tape *tape);
 
+extern Tape *tape_move(Tape *tape, TapeDirection direction);
 extern Tape *tape_write(Tape *tape, Cell cell_value);
+extern Cell tape_read(Tape *tape);
+/** \def tape_read
+ * \brief Return the cell value that the tape's head currently points to.
+ */
+#define tape_read(tape) (CELL_MASK & (*(tape)->current_cluster >> ((tape)->current_cell * CELL_SIZE)))
 extern Tape *tape_write_at(Tape *tape, tape_index index, Cell cell_value);
 
 #endif /* TAPE_H */

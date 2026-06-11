@@ -91,9 +91,9 @@ void parse_args_tm(TuringMachine *tm, int argc, char* argv[]) {
 }
 
 int main(int argc, char* argv[]) {
-	TuringMachine tm;
-	tm_init(&tm);
-	parse_args_tm(&tm, argc, argv);
-	tm_run(&tm);
+	TuringMachine *tm = tm_create(1);
+	parse_args_tm(tm, argc, argv);
+	tm_run(tm);
+	tm_free(tm);
 	return 0;
 }

@@ -9,8 +9,9 @@ c_files=./*.c
 LIBS=-lm
 LDFLAGS+=$(LIBS)
 
+CC=gcc
 INCLUDE=-I.
-CFLAGS+=-Wall $(INCLUDE)
+CFLAGS+=-std=c23 -Wall $(INCLUDE)
 FLAGSBUILD=-O3 -ffast-math -foptimize-strlen
 FLAGSDBG=-O0
 

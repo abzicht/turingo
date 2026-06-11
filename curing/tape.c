@@ -10,6 +10,8 @@
  *
  *         Author:  abzicht (abzicht@gmail.com)
  *
+ *
+ * Implemented with mild optimization in mind.
  * =====================================================================================
  */
 #include <string.h>
@@ -17,19 +19,17 @@
 #include <stdlib.h>
 #include "tape.h"
 
-/* for the sake of sanity, this should hold true as long as we use uint64_t and
- * 2 bits for each cell */
-static_assert(CELL_CLUSTERS_PER_TAPE_CHUNK == (TAPE_CHUNK_SIZE / 32));
+/* for the sake of sanity, this should hold true as long as we use CellClusters
+ * of size uint8_t and 2 bits for each cell */
+static_assert(CELL_CLUSTERS_PER_TAPE_CHUNK == (TAPE_CHUNK_SIZE / 4));
 
 /**
- * \brief Initialize tape chunk. Sets pointers to NULL and sets all cells to
- * state empty.
+ * \brief Initialize tape chunk. Sets pointers to NULL. Does not initialize
+ * data area with default cell state!
  */
 static TapeChunk* tape_chunk_init(TapeChunk *tape_chunk) {
 	tape_chunk->chunk_prev = NULL;
 	tape_chunk->chunk_next = NULL;
-	/* initialize as empty cells */
-	memset(tape_chunk->chunk, CELL_EMPTY_BYTE, sizeof(tape_chunk->chunk));
 	return tape_chunk;
 }
 
@@ -38,10 +38,13 @@ static TapeChunk* tape_chunk_init(TapeChunk *tape_chunk) {
  * \param tape_chunk Old neighbor
  * \param as_next Iff true, register new tape chunk as tape_chunk->chunk_next.
  *        Else, register as tape_chunk->chunk_prev.
- * \retval Pointer to newly created TapeChunk
+ * \retval Pointer to newly created TapeChunk or NULL, if malloc failed
  */
 static TapeChunk* tape_chunk_add_neighbor(TapeChunk *tape_chunk, bool as_next) {
 	TapeChunk* neighbor_tape_chunk = malloc(sizeof(TapeChunk));
+	if(NULL == neighbor_tape_chunk) {
+		return NULL;
+	}
 	tape_chunk_init(neighbor_tape_chunk);
 	if(as_next) {
 		tape_chunk->chunk_next = neighbor_tape_chunk;
@@ -53,44 +56,58 @@ static TapeChunk* tape_chunk_add_neighbor(TapeChunk *tape_chunk, bool as_next) {
 	return neighbor_tape_chunk;
 }
 
-/**
- * \brief Free the given tape chunk and all chunks it is linked with (in both
- * directions)
+/** \brief Initialize the tape. Must be called before any other operation on
+ * the tape.
+ * \retval *tape On success
+ * \retval NULL On failure, in particular, if malloc of the first tape chunk failed.
  */
-void tape_chunk_free(TapeChunk *tape_chunk) {
-	TapeChunk *tmp = tape_chunk->chunk_prev;
+Tape* tape_init(Tape *tape) {
+	tape->current_chunk = malloc(sizeof(TapeChunk));
+	if (NULL == tape->current_chunk) {
+		return NULL;
+	}
+	tape_chunk_init(tape->current_chunk);
+	tape->current_cluster = &tape->current_chunk->chunk[0];
+	tape->current_cell = tape->head = tape->head_min = tape->head_max = 0;
+	memset(tape->current_cluster, CELL_EMPTY_BYTE, sizeof(CellCluster)); /* initialize current CellCluster */
+	return tape;
+}
+
+/**
+ * \brief Free all tape chunks associated with a given tape.
+ * Tape becomes unusable until it is initialized again with tape_init.
+ */
+void tape_chunks_free(Tape *tape) {
+	if(NULL == tape->current_chunk) {
+		/* has already been freed before */
+		return;
+	}
+	TapeChunk *tmp = tape->current_chunk->chunk_prev;
 	while(NULL != tmp) {
 		TapeChunk *tmp2 = tmp;
 		tmp = tmp->chunk_prev;
 		free(tmp2);
 	}
-	tmp = tape_chunk->chunk_next;
+	tmp = tape->current_chunk->chunk_next;
 	while(NULL != tmp) {
 		TapeChunk *tmp2 = tmp;
 		tmp = tmp->chunk_next;
 		free(tmp2);
 	}
-	free(tape_chunk);
-}
-
-Tape* tape_init(Tape *tape) {
-	tape->head = 0;
-	tape->head_chunk = 0;
-	tape->head_cluster = 0;
-	tape->head_cell = 0;
-	tape->chunk = malloc(sizeof(TapeChunk));
-	tape_chunk_init(tape->chunk);
-	return tape;
+	free(tape->current_chunk);
+	tape->current_chunk = NULL; /* forget the chunk */
 }
 
 /**
  * \brief Move tape in the given direction
  *
- * Updates all heads along the way.
+ * Updates heads and pointers along the way.
  *
  * If necessary, creates a new TapeChunk and links it with the current one,
  * then sets the new chunk as the current one of the given tape.
  *
+ * \retval *tape On success
+ * \retval NULL If creating a new tape chunk failed.
  */
 Tape *tape_move(Tape *tape, TapeDirection direction) {
 	bool leaving_cell_cluster = false;
@@ -99,25 +116,55 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 		case MOVE_NONE:
 			return tape;
 		case MOVE_LEFT:
-			if (tape->head_cell <= 0) {
+			if (tape->current_cell <= 0) {
+				/* Leaving current CellCluster to the left. Set current_cell to the
+				 * right end of the left next cluster. */
 				leaving_cell_cluster = true;
-				tape->head_cell = (sizeof(CellCluster) - CELL_SIZE) / CELL_SIZE;
+				tape->current_cell = CELLS_PER_CLUSTER-1;
 			}
-			if (tape->head_cluster <= 0) {
+			if (tape->current_cluster <= &tape->current_chunk->chunk[0]) {
+				/* Leaving current TapeChunk to the left. If needed, add new
+				 * chunk on the left side and update chunk and cluster pointer.
+				 * Cluster pointer is set to the right end of the left next
+				 * chunk.
+				 */
 				leaving_tape_chunk = true;
-				tape->head_cluster = CELL_CLUSTERS_PER_TAPE_CHUNK - 1;
-				tape->chunk = tape_chunk_add_neighbor(tape->chunk, false);
+				if (NULL == tape->current_chunk->chunk_prev) {
+					TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, false);
+					if(NULL == tape->current_chunk) {
+						return NULL;
+					}
+					tape->current_chunk = neighbor;
+				} else {
+					tape->current_chunk = tape->current_chunk->chunk_prev;
+				}
+				tape->current_cluster = &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK - 1];
 			}
 			break;
 		case MOVE_RIGHT:
-			if ((tape->head_cell + 1 ) * CELL_SIZE >= sizeof(CellCluster)) {
+			if ((tape->current_cell + 1 ) * CELL_SIZE >= sizeof(CellCluster)) {
+				/* Leaving CellCluster to the right. Set current_cell to the
+				 * start of the right next cluster. */
 				leaving_cell_cluster = true;
-				tape->head_cell = 0;
+				tape->current_cell = 0;
 			}
-			if (tape->head_cluster + 1 >= CELL_CLUSTERS_PER_TAPE_CHUNK) {
+			if (tape->current_cluster >= &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK-1]) {
+				/* Leaving current TapeChunk to the right. If needed, add new
+				 * chunk on the right side and update chunk and cluster pointer.
+				 * Cluster pointer is set to the start of the right next
+				 * chunk.
+				 */
 				leaving_tape_chunk = true;
-				tape->head_cluster = 0;
-				tape->chunk = tape_chunk_add_neighbor(tape->chunk, true);
+				if (NULL == tape->current_chunk->chunk_next) {
+					TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, true);
+					if(NULL == tape->current_chunk) {
+						return NULL;
+					}
+					tape->current_chunk = neighbor;
+				} else {
+					tape->current_chunk = tape->current_chunk->chunk_next;
+				}
+				tape->current_cluster = &tape->current_chunk->chunk[0];
 			}
 			break;
 	}
@@ -125,25 +172,49 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 	tape->head += direction;
 
 	if(!leaving_cell_cluster) {
-		tape->head_cell += direction;
+		/* not leaving cell cluster -> only update cell offset within the cluster */
+		tape->current_cell += direction;
 	}
 	if(leaving_cell_cluster && !leaving_tape_chunk) {
-		tape->head_cluster += direction;
+		/* only leaving cell cluster, but not an entire chunk -> only update
+		 * pointer to current cell cluster */
+		tape->current_cluster += direction;
 	}
-	if(leaving_tape_chunk) {
-		tape->head_chunk += direction;
+	if (
+		leaving_cell_cluster &&
+		(tape->head < tape->head_min || tape->head_max > tape->head)
+	) {
+		/* moved to an unseen CellCluster. Initialize it! */
+		memset(tape->current_cluster, CELL_EMPTY_BYTE, sizeof(CellCluster));
 	}
 	return tape;
 }
 
+#ifdef tape_read
+/* Implemented as macro, see tape.h */
+#else
+Cell tape_read(Tape *tape) {
+	return CELL_MASK & (*tape->current_cluster >> (tape->current_cell * CELL_SIZE));
+}
+#endif
+
+/**
+ * \brief Write to the tape at the current position
+ *
+ * If needed, updates tape's head_min and head_max.
+ */
 Tape *tape_write(Tape *tape, Cell cell_value) {
-	CellCluster * cluster = &tape->chunk->chunk[tape->head_cluster];
-	CellCluster cluster_mask = ~(CELL_MASK << (tape->head_cell * CELL_SIZE));
-	*cluster = (*cluster & cluster_mask) | (cell_value << (tape->head_cell * CELL_SIZE));
+	CellCluster cluster_mask = ~(CELL_MASK << (tape->current_cell * CELL_SIZE));
+	*tape->current_cluster =
+		(*tape->current_cluster & cluster_mask) |
+		(cell_value << (tape->current_cell * CELL_SIZE));
+	if (CELL_EMPTY != cell_value) {
+		if (tape->head < tape->head_min) {
+			tape->head_min = tape->head;
+		}
+		if (tape->head > tape->head_max) {
+			tape->head_max = tape->head;
+		}
+	}
 	return tape;
-}
-
-Tape *tape_write_at(Tape *tape, tape_index head, Cell cell_value) {
-	return NULL;
-
 }

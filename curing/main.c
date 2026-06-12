@@ -80,10 +80,12 @@ void parse_args_tm(TuringMachine *tm, int argc, char* argv[]) {
 			case FLAG_LEVEL:
 			{
 				llog_level_set(atoi(argv[i]));
+				break;
 			}
 			case FLAG_HELP:
 			{
 				llog_info("%s", curing_help);
+				break;
 			}
 		}
 		expecting = FLAG_NONE; /* reset flag */

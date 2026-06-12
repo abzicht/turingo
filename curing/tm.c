@@ -106,6 +106,14 @@ TuringMachine * tm_with_input(TuringMachine *tm, char *input) {
 }
 
 TuringMachine * tm_step(TuringMachine *tm) {
+#if 0
+	tm->state;
+	tm->num_working_tapes;
+tm->machine_state.terminated = true;
+tm->machine_state.illegal_state = true;
+
+TODO
+#endif
 	return tm;
 }
 

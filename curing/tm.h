@@ -3,7 +3,7 @@
  *
  *       Filename:  tm.h
  *
- *    Description: Header for Turing Machine
+ *    Description:  Header for Turing Machine
  *
  *        Version:  1.0
  *        Created:  06/09/2026 09:02:13 PM
@@ -19,34 +19,9 @@
 #include <stddef.h>
 #include <stdbool.h>
 #include "tape.h"
+#include "ts.h"
 
 typedef uint64_t time_ms;
-
-struct TuringState_s;
-
-typedef struct CellTransition_s {
-	bool cell_is_ignored;
-	Cell value;
-	TapeDirection direction;
-} CellTransition;
-
-typedef struct TuringStatePrecondition_s {
-	CellTransition input;
-	CellTransition working[];
-} TuringStatePrecondition;
-
-typedef struct TuringStateTransition_s {
-	TuringStatePrecondition *precondition;
-	struct {
-		struct TuringState_s *state_next;
-		CellTransition output;
-		CellTransition working[];
-	} next;
-} TuringStateTransition;
-
-typedef struct TuringState_s {
-	TuringStateTransition *transition[];
-} TuringState;
 
 typedef struct TuringMachine_s {
 	struct {

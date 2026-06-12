@@ -11,7 +11,7 @@ LDFLAGS+=$(LIBS)
 
 CC=gcc
 INCLUDE=-I.
-CFLAGS+=-std=c23 -Wall $(INCLUDE)
+CFLAGS+=-std=gnu23 -Wall $(INCLUDE)
 FLAGSBUILD=-O3 -ffast-math -foptimize-strlen
 FLAGSDBG=-O0
 

@@ -56,4 +56,19 @@ typedef struct TuringState_s {
 	char name[];
 } TuringState;
 
+extern TuringState* ts_create(char* name);
+extern TuringState* ts_parse_line(TuringState *ts, char *line, char **name_state_next);
+extern TuringState* ts_add_transition(TuringState *ts, TuringStateTransition *ts_transition);
+extern void ts_free(TuringState *ts);
+extern char *ts_parse_name(char * line);
+/**
+ * \def ts_is_terminating
+ * \brief Determine, if a state is terminating. This is equivalent to the state
+ * having no further transitions.
+ * \param ts Pointer to TuringState
+ *
+ * \retval TRUE. State has no transitions and, hence, is terminating.
+ * \retval FALSE. State has transitions and, hence, is not terminating.
+ */
+#define ts_is_terminating(ts) (0 == (ts)->num_transitions)
 #endif /* TS_H */

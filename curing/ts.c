@@ -19,6 +19,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include "ts.h"
+#include "tape.h"
 
 TuringState* ts_create(char* name) {
 	TuringState* ts = malloc(sizeof(TuringState) + strlen(name)+1);
@@ -46,18 +47,230 @@ TuringState * ts_add_transition(TuringState *ts, TuringStateTransition *ts_trans
 	return ts;
 }
 
-TuringState* ts_parse_line(TuringState *ts, char *line, char **name_state_next) {
+typedef enum ts_parser_state_e {
+	TS_PARSER_PRECOND_STATE_NAME = 0,
+	TS_PARSER_PRECOND_VALUE,
+	TS_PARSER_RESULT_STATE_NAME,
+	TS_PARSER_RESULT_VALUE,
+	TS_PARSER_RESULT_DIRECTION,
+	TS_PARSER_RESULT_OUTPUT_VALUE,
+	TS_PARSER_FINISHED,
+} ts_parser_state;
 
-	// TODO: splitting at whitespace, parse the celltransition preconditions
-	// and result. Given the ts, write the result into a new
-	// turingstatetransition of ts.
-	// TuringStateTransition: must specify state_next.
+/**
+ * \brief Parse a line
+ *
+ * Expected line format:
+ * "{state name (precondition)} {tape states (precondition)} -> {tape states
+ * (result)} {tape moves (result)} {state name (result)}"
+ *
+ * "tape moves" must be characters of type TapeDirectionSym.
+ * Entries of the same type can be separates by
+ * whitespace.
+ *
+ * Example:
+ * "state1 0 1 1 -> state2 0 0 R N N 1"
+ * Explanation: "In state1, if input tape is in state 0 and working tapes 1 and 2
+ * are in state 1, then set working tapes 1 and 2 to state 0, write state 1 to
+ * output tape, move input tape to the right and keep location of working
+ * tapes."
+ *
+ */
+TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, char *line) {
+	TuringStateTransition *ts_transition = malloc(sizeof(TuringStateTransition));
+	ts_transition->num_working_tapes = 0;
 
-	//*name_state_next = ...
-	ts->num_transitions++;
-	return ts;
+	ts_parser_state parser_state = TS_PARSER_PRECOND_STATE_NAME;
+	size_t const line_length = strlen(line)+1;
+	size_t i_prev = 0; /* index of first character in currently processed token */
+	size_t current_tape = 0;
+	for(size_t i = 0; i < line_length; i++) {
+		switch(line[i]) {
+		case ' ':
+			if(i_prev == i) {
+				/* Last char was whitespace, this char is whitespace/zero-byte. Skip
+				 * it! */
+				i_prev = i + 1;
+				continue;
+			}
+			break;
+		default:
+			break;
+		}
+		switch(parser_state) {
+		case TS_PARSER_PRECOND_STATE_NAME:
+			switch(line[i]) {
+			case ' ':
+				parser_state = TS_PARSER_PRECOND_VALUE;
+				*name_state = strndup(&line[0], i-1);
+				i_prev = i + 1;
+				break;
+			default:
+				break;
+			}
+			break;
+		case TS_PARSER_PRECOND_VALUE:
+			switch(line[i]) {
+			case CELL_SYM_ZERO:
+			case CELL_SYM_ONE:
+			case CELL_SYM_EMPTY:
+			case CELL_SYM_IGNORE:
+			{
+				if (0 == current_tape) {
+					if(NULL == ts_transition_parse_cell(&ts_transition->input, CELL_TRANSITION_PARSE_PRECONDITION, line[i])) {
+						goto err;
+					}
+				} else {
+					ts_transition->num_working_tapes++;
+					ts_transition = realloc(ts_transition, sizeof(TuringStateTransition) + ts_transition->num_working_tapes * sizeof(CellTransition));
+					if(NULL == ts_transition) {
+						return NULL;
+					}
+					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape-1], CELL_TRANSITION_PARSE_PRECONDITION, line[i])) {
+						goto err;
+					}
+				}
+				current_tape++;
+				break;
+			}
+				break;
+
+			case '-':
+				if (i+1 <= line_length && '>' == line[i+1]) {
+					/* we found the '->' token */
+					i++; /* skip '>' */
+					i_prev = i + 1;
+					current_tape=0;
+					parser_state = TS_PARSER_RESULT_STATE_NAME;
+				}
+				break;
+			case ' ':
+			default:
+				/* ignore */
+				break;
+			}
+			break;
+		case TS_PARSER_RESULT_STATE_NAME:
+			switch(line[i]) {
+			case ' ':
+				parser_state = TS_PARSER_RESULT_VALUE;
+				*name_state_next = strndup(&line[i_prev], i-1 - i_prev);
+				i_prev = i + 1;
+				break;
+			default:
+				break;
+			}
+			break;
+		case TS_PARSER_RESULT_VALUE:
+			switch(line[i]) {
+			case CELL_SYM_ZERO:
+			case CELL_SYM_ONE:
+			case CELL_SYM_EMPTY:
+			case CELL_SYM_IGNORE:
+				if(current_tape >= ts_transition->num_working_tapes) {
+					/* can't parse more working tape result values than we have working tapes */
+					goto err;
+				}
+				if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++], CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
+					goto err;
+				}
+				break;
+
+			case '-':
+				if (i+1 <= line_length && '>' == line[i+1]) {
+					/* we found the '->' token */
+					i++; /* skip '>' */
+					i_prev = i + 1;
+					current_tape = 0;
+					parser_state = TS_PARSER_RESULT_STATE_NAME;
+				}
+				break;
+			case ' ':
+			default:
+				/* ignore */
+				break;
+			}
+			break;
+		case TS_PARSER_RESULT_DIRECTION:
+			if (ts_transition->num_working_tapes == current_tape) {
+				if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+					goto err;
+				}
+				parser_state = TS_PARSER_RESULT_OUTPUT_VALUE;
+			} else {
+				if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+					goto err;
+				}
+			}
+			break;
+		case TS_PARSER_RESULT_OUTPUT_VALUE:
+			if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
+				goto err;
+			}
+			parser_state = TS_PARSER_FINISHED;
+			break;
+		case TS_PARSER_FINISHED:
+			break;
+		}
+	}
+	if(TS_PARSER_FINISHED != parser_state) {
+		/* failed to fully parse line */
+err:
+		free(ts_transition);
+		return NULL;
+	}
+	return ts_transition;
 }
 
+CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionParse type, char value) {
+	switch(type) {
+	case CELL_TRANSITION_PARSE_PRECONDITION:
+		switch(value) {
+			case CELL_SYM_IGNORE:
+				ct->precondition.cell_is_ignored = 1;
+				break;
+			case CELL_SYM_ZERO:
+			case CELL_SYM_ONE:
+			case CELL_SYM_EMPTY:
+				ct->precondition.value = value;
+				ct->precondition.cell_is_ignored = 0;
+				break;
+			default:
+				return NULL;
+		}
+	case CELL_TRANSITION_PARSE_RESULT_CELL:
+		switch(value) {
+			case CELL_SYM_IGNORE:
+				ct->postcondition.cell_is_ignored = 1;
+				break;
+			case CELL_SYM_ZERO:
+			case CELL_SYM_ONE:
+			case CELL_SYM_EMPTY:
+				ct->postcondition.value = value;
+				ct->postcondition.cell_is_ignored = 0;
+				break;
+			default:
+				return NULL;
+		}
+	case CELL_TRANSITION_PARSE_RESULT_DIRECTION:
+		switch(value) {
+			case MOVE_SYM_LEFT:
+				ct->postcondition.direction = MOVE_LEFT;
+				break;
+			case MOVE_SYM_NONE:
+				ct->postcondition.direction = MOVE_NONE;
+				break;
+			case MOVE_SYM_RIGHT:
+				ct->postcondition.direction = MOVE_RIGHT;
+				break;
+			default:
+				return NULL;
+		}
+	default:
+		return NULL;
+	}
+	return ct;
+}
 
 /**
  * \brief Parse the name of a state from a given line

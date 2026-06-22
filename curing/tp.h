@@ -25,6 +25,7 @@
 typedef struct TuringProgram_s {
 	TuringState *initial_state;
 	TuringState *latest_modified_state; /* modified as in added/extended during line parsing */
+	size_t num_working_tapes;
 	size_t num_states;
 	TuringState **states;
 } TuringProgram;

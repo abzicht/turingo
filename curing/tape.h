@@ -53,9 +53,17 @@ typedef enum CellSym_e {
 	CELL_SYM_ZERO = '0',
 	CELL_SYM_ONE = '1',
 	CELL_SYM_EMPTY = '#',
+	CELL_SYM_IGNORE = '_', /* not a real cell value */
 } CellSym;
 
 #define CELL_EMPTY_BYTE 0xAA /* 0b10101010, not a real cell value */
+
+
+typedef enum TapeDirectionSym_e {
+	MOVE_SYM_LEFT = 'L',
+	MOVE_SYM_NONE = 'N',
+	MOVE_SYM_RIGHT = 'R'
+} TapeDirectionSym;
 
 typedef enum TapeDirection_e {
 	MOVE_LEFT = -1,

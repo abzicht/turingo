@@ -24,6 +24,13 @@ typedef uint64_t time_ms;
 
 struct TuringState_s;
 
+
+typedef enum CellTransitionParse_e {
+	CELL_TRANSITION_PARSE_PRECONDITION = 0,
+	CELL_TRANSITION_PARSE_RESULT_CELL,
+	CELL_TRANSITION_PARSE_RESULT_DIRECTION,
+} CellTransitionParse;
+
 typedef struct CellTransition_s {
 	struct {
 		bool cell_is_ignored;
@@ -38,6 +45,7 @@ typedef struct CellTransition_s {
 
 typedef struct TuringStateTransition_s {
 	struct TuringState_s *state_next;
+	size_t num_working_tapes;
 	/* Note for input: postcondition cell value is always being ignored */
 	CellTransition input;
 	/* Note for output: precondition cell value and postcondition tape move
@@ -57,7 +65,8 @@ typedef struct TuringState_s {
 } TuringState;
 
 extern TuringState* ts_create(char* name);
-extern TuringState* ts_parse_line(TuringState *ts, char *line, char **name_state_next);
+extern CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionParse type, char value);
+extern TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, char *line);
 extern TuringState* ts_add_transition(TuringState *ts, TuringStateTransition *ts_transition);
 extern void ts_free(TuringState *ts);
 extern char *ts_parse_name(char * line);

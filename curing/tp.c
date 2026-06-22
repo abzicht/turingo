@@ -20,6 +20,7 @@ TuringProgram* tp_create(size_t num_lines, char ** lines) {
 	TuringProgram *tp = malloc(sizeof(TuringProgram));
 	tp->initial_state = NULL;
 	tp->latest_modified_state = NULL;
+	tp->num_working_tapes = 0;
 	tp->num_states = 0;
 	return tp;
 }
@@ -84,36 +85,46 @@ static TuringState *tp_find_or_append_state(TuringProgram* tp, char* name) {
 
 TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 
-	/* 1. get state name */
-	char *name = ts_parse_name(line);
-	if(NULL == name) {
+	/* 1. Parse transition and get state names. */
+	char *name_state, *name_state_next;
+	TuringStateTransition *ts_transition = ts_parse_line(&name_state, &name_state_next, line);
+	if(NULL == ts_transition) {
 		return NULL;
 	}
-	bool is_initial_state = (0 == strcmp(NAME_INITIAL_STATE, name));
+	if (-1 != tp->num_working_tapes && tp->num_working_tapes != ts_transition->num_working_tapes) {
+		/* we must use the same number of working tapes across all
+		 * transitions */
+		goto err;
+	}
 
-	/* 2. search for state */
-	TuringState *state = tp_find_or_append_state(tp, name);
-	free(name);
+	/* 2. Search for state */
+	TuringState *state = tp_find_or_append_state(tp, name_state);
 	if(NULL == state) {
-		return NULL;
+		goto err;
 	}
-
-	if(is_initial_state) {
+	/* 3. Register initial state, if name matches NAM_INITIAL_STATE */
+	if(0 == strcmp(NAME_INITIAL_STATE, name_state)) {
 		tp->initial_state = state;
 	}
 
-	/* 3. parse transition and get state name of transition result */
-	char *name_state_next;
-	if(NULL == ts_parse_line(state, line, &name_state_next)) {
-		return NULL;
-	}
-	/* 4. Register transition result state, if needed */
+	/* 4. Register or find transition result state */
 	TuringState *state_next = tp_find_or_append_state(tp, name_state_next);
-	free(name_state_next);
 	if(NULL == state_next) {
+		goto err;
+	}
+	/* 5. Tell the transition about the next state and add transition to
+	 * current state */
+	ts_transition->state_next = state_next;
+	if(NULL == ts_add_transition(state, ts_transition)) {
 		return NULL;
 	}
 
 	tp->latest_modified_state = state; /* register state as latest modified one */
+	free(name_state);
+	free(name_state_next);
 	return tp;
+err: 
+	free(name_state);
+	free(name_state_next);
+	return NULL;
 }

@@ -18,12 +18,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include "tm.h"
+#include "tp.h"
 #include "llog.h"
 
-#define assert(x) do {if(!(x)) { llog_error("Assertion failed.\n"); exit(0); }} while(0)
+#define assert(x) do {if(!(x)) { llog_error("Assertion failed (%s).\n", #x); exit(0); }} while(0)
 
-const char *curing_help = "curing [ARGUMENTS...]\n\
-ARGUMENTS:\n\
+const char *curing_help = "curing FILE [OPTIONS...]\n\
+             FILE   : Load program from the given file.\n\
+OPTIONS:\n\
 --timeout-ms INT    : Stop Turing machine after the given number of milliseconds.\n\
 --max-steps  INT    : Stop Turing machine after the given number of steps.\n\
 --input      STRING : Parse input and write it to the input tape before starting the Turing machine.\n\
@@ -35,6 +37,7 @@ enum flags_e {
 	FLAG_NONE = 0, /* internal state */
 	FLAG_TIMEOUT, /* Set a timeout (milliseconds) with --timeout-ms */
 	FLAG_NUM_STEPS, /* Set a maximum number of clock cycles with --max-steps  */
+	FLAG_PROGRAM, /* Load program from FILE */
 	FLAG_INPUT, /* Set values in the input tape --input */
 	FLAG_LEVEL, /* Set debug level */
 	FLAG_HELP, /* Get help with --help or -h */
@@ -43,10 +46,17 @@ enum flags_e {
 /**
  * Parse command line flags in a very simple way and apply those on the
  * configuration of a given Turing machine.
+ * \retval Error code >= 0: If non-negative, program should exit with the given
+ * value.
+ * \retval Error code < 0: Success
  */
-void parse_args_tm(TuringMachine *tm, int argc, char* argv[]) {
-	enum flags_e expecting = FLAG_NONE;
-	for(int i = 0; i < argc; i++) {
+int parse_args_tm(time_ms *timeout_ms, uint64_t *num_steps, char** input, char** program_file, int argc, char* argv[]) {
+	*timeout_ms = -1;
+	*num_steps = -1;
+	*input = NULL;
+	*program_file = NULL;
+	enum flags_e expecting = FLAG_PROGRAM;
+	for(int i = 1 /* 1: skip program name */; i < argc; i++) {
 		switch(expecting) {
 			case FLAG_NONE:
 			{
@@ -62,19 +72,26 @@ void parse_args_tm(TuringMachine *tm, int argc, char* argv[]) {
 			case FLAG_TIMEOUT:
 			{
 				/* handle value of flag */
-				time_ms timeout_ms = atoi(argv[i]);
-				tm_with_timeout(tm, timeout_ms);
+				*timeout_ms = atoi(argv[i]);
 				break;
 			}
 			case FLAG_NUM_STEPS:
 			{
-				uint64_t num_steps = atoi(argv[i]);
-				tm_with_num_steps(tm, num_steps);
+				*num_steps = atoi(argv[i]);
 				break;
 			}
 			case FLAG_INPUT:
 			{
-				assert(tm_with_input(tm, argv[i]));
+				*input = argv[i];
+				break;
+			}
+			case FLAG_PROGRAM:
+			{
+				if('-' == argv[i][0]) {
+					llog_error("Program must be defined. See %s --help\n", argv[0]);
+					return 1;
+				}
+				*program_file = argv[i];
 				break;
 			}
 			case FLAG_LEVEL:
@@ -85,17 +102,39 @@ void parse_args_tm(TuringMachine *tm, int argc, char* argv[]) {
 			case FLAG_HELP:
 			{
 				llog_info("%s", curing_help);
-				break;
+				return 0;
 			}
 		}
 		expecting = FLAG_NONE; /* reset flag */
 	}
+	return -1;
 }
 
 int main(int argc, char* argv[]) {
-	TuringMachine *tm = tm_create(1);
-	parse_args_tm(tm, argc, argv);
+	time_ms timeout_ms = -1;
+	uint64_t num_steps = -1;
+	char *input = NULL;
+	char *program_file = NULL;
+	int ret_val = parse_args_tm(&timeout_ms, &num_steps, &input, &program_file, argc, argv);
+	if(ret_val >= 0) exit(ret_val);
+
+	assert(program_file);
+
+	TuringProgram *tp = tp_parse_file(program_file);
+	assert(tp); /* must not be NULL */
+
+	TuringMachine *tm = tm_create(tp->num_working_tapes);
+	assert(tm); /* must not be NULL */
+
+	assert(tm_with_state(tm, tp->initial_state));
+	assert(tm_with_timeout(tm, timeout_ms));
+	assert(tm_with_num_steps(tm, num_steps));
+	if(input) {
+		assert(tm_with_input(tm, input));
+	}
+
 	tm_run(tm);
 	tm_free(tm);
+	tp_free(tp);
 	return 0;
 }

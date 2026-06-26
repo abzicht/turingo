@@ -13,21 +13,26 @@
  * =====================================================================================
  */
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include "tp.h"
+#include "io.h"
 
-TuringProgram* tp_create(size_t num_lines, char ** lines) {
+TuringProgram* tp_create(void) {
 	TuringProgram *tp = malloc(sizeof(TuringProgram));
+	tp->states = NULL;
 	tp->initial_state = NULL;
 	tp->latest_modified_state = NULL;
-	tp->num_working_tapes = 0;
+	tp->num_working_tapes = -1;
 	tp->num_states = 0;
 	return tp;
 }
 
 void tp_free(TuringProgram *tp) {
-	for(size_t i = 0; i < tp->num_states; i++) {
-		ts_free(tp->states[i]);
+	if(NULL != tp->states) {
+		for(size_t i = 0; i < tp->num_states; i++) {
+			ts_free(tp->states[i]);
+		}
 	}
 	free(tp);
 }
@@ -49,10 +54,14 @@ void tp_free(TuringProgram *tp) {
  * \retval NULL if no match was found.
  */
 static TuringState *tp_find_state(TuringProgram* tp, char* name) {
+	if(NULL == tp->latest_modified_state || tp->num_states < 1) {
+		return NULL;
+	}
 	if(0 == strcmp(name, tp->latest_modified_state->name)) {
 		return tp->latest_modified_state;
 	}
-	for(size_t i = tp->num_states-1; i >= 0; i--) {
+	int i = tp->num_states;
+	while(--i >= 0) {
 		if (0 == strcmp(name, tp->states[i]->name)) {
 			return tp->states[i];
 		}
@@ -95,6 +104,9 @@ TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 		/* we must use the same number of working tapes across all
 		 * transitions */
 		goto err;
+	} else {
+		/* remember expected number of working tapes */
+		tp->num_working_tapes = ts_transition->num_working_tapes;
 	}
 
 	/* 2. Search for state */
@@ -127,4 +139,35 @@ err:
 	free(name_state);
 	free(name_state_next);
 	return NULL;
+}
+
+TuringProgram* tp_parse_file(char *filename) {
+	TuringProgram *tp = tp_create();
+	if(NULL == tp) {
+		return NULL;
+	}
+	FILE *fp = fopen(filename, "r");
+	if(NULL == fp) {
+		tp_free(tp);
+		return NULL;
+	}
+	char *line = NULL;
+	size_t capacity = 0;
+	while(EOF != read_line(fp, &line, &capacity)) {
+		if (strlen(line) == 0) {
+			continue;
+		}
+		size_t offset = 0;
+		while(' ' == line[offset] || '\t' == line[offset]) offset++; /* step over whitespace */
+		if('#' == line[offset]) continue; /* skip comments */
+		if(NULL == strstr(&line[offset], "->")) continue; /* skip lines that do not contain transitions */
+		if(NULL == tp_parse_line(tp, &line[offset])) {
+			tp_free(tp);
+			tp = NULL;
+			break;
+		}
+	}
+	free(line);
+	fclose(fp);
+	return tp;
 }

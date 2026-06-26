@@ -100,9 +100,10 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 		switch(parser_state) {
 		case TS_PARSER_PRECOND_STATE_NAME:
 			switch(line[i]) {
+					break;
 			case ' ':
 				parser_state = TS_PARSER_PRECOND_VALUE;
-				*name_state = strndup(&line[0], i-1);
+				*name_state = strndup(&line[0], i);
 				i_prev = i + 1;
 				break;
 			default:
@@ -154,7 +155,7 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 			switch(line[i]) {
 			case ' ':
 				parser_state = TS_PARSER_RESULT_VALUE;
-				*name_state_next = strndup(&line[i_prev], i-1 - i_prev);
+				*name_state_next = strndup(&line[i_prev], i - i_prev);
 				i_prev = i + 1;
 				break;
 			default:
@@ -168,21 +169,35 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 			case CELL_SYM_EMPTY:
 			case CELL_SYM_IGNORE:
 				if(current_tape >= ts_transition->num_working_tapes) {
-					/* can't parse more working tape result values than we have working tapes */
 					goto err;
-				}
-				if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++], CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
+				} else if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++], CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
 					goto err;
 				}
 				break;
-
-			case '-':
-				if (i+1 <= line_length && '>' == line[i+1]) {
-					/* we found the '->' token */
-					i++; /* skip '>' */
-					i_prev = i + 1;
+			case ' ':
+			default:
+				if(current_tape >= ts_transition->num_working_tapes) {
+					parser_state = TS_PARSER_RESULT_DIRECTION;
 					current_tape = 0;
-					parser_state = TS_PARSER_RESULT_STATE_NAME;
+				}
+				/* ignore */
+				break;
+			}
+			break;
+		case TS_PARSER_RESULT_DIRECTION:
+			switch(line[i]) {
+			case MOVE_SYM_LEFT:
+			case MOVE_SYM_NONE:
+			case MOVE_SYM_RIGHT:
+				if (ts_transition->num_working_tapes == current_tape) {
+					if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+						goto err;
+					}
+					parser_state = TS_PARSER_RESULT_OUTPUT_VALUE;
+				} else {
+					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+						goto err;
+					}
 				}
 				break;
 			case ' ':
@@ -191,26 +206,24 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 				break;
 			}
 			break;
-		case TS_PARSER_RESULT_DIRECTION:
-			if (ts_transition->num_working_tapes == current_tape) {
-				if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
-					goto err;
-				}
-				parser_state = TS_PARSER_RESULT_OUTPUT_VALUE;
-			} else {
-				if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
-					goto err;
-				}
-			}
-			break;
 		case TS_PARSER_RESULT_OUTPUT_VALUE:
-			if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
-				goto err;
+			switch(line[i]) {
+			case CELL_SYM_ZERO:
+			case CELL_SYM_ONE:
+			case CELL_SYM_EMPTY:
+			case CELL_SYM_IGNORE:
+				if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
+					goto err;
+				}
+				parser_state = TS_PARSER_FINISHED;
+			case ' ':
+			default:
+				/* ignore */
+				break;
 			}
-			parser_state = TS_PARSER_FINISHED;
 			break;
-		case TS_PARSER_FINISHED:
-			break;
+			case TS_PARSER_FINISHED:
+				break;
 		}
 	}
 	if(TS_PARSER_FINISHED != parser_state) {
@@ -238,6 +251,7 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 			default:
 				return NULL;
 		}
+		break;
 	case CELL_TRANSITION_PARSE_RESULT_CELL:
 		switch(value) {
 			case CELL_SYM_IGNORE:
@@ -252,6 +266,7 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 			default:
 				return NULL;
 		}
+		break;
 	case CELL_TRANSITION_PARSE_RESULT_DIRECTION:
 		switch(value) {
 			case MOVE_SYM_LEFT:
@@ -266,6 +281,7 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 			default:
 				return NULL;
 		}
+		break;
 	default:
 		return NULL;
 	}

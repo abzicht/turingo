@@ -25,12 +25,13 @@
 typedef struct TuringProgram_s {
 	TuringState *initial_state;
 	TuringState *latest_modified_state; /* modified as in added/extended during line parsing */
-	size_t num_working_tapes;
-	size_t num_states;
+	int num_working_tapes;
+	int num_states;
 	TuringState **states;
 } TuringProgram;
 
-extern TuringProgram* tp_create(size_t num_lines, char ** lines);
+extern TuringProgram* tp_create();
+extern TuringProgram* tp_parse_file(char *filename);
 extern TuringProgram* tp_parse_line(TuringProgram* tp, char *line);
 extern void tp_free(TuringProgram *tp);
 #endif /* TP_H */

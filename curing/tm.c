@@ -106,6 +106,7 @@ TuringMachine * tm_with_input(TuringMachine *tm, char *input) {
 }
 
 TuringMachine * tm_step(TuringMachine *tm) {
+	// TODO
 #if 0
 	tm->state;
 	tm->num_working_tapes;

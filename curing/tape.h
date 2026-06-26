@@ -73,7 +73,7 @@ typedef enum TapeDirection_e {
 
 /** \def TAPE_CHUNK_SIZE
  * \brief Number of Cells (not CellClusters) that fit into a TapeChunk */
-#define TAPE_CHUNK_SIZE  (0x1000)
+#define TAPE_CHUNK_SIZE  (0x100)
 #define CELL_CLUSTERS_PER_TAPE_CHUNK  (TAPE_CHUNK_SIZE / CELLS_PER_CLUSTER)
 
 typedef struct TapeChunk_s {

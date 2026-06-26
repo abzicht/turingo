@@ -27,15 +27,15 @@ $(target): $(builddir) $(c_files)
 
 # Keep debug information in the build
 $(target_dbg): $(dbgdir) $(c_files)
-	$(CC) $(FLAGSDBG) $(CFLAGS) $(LDFLAGS) -o $@ $(c_files)
+	$(CC) $(FLAGSDBG) $(CFLAGS) $(LDFLAGS) -g -o $@ $(c_files)
 
 # Run a clean build
 run: $(target)
-	./$(target)
+	./$(target) $(TURING_PROGRAM)
 
 # Run with debug info
 dbg: $(target_dbg)
-	DEBUG=TRUE ./$(target_dbg)
+	DEBUG=TRUE ./$(target_dbg) $(TURING_PROGRAM)
 
 # Run via GDB
 gdb: $(target_dbg)

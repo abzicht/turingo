@@ -15,8 +15,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <errno.h>
 #include "tp.h"
 #include "io.h"
+#include "llog.h"
 
 TuringProgram* tp_create(void) {
 	TuringProgram *tp = malloc(sizeof(TuringProgram));
@@ -30,7 +32,7 @@ TuringProgram* tp_create(void) {
 
 void tp_free(TuringProgram *tp) {
 	if(NULL != tp->states) {
-		for(size_t i = 0; i < tp->num_states; i++) {
+		for(int i = 0; i < tp->num_states; i++) {
 			ts_free(tp->states[i]);
 		}
 	}
@@ -84,6 +86,7 @@ static TuringState *tp_find_or_append_state(TuringProgram* tp, char* name) {
 		state = ts_create(name);
 		TuringState **tmp = reallocarray((tp)->states, ++(tp)->num_states, sizeof(TuringState*));
 		if(NULL == tmp) {
+			llog_error("Failed to reallocate turing state array\n");
 			return NULL;
 		}
 		tp->states = tmp;
@@ -98,6 +101,7 @@ TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 	char *name_state, *name_state_next;
 	TuringStateTransition *ts_transition = ts_parse_line(&name_state, &name_state_next, line);
 	if(NULL == ts_transition) {
+		llog_error("Failed to parse line '%s'\n", line);
 		return NULL;
 	}
 	if (-1 != tp->num_working_tapes && tp->num_working_tapes != ts_transition->num_working_tapes) {
@@ -128,6 +132,7 @@ TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 	 * current state */
 	ts_transition->state_next = state_next;
 	if(NULL == ts_add_transition(state, ts_transition)) {
+		llog_error("Failed to register transition for instruction '%s'\n", line);
 		return NULL;
 	}
 
@@ -144,11 +149,13 @@ err:
 TuringProgram* tp_parse_file(char *filename) {
 	TuringProgram *tp = tp_create();
 	if(NULL == tp) {
+		llog_error("Failed to create Turing program\n");
 		return NULL;
 	}
 	FILE *fp = fopen(filename, "r");
 	if(NULL == fp) {
 		tp_free(tp);
+		llog_error("Failed to open file '%s': %s\n", filename, strerror(errno));
 		return NULL;
 	}
 	char *line = NULL;
@@ -163,6 +170,7 @@ TuringProgram* tp_parse_file(char *filename) {
 		if(NULL == strstr(&line[offset], "->")) continue; /* skip lines that do not contain transitions */
 		if(NULL == tp_parse_line(tp, &line[offset])) {
 			tp_free(tp);
+			llog_error("Failed to parse line '%s'\n", line);
 			tp = NULL;
 			break;
 		}

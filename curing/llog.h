@@ -20,7 +20,7 @@ extern uint8_t llog_current_level;
 
 #define llog_level_set(level) (llog_current_level = level)
 
-#define llog_conditional(level, fmt, ...) do { if (level > llog_current_level) { fprintf(stderr, (fmt), ##__VA_ARGS__); }} while(0)
+#define llog_conditional(level, fmt, ...) do { if (level >= llog_current_level) { fprintf(stderr, (fmt), ##__VA_ARGS__); }} while(0)
 
 #define llog_debug(fmt, ...) llog_conditional(1, fmt, ##__VA_ARGS__)
 #define llog_info(fmt, ...)  llog_conditional(2, fmt, ##__VA_ARGS__)

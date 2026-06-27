@@ -20,6 +20,7 @@
 #include <string.h>
 #include "ts.h"
 #include "tape.h"
+#include "llog.h"
 
 TuringState* ts_create(char* name) {
 	TuringState* ts = malloc(sizeof(TuringState) + strlen(name)+1);
@@ -30,7 +31,7 @@ TuringState* ts_create(char* name) {
 }
 
 void ts_free(TuringState *ts) {
-	for(size_t i = 0; i < ts->num_transitions; i++) {
+	for(int i = 0; i < ts->num_transitions; i++) {
 		free(ts->transitions[i]);
 	}
 	free(ts->transitions);
@@ -125,6 +126,7 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 					ts_transition->num_working_tapes++;
 					ts_transition = realloc(ts_transition, sizeof(TuringStateTransition) + ts_transition->num_working_tapes * sizeof(CellTransition));
 					if(NULL == ts_transition) {
+						llog_error("Failed to reallocate transition\n");
 						return NULL;
 					}
 					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape-1], CELL_TRANSITION_PARSE_PRECONDITION, line[i])) {
@@ -189,15 +191,18 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 			case MOVE_SYM_LEFT:
 			case MOVE_SYM_NONE:
 			case MOVE_SYM_RIGHT:
-				if (ts_transition->num_working_tapes == current_tape) {
-					if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+				if (0 == current_tape) {
+					if(NULL == ts_transition_parse_cell(&ts_transition->input, CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
 						goto err;
 					}
+					ts_transition->input.postcondition.cell_is_ignored = true; /* we don't write to input */
+				} else if (ts_transition->num_working_tapes > current_tape - 1) {
+					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++ -1], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+						goto err;
+					}
+				}
+				if (ts_transition->num_working_tapes <= current_tape - 1) {
 					parser_state = TS_PARSER_RESULT_OUTPUT_VALUE;
-				} else {
-					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
-						goto err;
-					}
 				}
 				break;
 			case ' ':
@@ -249,6 +254,7 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 				ct->precondition.cell_is_ignored = 0;
 				break;
 			default:
+				llog_error("Failed to parse cell: unknown character '%c' (0x%x)\n", value, value);
 				return NULL;
 		}
 		break;
@@ -264,6 +270,7 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 				ct->postcondition.cell_is_ignored = 0;
 				break;
 			default:
+				llog_error("Failed to parse cell: unknown character '%c' (0x%x)\n", value, value);
 				return NULL;
 		}
 		break;
@@ -279,10 +286,12 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 				ct->postcondition.direction = MOVE_RIGHT;
 				break;
 			default:
+				llog_error("Failed to parse direction: unknown character '%c' (0x%x)\n", value, value);
 				return NULL;
 		}
 		break;
 	default:
+		llog_error("Failed to parse cell: unknown type 0x%x\n", type);
 		return NULL;
 	}
 	return ct;
@@ -300,4 +309,49 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 char *ts_parse_name(char * line) {
 	size_t name_length = strchr(line, ' ') - line;
 	return strndup(line, name_length);
+}
+
+/**
+ * \brief Find a transition of the current state that matches the given input
+ * and working tapes.
+ * \param working Array with as many working tapes as expected by the
+ * transitions of the given turing state.
+ *
+ * \retval NULL If no transition is found
+ * \retval Pointer to transition, if a matching transition is found
+ */
+TuringStateTransition *ts_find_transition(TuringState *ts, Tape *input, Tape *working) {
+	Cell input_val = tape_read(input);
+	for(int i = 0; i < ts->num_transitions; i++) {
+		bool match = true;
+		CellTransition *input_precond = &ts->transitions[i]->input;
+		if(!input_precond->precondition.cell_is_ignored) {
+			if(input_precond->precondition.value != input_val) {
+				match = false;
+			}
+		}
+		if(!match) continue;
+		for(int j = 0; j < ts->transitions[i]->num_working_tapes; j++) {
+			CellTransition *working_precond = &ts->transitions[i]->working[j];
+			if(!working_precond->precondition.cell_is_ignored) {
+				if(working_precond->precondition.value != tape_read(&working[j])) {
+					match = false;
+					break;
+				}
+			}
+		}
+		if (match) return ts->transitions[i];
+	}
+	return NULL;
+}
+
+/**
+ * \brief Apply a cell transition on a given tape
+ */
+Tape * cs_apply(CellTransition *cs, Tape *tape) {
+	if(!cs->postcondition.cell_is_ignored) {
+		tape_write(tape, cs->postcondition.value);
+	}
+	tape_move(tape, cs->postcondition.direction);
+	return tape;
 }

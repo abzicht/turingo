@@ -32,16 +32,17 @@ typedef struct TuringMachine_s {
 	struct {
 		bool terminated;
 		bool illegal_state;
+		uint64_t step;
 	} machine_state;
 	TuringState *state;
 
-	size_t num_working_tapes;
+	int num_working_tapes;
 	Tape input;
 	Tape output;
 	Tape working[];
 } TuringMachine;
 
-extern TuringMachine * tm_create(size_t num_working_tapes);
+extern TuringMachine * tm_create(int num_working_tapes);
 extern void tm_free(TuringMachine *tm);
 
 extern TuringMachine * tm_with_timeout(TuringMachine *tm, time_ms timeout_ms);

@@ -17,6 +17,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include "tape.h"
 
 /* for the sake of sanity, this should hold true as long as we use CellClusters
@@ -217,4 +218,30 @@ Tape *tape_write(Tape *tape, Cell cell_value) {
 		}
 	}
 	return tape;
+}
+
+void tape_print(Tape *tape) {
+	TapeChunk *chunk = tape->current_chunk;
+	while (chunk->chunk_prev) chunk = chunk->chunk_prev;
+	while (chunk) {
+		for(int i = 0; i< CELL_CLUSTERS_PER_TAPE_CHUNK; i++) {
+			CellCluster *cluster = chunk->chunk;
+			for(int j = 0; j < CELLS_PER_CLUSTER; j++) {
+				switch (((uint8_t *)cluster)[j]) {
+					case CELL_ZERO:
+						printf("%c", CELL_SYM_ZERO);
+						break;
+					case CELL_ONE:
+						printf("%c", CELL_SYM_ONE);
+						break;
+					case CELL_EMPTY:
+						printf("%c", CELL_SYM_EMPTY);
+						break;
+				}
+			}
+		}
+		printf(" ");
+		chunk = chunk->chunk_next;
+	}
+	printf("\n");
 }

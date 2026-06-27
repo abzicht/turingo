@@ -103,4 +103,6 @@ extern Cell tape_read(Tape *tape);
 #define tape_read(tape) (CELL_MASK & (*(tape)->current_cluster >> ((tape)->current_cell * CELL_SIZE)))
 extern Tape *tape_write_at(Tape *tape, tape_index index, Cell cell_value);
 
+extern void tape_print(Tape *tape);
+
 #endif /* TAPE_H */

@@ -17,7 +17,7 @@
 #include "tm.h"
 #include "llog.h"
 
-TuringMachine * tm_create(size_t num_working_tapes) {
+TuringMachine * tm_create(int num_working_tapes) {
 	/* malloc the struct plus the working tapes */
 	TuringMachine *tm = malloc(sizeof(TuringMachine) + num_working_tapes * sizeof(Tape));
 	if (NULL == tm) {
@@ -27,10 +27,11 @@ TuringMachine * tm_create(size_t num_working_tapes) {
 	tm->config.timeout_ms = tm->config.num_steps = -1;
 	tm->state = NULL;
 	tm->machine_state.terminated = tm->machine_state.illegal_state = false;
+	tm->machine_state.step = 0;
 	if (NULL == tape_init(&tm->input)) {
 		return NULL;
 	}
-	for(size_t i = 0; i < num_working_tapes; i++ ) {
+	for(int i = 0; i < num_working_tapes; i++ ) {
 		if (NULL == tape_init(&tm->working[i])) {
 			return NULL;
 		}
@@ -43,7 +44,7 @@ TuringMachine * tm_create(size_t num_working_tapes) {
 
 void tm_free(TuringMachine *tm) {
 	tape_chunks_free(&tm->input);
-	for(size_t i = 0; i < tm->num_working_tapes; i++ ) {
+	for(int i = 0; i < tm->num_working_tapes; i++ ) {
 		tape_chunks_free(&tm->working[i]);
 	}
 	tape_chunks_free(&tm->output);
@@ -106,22 +107,51 @@ TuringMachine * tm_with_input(TuringMachine *tm, char *input) {
 }
 
 TuringMachine * tm_step(TuringMachine *tm) {
-	// TODO
-#if 0
-	tm->state;
-	tm->num_working_tapes;
-tm->machine_state.terminated = true;
-tm->machine_state.illegal_state = true;
-
-TODO
-#endif
+	if(tm->machine_state.terminated || tm->machine_state.illegal_state || (tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps)) {
+		/* nothing to do */
+		return tm;
+	}
+	TuringStateTransition *ts_transition = ts_find_transition(tm->state, &tm->input, tm->working);
+	if (NULL == ts_transition) {
+		tm->machine_state.illegal_state = true;
+		goto fin;
+	}
+	if(tm->num_working_tapes != ts_transition->num_working_tapes) {
+		llog_error("Number of tapes in Turing machine (%d) and state transition (%d) do not match\n", tm->num_working_tapes, ts_transition->num_working_tapes);
+		return NULL;
+	}
+	if(NULL == cs_apply(&ts_transition->input, &tm->input)) {
+		llog_error("Failed to apply state transition on input tape\n");
+		return NULL;
+	}
+	for(int i = 0; i < tm->num_working_tapes; i++) {
+		if(NULL == cs_apply(&ts_transition->working[i], &tm->working[i])) {
+			llog_error("Failed to apply state transition on working tape %d\n", i);
+			return NULL;
+		}
+	}
+	if(NULL == cs_apply(&ts_transition->output, &tm->output)) {
+		llog_error("Failed to apply state transition on output tape\n");
+		return NULL;
+	}
+	tm->state = ts_transition->state_next;
+	if (0 >= ts_transition->state_next->num_transitions) {
+		tm->machine_state.terminated = true;
+	}
+fin:
+	tm->machine_state.step++;
 	return tm;
 }
 
 TuringMachine * tm_run(TuringMachine *tm) {
-	while(! (tm->machine_state.terminated || tm->machine_state.illegal_state)) {
+	while(! (tm->machine_state.terminated || tm->machine_state.illegal_state || (tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps) )) {
 		if(NULL == tm_step(tm)) {
 			return NULL;
+		}
+		llog_info("Current state: %s\n", tm->state->name);
+		for(int i = 0; i < tm->num_working_tapes; i++) {
+			printf("Working [%d]:\n", i);
+			tape_print(&tm->working[i]);
 		}
 	}
 	return tm;

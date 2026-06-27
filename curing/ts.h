@@ -45,7 +45,7 @@ typedef struct CellTransition_s {
 
 typedef struct TuringStateTransition_s {
 	struct TuringState_s *state_next;
-	size_t num_working_tapes;
+	int num_working_tapes;
 	/* Note for input: postcondition cell value is always being ignored */
 	CellTransition input;
 	/* Note for output: precondition cell value and postcondition tape move
@@ -56,7 +56,7 @@ typedef struct TuringStateTransition_s {
 } TuringStateTransition;
 
 typedef struct TuringState_s {
-	size_t num_transitions;
+	int num_transitions;
 	TuringStateTransition **transitions;
 	/* pointer to an array of pointers.. Yeah, that's necessary. We want
 	 * pointers to TuringState objects to be constants, so we cannot realloc
@@ -70,6 +70,10 @@ extern TuringStateTransition* ts_parse_line(char **name_state, char **name_state
 extern TuringState* ts_add_transition(TuringState *ts, TuringStateTransition *ts_transition);
 extern void ts_free(TuringState *ts);
 extern char *ts_parse_name(char * line);
+
+extern TuringStateTransition *ts_find_transition(TuringState *ts, Tape *input, Tape *working);
+
+extern Tape * cs_apply(CellTransition *cs, Tape *tape);
 /**
  * \def ts_is_terminating
  * \brief Determine, if a state is terminating. This is equivalent to the state

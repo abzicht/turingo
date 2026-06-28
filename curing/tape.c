@@ -71,6 +71,10 @@ Tape* tape_init(Tape *tape) {
 	tape_chunk_init(tape->current_chunk);
 	tape->current_cluster = &tape->current_chunk->chunk[0];
 	tape->current_cell = tape->head = tape->head_min = tape->head_max = 0;
+#ifdef DEBUG
+	tape->debug.cluster_min = tape->debug.cluster_max = tape->current_cluster;
+	tape->debug.chunk_min = tape->debug.chunk_max = tape->current_chunk;
+#endif
 	memset(tape->current_cluster, CELL_EMPTY_BYTE, sizeof(CellCluster)); /* initialize current CellCluster */
 	return tape;
 }
@@ -114,7 +118,7 @@ void tape_chunks_free(Tape *tape) {
 Tape *tape_move(Tape *tape, TapeDirection direction) {
 	bool leaving_cell_cluster = false;
 	bool leaving_tape_chunk = false;
-	llog_debug("Tape: Moving in direction %c (current index: %ld)\n", tape_direction_sym(direction), tape->head);
+	llog_debug("Tape: Moving in direction %c (current head position: %ld)\n", tape_direction_sym(direction), tape->head);
 	switch(direction) {
 		case MOVE_NONE:
 			return tape;
@@ -124,50 +128,60 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 				 * right end of the left next cluster. */
 				leaving_cell_cluster = true;
 				tape->current_cell = CELLS_PER_CLUSTER-1;
-			}
-			if (tape->current_cluster <= &tape->current_chunk->chunk[0]) {
-				/* Leaving current TapeChunk to the left. If needed, add new
-				 * chunk on the left side and update chunk and cluster pointer.
-				 * Cluster pointer is set to the right end of the left next
-				 * chunk.
-				 */
-				leaving_tape_chunk = true;
-				if (NULL == tape->current_chunk->chunk_prev) {
-					TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, false);
-					if(NULL == tape->current_chunk) {
-						return NULL;
+				if (tape->current_cluster <= &tape->current_chunk->chunk[0]) {
+					/* Leaving current TapeChunk to the left. If needed, add new
+					 * chunk on the left side and update chunk and cluster pointer.
+					 * Cluster pointer is set to the right end of the left next
+					 * chunk.
+					 */
+					leaving_tape_chunk = true;
+					if (NULL == tape->current_chunk->chunk_prev) {
+						TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, false);
+						if(NULL == tape->current_chunk) {
+							llog_error("Failed to add neighbor to current chunk\n");
+							return NULL;
+						}
+#ifdef DEBUG
+						tape->debug.chunk_min = neighbor;
+						tape->debug.cluster_min = &neighbor->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK - 1];
+#endif
+						tape->current_chunk = neighbor;
+					} else {
+						tape->current_chunk = tape->current_chunk->chunk_prev;
 					}
-					tape->current_chunk = neighbor;
-				} else {
-					tape->current_chunk = tape->current_chunk->chunk_prev;
+					tape->current_cluster = &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK - 1];
 				}
-				tape->current_cluster = &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK - 1];
 			}
 			break;
 		case MOVE_RIGHT:
-			if ((tape->current_cell + 1 ) * CELL_SIZE >= CELLS_PER_CLUSTER) {
+			if ((tape->current_cell + 1) >= CELLS_PER_CLUSTER) {
 				/* Leaving CellCluster to the right. Set current_cell to the
 				 * start of the right next cluster. */
 				leaving_cell_cluster = true;
 				tape->current_cell = 0;
-			}
-			if (tape->current_cluster >= &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK-1]) {
-				/* Leaving current TapeChunk to the right. If needed, add new
-				 * chunk on the right side and update chunk and cluster pointer.
-				 * Cluster pointer is set to the start of the right next
-				 * chunk.
-				 */
-				leaving_tape_chunk = true;
-				if (NULL == tape->current_chunk->chunk_next) {
-					TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, true);
-					if(NULL == tape->current_chunk) {
-						return NULL;
+				if (tape->current_cluster >= &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK-1]) {
+					/* Leaving current TapeChunk to the right. If needed, add new
+					 * chunk on the right side and update chunk and cluster pointer.
+					 * Cluster pointer is set to the start of the right next
+					 * chunk.
+					 */
+					leaving_tape_chunk = true;
+					if (NULL == tape->current_chunk->chunk_next) {
+						TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, true);
+						if(NULL == tape->current_chunk) {
+							llog_error("Failed to add neighbor to current chunk\n");
+							return NULL;
+						}
+#ifdef DEBUG
+						tape->debug.chunk_max = neighbor;
+						tape->debug.cluster_max = &neighbor->chunk[0];
+#endif
+						tape->current_chunk = neighbor;
+					} else {
+						tape->current_chunk = tape->current_chunk->chunk_next;
 					}
-					tape->current_chunk = neighbor;
-				} else {
-					tape->current_chunk = tape->current_chunk->chunk_next;
+					tape->current_cluster = &tape->current_chunk->chunk[0];
 				}
-				tape->current_cluster = &tape->current_chunk->chunk[0];
 			}
 			break;
 	}
@@ -182,10 +196,20 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 		/* only leaving cell cluster, but not an entire chunk -> only update
 		 * pointer to current cell cluster */
 		tape->current_cluster += direction;
+		switch(direction) {
+		case MOVE_LEFT:
+			tape->debug.cluster_min--;
+			break;
+		case MOVE_RIGHT:
+			tape->debug.cluster_max++;
+			break;
+		case MOVE_NONE:
+			break;
+		}
 	}
 	if (
 		leaving_cell_cluster &&
-		(tape->head < tape->head_min || tape->head_max > tape->head)
+		(tape->head < tape->head_min || tape->head_max < tape->head)
 	) {
 		/* moved to an unseen CellCluster. Initialize it! */
 		memset(tape->current_cluster, CELL_EMPTY_BYTE, sizeof(CellCluster));
@@ -200,10 +224,11 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
  */
 Tape *tape_write(Tape *tape, Cell cell_value) {
 	CellCluster cluster_mask = ~(CELL_MASK << (tape->current_cell * CELL_SIZE));
-	llog_debug("Tape: Writing '%c' to index %ld\n", cell_sym(cell_value), tape->head);
+	llog_debug("Tape: Writing '%c' to head position %ld (cell offset %d, current cluster 0x%x using mask 0x%02x)", cell_sym(cell_value), tape->head, tape->current_cell, *tape->current_cluster, cluster_mask);
 	*tape->current_cluster =
 		(*tape->current_cluster & cluster_mask) |
 		(cell_value << (tape->current_cell * CELL_SIZE));
+	llog_debug(". New cluster value: 0x%x\n", *tape->current_cluster);
 	if (CELL_EMPTY != cell_value) {
 		if (tape->head < tape->head_min) {
 			tape->head_min = tape->head;
@@ -218,26 +243,55 @@ Tape *tape_write(Tape *tape, Cell cell_value) {
 #ifdef DEBUG
 Cell tape_read(Tape *tape) {
 	Cell cell_value = tape_read_MACRO(tape);
-	llog_debug("Tape: Reading '%c' from index %ld\n", cell_sym(cell_value), tape->head);
+	llog_debug("Tape: Reading '%c' from head position %ld (cell offset %d, current cluster 0x%x)\n", cell_sym(cell_value), tape->head, tape->current_cell, *tape->current_cluster);
 	return cell_value;
 }
 #endif
 
+#ifdef DEBUG
+void tape_print_debug(Tape *tape) {
+	TapeChunk *chunk = tape->debug.chunk_min;
+	do {
+		int i = 0;
+		int max = CELL_CLUSTERS_PER_TAPE_CHUNK;
+		if(chunk == tape->debug.chunk_min) {
+			i = tape->debug.cluster_min - &chunk->chunk[0];
+		}
+		if(chunk == tape->debug.chunk_max) {
+			max = tape->debug.cluster_max - &chunk->chunk[0] + 1;
+		}
+		for(; i < max; i++) {
+			CellCluster cluster = chunk->chunk[i];
+			for(int j = 0; j < CELLS_PER_CLUSTER; j++) {
+				char sym = cell_sym(CELL_MASK & (cluster >> (j * CELL_SIZE)));
+				printf("%c", sym >= 0 ? sym : '?');
+			}
+		}
+		chunk = chunk->chunk_next;
+	} while (chunk && chunk != tape->debug.chunk_min);
+	printf("\n");
+}
+#endif
+
 void tape_print(Tape *tape) {
+#ifdef DEBUG
+	tape_print_debug(tape);
+#else
 	TapeChunk *chunk = tape->current_chunk;
 	while (chunk->chunk_prev) chunk = chunk->chunk_prev;
 	while (chunk) {
 		for(int i = 0; i< CELL_CLUSTERS_PER_TAPE_CHUNK; i++) {
 			CellCluster cluster = chunk->chunk[i];
 			for(int j = 0; j < CELLS_PER_CLUSTER; j++) {
-				char sym = cell_sym(CELL_MASK & (cluster >> j * CELL_SIZE));
+				char sym = cell_sym(CELL_MASK & (cluster >> (j * CELL_SIZE)));
 				printf("%c", sym >= 0 ? sym : '?');
 			}
 		}
-		printf(" ");
+		printf("\n");
 		chunk = chunk->chunk_next;
 	}
 	printf("\n");
+#endif
 }
 
 

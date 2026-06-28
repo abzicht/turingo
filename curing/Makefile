@@ -31,11 +31,11 @@ $(target_dbg): $(dbgdir) $(c_files)
 
 # Run a clean build
 run: $(target)
-	./$(target) $(TURING_PROGRAM)
+	./$(target) $(ARGS)
 
 # Run with debug info
 dbg: $(target_dbg)
-	DEBUG=TRUE ./$(target_dbg) $(TURING_PROGRAM)
+	DEBUG=TRUE ./$(target_dbg) $(ARGS)
 
 # Run via GDB
 gdb: $(target_dbg)

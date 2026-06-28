@@ -23,7 +23,7 @@ typedef uint8_t CellCluster;
 
 /* 2 bit */
 #define CELL_SIZE (2)
-#define CELL_MASK (3)
+#define CELL_MASK (0x03)  /* 0b11 */
 
 /**
  * \def CELLS_PER_CLUSTER
@@ -53,7 +53,7 @@ typedef enum CellSym_e {
 	CELL_SYM_ZERO = '0',
 	CELL_SYM_ONE = '1',
 	CELL_SYM_EMPTY = '#',
-	CELL_SYM_IGNORE = '_', /* not a real cell value */
+	CELL_SYM_IGNORE = '_', /*<! Not a real cell value */
 } CellSym;
 
 #define CELL_EMPTY_BYTE 0xAA /* 0b10101010, not a real cell value */
@@ -100,9 +100,20 @@ extern Cell tape_read(Tape *tape);
 /** \def tape_read
  * \brief Return the cell value that the tape's head currently points to.
  */
-#define tape_read(tape) (CELL_MASK & (*(tape)->current_cluster >> ((tape)->current_cell * CELL_SIZE)))
+#define tape_read_MACRO(tape) (CELL_MASK & (*(tape)->current_cluster >> ((tape)->current_cell * CELL_SIZE)))
+
+#ifndef DEBUG
+#define tape_read(tape) tape_read_MACRO(tape)
+#else
+extern Cell tape_read(Tape *tape);
+#endif
 extern Tape *tape_write_at(Tape *tape, tape_index index, Cell cell_value);
 
 extern void tape_print(Tape *tape);
+
+extern Cell cell_from_sym(char value);
+extern CellSym cell_sym(Cell value);
+extern TapeDirection tape_direction_from_sym(TapeDirectionSym dir);
+extern TapeDirectionSym tape_direction_sym(TapeDirection dir);
 
 #endif /* TAPE_H */

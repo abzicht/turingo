@@ -111,6 +111,9 @@ int parse_args_tm(time_ms *timeout_ms, uint64_t *num_steps, char** input, char**
 }
 
 int main(int argc, char* argv[]) {
+	if(getenv("DEBUG")) {
+		llog_level_set(1);
+	}
 	time_ms timeout_ms = -1;
 	uint64_t num_steps = -1;
 	char *input = NULL;

@@ -73,7 +73,7 @@ extern char *ts_parse_name(char * line);
 
 extern TuringStateTransition *ts_find_transition(TuringState *ts, Tape *input, Tape *working);
 
-extern Tape * cs_apply(CellTransition *cs, Tape *tape);
+extern Tape * ct_apply(CellTransition *cs, Tape *tape);
 /**
  * \def ts_is_terminating
  * \brief Determine, if a state is terminating. This is equivalent to the state

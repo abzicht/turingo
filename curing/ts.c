@@ -22,6 +22,8 @@
 #include "tape.h"
 #include "llog.h"
 
+static void ct_print_debug(CellTransition *ct);
+
 TuringState* ts_create(char* name) {
 	TuringState* ts = malloc(sizeof(TuringState) + strlen(name)+1);
 	memcpy(ts->name, name, strlen(name)+1);
@@ -85,6 +87,7 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 	size_t const line_length = strlen(line)+1;
 	size_t i_prev = 0; /* index of first character in currently processed token */
 	size_t current_tape = 0;
+	llog_debug("Parsing line '%s'\n", line);
 	for(size_t i = 0; i < line_length; i++) {
 		switch(line[i]) {
 		case ' ':
@@ -101,7 +104,6 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 		switch(parser_state) {
 		case TS_PARSER_PRECOND_STATE_NAME:
 			switch(line[i]) {
-					break;
 			case ' ':
 				parser_state = TS_PARSER_PRECOND_VALUE;
 				*name_state = strndup(&line[0], i);
@@ -136,8 +138,6 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 				current_tape++;
 				break;
 			}
-				break;
-
 			case '-':
 				if (i+1 <= line_length && '>' == line[i+1]) {
 					/* we found the '->' token */
@@ -197,13 +197,14 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 					}
 					ts_transition->input.postcondition.cell_is_ignored = true; /* we don't write to input */
 				} else if (ts_transition->num_working_tapes > current_tape - 1) {
-					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape++ -1], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
+					if(NULL == ts_transition_parse_cell(&ts_transition->working[current_tape -1], CELL_TRANSITION_PARSE_RESULT_DIRECTION, line[i])) {
 						goto err;
 					}
 				}
-				if (ts_transition->num_working_tapes <= current_tape - 1) {
+				if (ts_transition->num_working_tapes <= current_tape) {
 					parser_state = TS_PARSER_RESULT_OUTPUT_VALUE;
 				}
+				current_tape++;
 				break;
 			case ' ':
 			default:
@@ -221,6 +222,7 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 					goto err;
 				}
 				parser_state = TS_PARSER_FINISHED;
+				break;
 			case ' ':
 			default:
 				/* ignore */
@@ -237,59 +239,58 @@ err:
 		free(ts_transition);
 		return NULL;
 	}
+	llog_debug("Finished parsing transition. Input: ");
+	ct_print_debug(&ts_transition->input);
+	for(int i = 0; i < ts_transition->num_working_tapes; i++) {
+	llog_debug("; Working %d: ", i);
+		ct_print_debug(&ts_transition->working[i]);
+	}
+	llog_debug("; Output: ");
+	ct_print_debug(&ts_transition->output);
+	llog_debug("\n");
 	return ts_transition;
 }
 
 CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionParse type, char value) {
 	switch(type) {
 	case CELL_TRANSITION_PARSE_PRECONDITION:
-		switch(value) {
-			case CELL_SYM_IGNORE:
-				ct->precondition.cell_is_ignored = 1;
-				break;
-			case CELL_SYM_ZERO:
-			case CELL_SYM_ONE:
-			case CELL_SYM_EMPTY:
-				ct->precondition.value = value;
-				ct->precondition.cell_is_ignored = 0;
-				break;
-			default:
-				llog_error("Failed to parse cell: unknown character '%c' (0x%x)\n", value, value);
+		if (CELL_SYM_IGNORE == value) {
+			ct->precondition.cell_is_ignored = true;
+		} else {
+			Cell cell = cell_from_sym(value);
+			if(cell < 0) {
+				llog_error("Failed to parse %c (0x%x) as cell\n", value, value);
 				return NULL;
+			}
+			ct->precondition.value = cell;
+			ct->precondition.cell_is_ignored = false;
+			break;
 		}
 		break;
 	case CELL_TRANSITION_PARSE_RESULT_CELL:
-		switch(value) {
-			case CELL_SYM_IGNORE:
-				ct->postcondition.cell_is_ignored = 1;
-				break;
-			case CELL_SYM_ZERO:
-			case CELL_SYM_ONE:
-			case CELL_SYM_EMPTY:
-				ct->postcondition.value = value;
-				ct->postcondition.cell_is_ignored = 0;
-				break;
-			default:
-				llog_error("Failed to parse cell: unknown character '%c' (0x%x)\n", value, value);
+		if (CELL_SYM_IGNORE == value) {
+			ct->postcondition.cell_is_ignored = true;
+		} else {
+			Cell cell = cell_from_sym(value);
+			if(cell < 0) {
+				llog_error("Failed to parse %c (0x%x) as cell\n", value, value);
 				return NULL;
+			}
+			ct->postcondition.value = cell;
+			ct->postcondition.cell_is_ignored = false;
+			break;
 		}
 		break;
 	case CELL_TRANSITION_PARSE_RESULT_DIRECTION:
-		switch(value) {
-			case MOVE_SYM_LEFT:
-				ct->postcondition.direction = MOVE_LEFT;
-				break;
-			case MOVE_SYM_NONE:
-				ct->postcondition.direction = MOVE_NONE;
-				break;
-			case MOVE_SYM_RIGHT:
-				ct->postcondition.direction = MOVE_RIGHT;
-				break;
-			default:
-				llog_error("Failed to parse direction: unknown character '%c' (0x%x)\n", value, value);
+	{
+		TapeDirection dir = tape_direction_from_sym(value);
+		if(dir < -1) {
+				llog_error("Failed to parse '%c' (0x%x) as move direction\n", value, value);
 				return NULL;
 		}
+		ct->postcondition.direction = dir;
 		break;
+	}
 	default:
 		llog_error("Failed to parse cell: unknown type 0x%x\n", type);
 		return NULL;
@@ -348,10 +349,23 @@ TuringStateTransition *ts_find_transition(TuringState *ts, Tape *input, Tape *wo
 /**
  * \brief Apply a cell transition on a given tape
  */
-Tape * cs_apply(CellTransition *cs, Tape *tape) {
-	if(!cs->postcondition.cell_is_ignored) {
-		tape_write(tape, cs->postcondition.value);
+Tape * ct_apply(CellTransition *ct, Tape *tape) {
+	if(!ct->postcondition.cell_is_ignored) {
+		tape_write(tape, ct->postcondition.value);
 	}
-	tape_move(tape, cs->postcondition.direction);
+	tape_move(tape, ct->postcondition.direction);
 	return tape;
+}
+
+static void ct_print_debug(CellTransition *ct) {
+	if (ct->precondition.cell_is_ignored) {
+		llog_debug("Precondition (Value ignored) ");
+	} else {
+		llog_debug("Precondition (Value '%c') ", cell_sym(ct->precondition.value));
+	}
+	if (ct->postcondition.cell_is_ignored) {
+		llog_debug("Postcondition (Value ignored, direction '%c')", tape_direction_sym(ct->postcondition.direction));
+	} else {
+		llog_debug("Postcondition (Value '%c', direction '%c')", cell_sym(ct->postcondition.value), tape_direction_sym(ct->postcondition.direction));
+	}
 }

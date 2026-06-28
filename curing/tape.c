@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "tape.h"
+#include "llog.h"
 
 /* for the sake of sanity, this should hold true as long as we use CellClusters
  * of size uint8_t and 2 bits for each cell */
@@ -113,6 +114,7 @@ void tape_chunks_free(Tape *tape) {
 Tape *tape_move(Tape *tape, TapeDirection direction) {
 	bool leaving_cell_cluster = false;
 	bool leaving_tape_chunk = false;
+	llog_debug("Tape: Moving in direction %c (current index: %ld)\n", tape_direction_sym(direction), tape->head);
 	switch(direction) {
 		case MOVE_NONE:
 			return tape;
@@ -143,7 +145,7 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 			}
 			break;
 		case MOVE_RIGHT:
-			if ((tape->current_cell + 1 ) * CELL_SIZE >= sizeof(CellCluster)) {
+			if ((tape->current_cell + 1 ) * CELL_SIZE >= CELLS_PER_CLUSTER) {
 				/* Leaving CellCluster to the right. Set current_cell to the
 				 * start of the right next cluster. */
 				leaving_cell_cluster = true;
@@ -191,14 +193,6 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 	return tape;
 }
 
-#ifdef tape_read
-/* Implemented as macro, see tape.h */
-#else
-Cell tape_read(Tape *tape) {
-	return CELL_MASK & (*tape->current_cluster >> (tape->current_cell * CELL_SIZE));
-}
-#endif
-
 /**
  * \brief Write to the tape at the current position
  *
@@ -206,6 +200,7 @@ Cell tape_read(Tape *tape) {
  */
 Tape *tape_write(Tape *tape, Cell cell_value) {
 	CellCluster cluster_mask = ~(CELL_MASK << (tape->current_cell * CELL_SIZE));
+	llog_debug("Tape: Writing '%c' to index %ld\n", cell_sym(cell_value), tape->head);
 	*tape->current_cluster =
 		(*tape->current_cluster & cluster_mask) |
 		(cell_value << (tape->current_cell * CELL_SIZE));
@@ -220,28 +215,98 @@ Tape *tape_write(Tape *tape, Cell cell_value) {
 	return tape;
 }
 
+#ifdef DEBUG
+Cell tape_read(Tape *tape) {
+	Cell cell_value = tape_read_MACRO(tape);
+	llog_debug("Tape: Reading '%c' from index %ld\n", cell_sym(cell_value), tape->head);
+	return cell_value;
+}
+#endif
+
 void tape_print(Tape *tape) {
 	TapeChunk *chunk = tape->current_chunk;
 	while (chunk->chunk_prev) chunk = chunk->chunk_prev;
 	while (chunk) {
 		for(int i = 0; i< CELL_CLUSTERS_PER_TAPE_CHUNK; i++) {
-			CellCluster *cluster = chunk->chunk;
+			CellCluster cluster = chunk->chunk[i];
 			for(int j = 0; j < CELLS_PER_CLUSTER; j++) {
-				switch (((uint8_t *)cluster)[j]) {
-					case CELL_ZERO:
-						printf("%c", CELL_SYM_ZERO);
-						break;
-					case CELL_ONE:
-						printf("%c", CELL_SYM_ONE);
-						break;
-					case CELL_EMPTY:
-						printf("%c", CELL_SYM_EMPTY);
-						break;
-				}
+				char sym = cell_sym(CELL_MASK & (cluster >> j * CELL_SIZE));
+				printf("%c", sym >= 0 ? sym : '?');
 			}
 		}
 		printf(" ");
 		chunk = chunk->chunk_next;
 	}
 	printf("\n");
+}
+
+
+/**
+ * \brief Convert Cell to its corresponding CellSym
+ *
+ * Returns -1, if provided value is not a valid cell.
+ */
+CellSym cell_sym(Cell value) {
+	switch(value) {
+	case CELL_ZERO:
+		return CELL_SYM_ZERO;
+	case CELL_ONE:
+		return CELL_SYM_ONE;
+	case CELL_EMPTY:
+		return CELL_SYM_EMPTY;
+	}
+	return -1;
+}
+
+/**
+ * \brief Convert a cell symbol to its corresponding Cell value
+ *
+ *
+ * Returns -1, if provided value is not a valid cell symbol (including CELL_SYM_IGNORE).
+ */
+Cell cell_from_sym(char value) {
+	switch(value) {
+	case CELL_SYM_ZERO:
+		return CELL_ZERO;
+	case CELL_SYM_ONE:
+		return CELL_ONE;
+	case CELL_SYM_EMPTY:
+		return CELL_EMPTY;
+	}
+	return -1;
+
+}
+
+/**
+ * \brief Convert TapeDirection to its corresponding TapeDirectionSym
+ *
+ * Returns -1, if provided value is not a valid tape direction.
+ */
+TapeDirectionSym tape_direction_sym(TapeDirection dir) {
+	switch(dir) {
+		case MOVE_NONE:
+			return MOVE_SYM_NONE;
+		case MOVE_LEFT:
+			return MOVE_SYM_LEFT;
+		case MOVE_RIGHT:
+			return MOVE_SYM_RIGHT;
+	}
+	return -1;
+}
+
+/**
+ * \brief Convert TapeDirectionSym to its corresponding TapeDirection
+ *
+ * Returns -2!, if provided value is not a valid tape direction symbol.
+ */
+TapeDirection tape_direction_from_sym(TapeDirectionSym dir) {
+	switch(dir) {
+		case MOVE_SYM_NONE:
+			return MOVE_NONE;
+		case MOVE_SYM_LEFT:
+			return MOVE_LEFT;
+		case MOVE_SYM_RIGHT:
+			return MOVE_RIGHT;
+	}
+	return -2;
 }

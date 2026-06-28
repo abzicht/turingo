@@ -13,7 +13,7 @@ CC=gcc
 INCLUDE=-I.
 CFLAGS+=-std=gnu23 -Wall $(INCLUDE)
 FLAGSBUILD=-O3 -ffast-math -foptimize-strlen
-FLAGSDBG=-O0
+FLAGSDBG=-O0 -g -DDEBUG
 
 all: $(target) $(target_dbg)
 
@@ -27,7 +27,7 @@ $(target): $(builddir) $(c_files)
 
 # Keep debug information in the build
 $(target_dbg): $(dbgdir) $(c_files)
-	$(CC) $(FLAGSDBG) $(CFLAGS) $(LDFLAGS) -g -o $@ $(c_files)
+	$(CC) $(FLAGSDBG) $(CFLAGS) $(LDFLAGS) -o $@ $(c_files)
 
 # Run a clean build
 run: $(target)

@@ -73,26 +73,15 @@ TuringMachine * tm_with_state(TuringMachine *tm, TuringState *state) {
  * ignored.
  * Aborts and returns NULL, if an illegal character is passed.
  */
-TuringMachine * tm_with_input(TuringMachine *tm, char *input) {
+TuringMachine * tm_with_input(TuringMachine *tm, char *input_str) {
+	char *input = input_str;
 	tape_index const head_orig = tm->input.head;
+	llog_debug("Parsing input tape: %s\n", input_str);
 	/* 1. After each write, move to the right. */
 	while('\0' != *input ) {
-		Cell cell_value;
-		switch(*input) {
-			case CELL_SYM_ONE:
-				cell_value = CELL_ONE;
-				break;
-			case CELL_SYM_ZERO:
-				cell_value = CELL_ZERO;
-				break;
-			case CELL_SYM_EMPTY:
-				cell_value = CELL_EMPTY;
-				break;
-			case ' ':
-				continue;
-			default:
-				llog_error("Illegal input. Cannot write '%c'\n", *input);
-				return NULL;
+		Cell cell_value = cell_from_sym(*input);
+		if(cell_value < 0) {
+			llog_error("Unknown cell value in input '%s'. Cannot parse character '%c' (0x%02x)\n", input_str, *input, *input);
 		}
 		tape_write(&tm->input, cell_value);
 		tape_move(&tm->input, MOVE_RIGHT);
@@ -151,7 +140,9 @@ TuringMachine * tm_run(TuringMachine *tm) {
 		llog_info("Current state: %s\n", tm->state->name);
 		for(int i = 0; i < tm->num_working_tapes; i++) {
 			llog_info("Working [%d]: ", i);
+#ifdef DEBUG
 			tape_print(&tm->working[i]);
+#endif
 		}
 	}
 	if(tm->machine_state.terminated) {
@@ -159,7 +150,7 @@ TuringMachine * tm_run(TuringMachine *tm) {
 	} else if(tm->machine_state.illegal_state) {
 		llog_info("Turing machine reached illegal state '%s'\n", tm->state->name);
 	} else if(tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps) {
-		llog_info("Turing machine reached maximum number of steps");
+		llog_info("Turing machine reached maximum number of steps\n");
 	}
 	return tm;
 }

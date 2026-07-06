@@ -136,16 +136,17 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 					 */
 					leaving_tape_chunk = true;
 					if (NULL == tape->current_chunk->chunk_prev) {
+						llog_debug("Creating new tape chunk to the left\n");
 						TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, false);
 						if(NULL == tape->current_chunk) {
 							llog_error("Failed to add neighbor to current chunk\n");
 							return NULL;
 						}
-#ifdef DEBUG
-						tape->debug.chunk_min = neighbor;
-						tape->debug.cluster_min = &neighbor->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK - 1];
-#endif
 						tape->current_chunk = neighbor;
+#ifdef DEBUG
+						tape->debug.chunk_min = tape->current_chunk;
+						tape->debug.cluster_min = &tape->current_chunk->chunk[CELL_CLUSTERS_PER_TAPE_CHUNK - 1];
+#endif
 					} else {
 						tape->current_chunk = tape->current_chunk->chunk_prev;
 					}
@@ -167,16 +168,17 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 					 */
 					leaving_tape_chunk = true;
 					if (NULL == tape->current_chunk->chunk_next) {
+						llog_debug("Creating new tape chunk to the right\n");
 						TapeChunk *neighbor = tape_chunk_add_neighbor(tape->current_chunk, true);
 						if(NULL == tape->current_chunk) {
 							llog_error("Failed to add neighbor to current chunk\n");
 							return NULL;
 						}
-#ifdef DEBUG
-						tape->debug.chunk_max = neighbor;
-						tape->debug.cluster_max = &neighbor->chunk[0];
-#endif
 						tape->current_chunk = neighbor;
+#ifdef DEBUG
+						tape->debug.chunk_max = tape->current_chunk;
+						tape->debug.cluster_max = &tape->current_chunk->chunk[0];
+#endif
 					} else {
 						tape->current_chunk = tape->current_chunk->chunk_next;
 					}
@@ -196,16 +198,18 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 		/* only leaving cell cluster, but not an entire chunk -> only update
 		 * pointer to current cell cluster */
 		tape->current_cluster += direction;
+#ifdef DEBUG
 		switch(direction) {
 		case MOVE_LEFT:
-			tape->debug.cluster_min--;
+			if(tape->debug.chunk_min == tape->current_chunk) tape->debug.cluster_min--;
 			break;
 		case MOVE_RIGHT:
-			tape->debug.cluster_max++;
+			if(tape->debug.chunk_max == tape->current_chunk) tape->debug.cluster_max++;
 			break;
 		case MOVE_NONE:
 			break;
 		}
+#endif
 	}
 	if (
 		leaving_cell_cluster &&
@@ -252,23 +256,28 @@ Cell tape_read(Tape *tape) {
 void tape_print_debug(Tape *tape) {
 	TapeChunk *chunk = tape->debug.chunk_min;
 	do {
-		int i = 0;
+		int min = 0;
 		int max = CELL_CLUSTERS_PER_TAPE_CHUNK;
+#if 1
 		if(chunk == tape->debug.chunk_min) {
-			i = tape->debug.cluster_min - &chunk->chunk[0];
+			min = tape->debug.cluster_min - &chunk->chunk[0];
 		}
 		if(chunk == tape->debug.chunk_max) {
 			max = tape->debug.cluster_max - &chunk->chunk[0] + 1;
 		}
-		for(; i < max; i++) {
+#endif
+		for(int i = min; i < max; i++) {
 			CellCluster cluster = chunk->chunk[i];
 			for(int j = 0; j < CELLS_PER_CLUSTER; j++) {
 				char sym = cell_sym(CELL_MASK & (cluster >> (j * CELL_SIZE)));
 				printf("%c", sym >= 0 ? sym : '?');
 			}
 		}
+		if(chunk == tape->debug.chunk_max) {
+			break;
+		}
 		chunk = chunk->chunk_next;
-	} while (chunk && chunk != tape->debug.chunk_min);
+	} while (chunk);
 	printf("\n");
 }
 #endif
@@ -287,7 +296,7 @@ void tape_print(Tape *tape) {
 				printf("%c", sym >= 0 ? sym : '?');
 			}
 		}
-		printf("\n");
+		printf(" ");
 		chunk = chunk->chunk_next;
 	}
 	printf("\n");

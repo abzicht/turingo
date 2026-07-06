@@ -135,8 +135,16 @@ int main(int argc, char* argv[]) {
 	if(input) {
 		assert(tm_with_input(tm, input));
 	}
+	llog_debug("Input tape: ");
+	tape_print(&tm->input);
 
 	tm_run(tm);
+	for(int i = 0; i < tm->num_working_tapes; i++) {
+		llog_info("Working tape #%d: ", i);
+		tape_print(&tm->working[i]);
+	}
+	llog_info("Output tape: ");
+	tape_print(&tm->output);
 	tm_free(tm);
 	tp_free(tp);
 	return 0;

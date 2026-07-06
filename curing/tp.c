@@ -92,6 +92,7 @@ static TuringState *tp_find_or_append_state(TuringProgram* tp, char* name) {
 		tp->states = tmp;
 		tp->states[tp->num_states-1] = state;
 	}
+	tp->latest_modified_state = state; /* register state as latest modified one */
 	return state;
 }
 
@@ -118,7 +119,7 @@ TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 	if(NULL == state) {
 		goto err;
 	}
-	/* 3. Register initial state, if name matches NAM_INITIAL_STATE */
+	/* 3. Register initial state, if name matches NAME_INITIAL_STATE */
 	if(0 == strcmp(NAME_INITIAL_STATE, name_state)) {
 		tp->initial_state = state;
 	}
@@ -136,7 +137,6 @@ TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 		return NULL;
 	}
 
-	tp->latest_modified_state = state; /* register state as latest modified one */
 	free(name_state);
 	free(name_state_next);
 	return tp;

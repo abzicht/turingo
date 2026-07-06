@@ -89,7 +89,7 @@ typedef struct Tape_s {
 	tape_index head; /* Index of the current cell. Modification has no impact on current read/write location. */
 	tape_index head_min; /* Minimum index that has been modified */
 	tape_index head_max; /* Maximum index that has been modified */
-#if 1 //def DEBUG
+#ifdef DEBUG
 	struct {
 		TapeChunk *chunk_min;
 		TapeChunk *chunk_max;

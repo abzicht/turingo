@@ -23,6 +23,7 @@
 #include "llog.h"
 
 static void ct_print_debug(CellTransition *ct);
+CellTransition * ts_transition_parse_output_cell(CellTransition * ct, char value);
 
 TuringState* ts_create(char* name) {
 	TuringState* ts = malloc(sizeof(TuringState) + strlen(name)+1);
@@ -218,7 +219,7 @@ TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, 
 			case CELL_SYM_ONE:
 			case CELL_SYM_EMPTY:
 			case CELL_SYM_IGNORE:
-				if(NULL == ts_transition_parse_cell(&ts_transition->output, CELL_TRANSITION_PARSE_RESULT_CELL, line[i])) {
+				if(NULL == ts_transition_parse_output_cell(&ts_transition->output, line[i])) {
 					goto err;
 				}
 				parser_state = TS_PARSER_FINISHED;
@@ -251,6 +252,18 @@ err:
 	return ts_transition;
 }
 
+/**
+ * \brief Apply a given character and parse type on a CellTranstion
+ * \param ct The CellTransition to update
+ * \param type The type that must be updated
+ * \param value The symbol that should be applied on the given CellTransition
+ *
+ * Example
+ * ts_transition_parse_cell(ct, CELL_TRANSITION_PARSE_RESULT_CELL, CELL_SYM_EMPTY);
+ *
+ * \retval NULL: Updating the CellTransition failed due to an invalid type or symbol.
+ * \retval Pointer to ct: Success
+ */
 CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionParse type, char value) {
 	switch(type) {
 	case CELL_TRANSITION_PARSE_PRECONDITION:
@@ -295,6 +308,19 @@ CellTransition * ts_transition_parse_cell(CellTransition * ct, CellTransitionPar
 		llog_error("Failed to parse cell: unknown type 0x%x\n", type);
 		return NULL;
 	}
+	return ct;
+}
+
+/**
+ * \brief Parse a CellTransition for the output tape
+ * Sets the direction of the output tape to MOVE_RIGHT, if a value was written
+ * \retval NULL: Parse failure
+ * \retval Pointer to ct: Success
+ */
+CellTransition * ts_transition_parse_output_cell(CellTransition * ct, char value) {
+	ct = ts_transition_parse_cell(ct, CELL_TRANSITION_PARSE_RESULT_CELL, value);
+	if(NULL == ct) return NULL;
+	ct->postcondition.direction = ct->postcondition.cell_is_ignored ? MOVE_NONE : MOVE_RIGHT;
 	return ct;
 }
 

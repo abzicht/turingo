@@ -135,7 +135,7 @@ int main(int argc, char* argv[]) {
 	if(input) {
 		assert(tm_with_input(tm, input));
 	}
-	llog_debug("Input tape: ");
+	llog_info("Input tape: ");
 	tape_print(&tm->input);
 
 	tm_run(tm);

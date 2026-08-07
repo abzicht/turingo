@@ -3,7 +3,7 @@
  *
  *       Filename:  io.c
  *
- *    Description:  Helpers for I/O
+ *    Description:  Helpers for I/O, i.e., everything with side effects
  *
  *        Version:  1.0
  *        Created:  06/25/2026 08:41:28 AM
@@ -13,6 +13,9 @@
  * =====================================================================================
  */
 #include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <time.h>
 #include "io.h"
 
 /**
@@ -58,4 +61,13 @@ int read_line(FILE *f, char **out, size_t *cap) {
     if (c == EOF && len == 0) return EOF; // no more lines
     (*out)[len] = '\0';
     return len;
+}
+
+/**
+ * \brief Return current time in nanoseconds
+ */
+uint64_t now_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
 }

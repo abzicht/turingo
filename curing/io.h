@@ -14,4 +14,9 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
 extern int read_line(FILE *f, char **out, size_t *cap);
+
+extern uint64_t now_ns(void);
+
+#define BREAK_ON_TIMEOUT(timeout, time_start_ns) if ((timeout) <= (now_ns() - (time_start_ns))) { break; }

@@ -40,7 +40,6 @@ enum flags_e {
 	FLAG_PROGRAM, /* Load program from FILE */
 	FLAG_INPUT, /* Set values in the input tape --input */
 	FLAG_LEVEL, /* Set debug level */
-	FLAG_HELP, /* Get help with --help or -h */
 };
 
 /**
@@ -55,18 +54,24 @@ int parse_args_tm(time_ms *timeout_ms, uint64_t *num_steps, char** input, char**
 	*num_steps = -1;
 	*input = NULL;
 	*program_file = NULL;
-	enum flags_e expecting = FLAG_PROGRAM;
+	enum flags_e expecting = FLAG_NONE;
 	for(int i = 1 /* 1: skip program name */; i < argc; i++) {
 		switch(expecting) {
 			case FLAG_NONE:
 			{
 				/* find out, if a flag is provided */
+				if(0 == strcmp("--program", argv[i])) expecting = FLAG_PROGRAM;
 				if(0 == strcmp("--timeout-ms", argv[i])) expecting = FLAG_TIMEOUT;
 				if(0 == strcmp("--max-steps", argv[i])) expecting = FLAG_NUM_STEPS;
 				if(0 == strcmp("--input", argv[i])) expecting = FLAG_INPUT;
 				if(0 == strcmp("--log-level", argv[i])) expecting = FLAG_LEVEL;
-				if(0 == strcmp("--help", argv[i])) expecting = FLAG_HELP;
-				if(0 == strcmp("-h", argv[i])) expecting = FLAG_HELP;
+				if(
+					0 == strcmp("--help", argv[i]) ||
+					0 == strcmp("-h", argv[i])
+				) {
+					llog_info("%s", curing_help);
+					return 0;
+				}
 				continue; /* skip this iteration, thereby skipping the flag reset below */
 			}
 			case FLAG_TIMEOUT:
@@ -87,10 +92,6 @@ int parse_args_tm(time_ms *timeout_ms, uint64_t *num_steps, char** input, char**
 			}
 			case FLAG_PROGRAM:
 			{
-				if('-' == argv[i][0]) {
-					llog_error("Program must be defined. See %s --help\n", argv[0]);
-					return 1;
-				}
 				*program_file = argv[i];
 				break;
 			}
@@ -99,13 +100,12 @@ int parse_args_tm(time_ms *timeout_ms, uint64_t *num_steps, char** input, char**
 				llog_level_set(atoi(argv[i]));
 				break;
 			}
-			case FLAG_HELP:
-			{
-				llog_info("%s", curing_help);
-				return 0;
-			}
 		}
 		expecting = FLAG_NONE; /* reset flag */
+	}
+	if (NULL == *program_file) {
+		llog_error("No program defined. See %s --help\n", argv[0]);
+		return 1;
 	}
 	return -1;
 }

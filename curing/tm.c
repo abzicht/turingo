@@ -15,6 +15,7 @@
 
 #include <stdlib.h>
 #include "tm.h"
+#include "io.h"
 #include "llog.h"
 
 TuringMachine * tm_create(int num_working_tapes) {
@@ -133,6 +134,7 @@ fin:
 }
 
 TuringMachine * tm_run(TuringMachine *tm) {
+	uint64_t time_start = now_ns();
 	while(! (tm->machine_state.terminated || tm->machine_state.illegal_state || (tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps) )) {
 		if(NULL == tm_step(tm)) {
 			return NULL;
@@ -144,6 +146,9 @@ TuringMachine * tm_run(TuringMachine *tm) {
 			tape_print(&tm->working[i]);
 #endif
 		}
+		if(-1 != tm->config.timeout_ms) {
+			BREAK_ON_TIMEOUT(tm->config.timeout_ms*1000000, time_start);
+		}
 	}
 	if(tm->machine_state.terminated) {
 		llog_info("Turing machine terminated\n");
@@ -151,6 +156,8 @@ TuringMachine * tm_run(TuringMachine *tm) {
 		llog_info("Turing machine reached illegal state '%s'\n", tm->state->name);
 	} else if(tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps) {
 		llog_info("Turing machine reached maximum number of steps\n");
+	} else if(-1 != tm->config.timeout_ms) {
+		llog_info("Reached timeout (%ldms)\n", tm->config.timeout_ms);
 	}
 	return tm;
 }

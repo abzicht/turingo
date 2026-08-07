@@ -197,19 +197,19 @@ Tape *tape_move(Tape *tape, TapeDirection direction) {
 	if(leaving_cell_cluster && !leaving_tape_chunk) {
 		/* only leaving cell cluster, but not an entire chunk -> only update
 		 * pointer to current cell cluster */
-		tape->current_cluster += direction;
 #ifdef DEBUG
 		switch(direction) {
 		case MOVE_LEFT:
-			if(tape->debug.chunk_min == tape->current_chunk) tape->debug.cluster_min--;
+			if(tape->debug.chunk_min == tape->current_chunk && tape->debug.cluster_min == tape->current_cluster) tape->debug.cluster_min--;
 			break;
 		case MOVE_RIGHT:
-			if(tape->debug.chunk_max == tape->current_chunk) tape->debug.cluster_max++;
+			if(tape->debug.chunk_max == tape->current_chunk && tape->debug.cluster_max == tape->current_cluster) tape->debug.cluster_max++;
 			break;
 		case MOVE_NONE:
 			break;
 		}
 #endif
+		tape->current_cluster += direction;
 	}
 	if (
 		leaving_cell_cluster &&
@@ -266,6 +266,7 @@ void tape_print_debug(Tape *tape) {
 			max = tape->debug.cluster_max - &chunk->chunk[0] + 1;
 		}
 #endif
+		llog_debug("Min: %d, Max: %d\n",min, max);
 		for(int i = min; i < max; i++) {
 			CellCluster cluster = chunk->chunk[i];
 			for(int j = 0; j < CELLS_PER_CLUSTER; j++) {

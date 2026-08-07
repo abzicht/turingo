@@ -1,11 +1,16 @@
 # Program with multiple working bands
 # -----------------------------------
-# Increments number in working band. Terminates, if number in working band
-# matches number in input band. Does not support all-zero input ("0").
-# Entrypoint: State "compare"
-# Precondition: Working band #1 is empty
-# Input: Limit (binary number)
-# Output: None
+# Writes XOR result of two values to output band.
+# Write binary values A and B to input. They must be of the same length and
+# separated by value "-1".
+# Example:
+#  Input:  1 0 1 0 -1 0 0 1 1
+#  Output: 1 0 0 1
+
+# Entrypoint: State "copyA"
+# Precondition: Working bands #1 and #2 are empty
+# Input: Value A, separator "-1", value B
+# Output: XOR result of value A and value B
 
 # Reset position in input band
 copyA 0 _ _ -> copyA 0 _ R R N _
@@ -26,7 +31,7 @@ xor _ 0 0 -> xor _ _ N R R 0
 xor _ 0 1 -> xor _ _ N R R 1
 xor _ 1 0 -> xor _ _ N R R 1
 xor _ 1 1 -> xor _ _ N R R 0
-xor _ # # -> copyA _ _ N N N _
+xor _ # # -> term _ _ N N N _
 
 # Terminating state:
 term

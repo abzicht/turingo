@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/abzicht/goturing/term"
-	"github.com/abzicht/goturing/turing"
+	"github.com/abzicht/turingo/term"
+	"github.com/abzicht/turingo/turing"
 )
 
 //func main() {
@@ -57,6 +57,10 @@ func (clargs *Clargs) parseArgs() {
 func main() {
 	var clargs Clargs
 	clargs.parseArgs()
+	if "" == clargs.programPath {
+		flag.PrintDefaults()
+		return
+	}
 	lines := readFile(clargs.programPath)
 
 	tm := turing.ParseProgram[turing.CellValueInt32, turing.CellValueInt32, turing.CellValueInt32](lines, turing.ParseCellValueInt32, turing.ParseCellValueInt32, turing.ParseCellValueInt32)

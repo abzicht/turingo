@@ -1,4 +1,4 @@
-name=goturing
+name=turingo
 builddir=build
 target=$(builddir)/$(name)
 target_dbg=$(builddir)/$(name)_dbg
@@ -14,7 +14,7 @@ $(builddir):
 	mkdir $@
 
 install: $(build)
-	go install -ldflags="$(BUILDLDFLAGS)" $(target)
+	go install -ldflags="$(BUILDLDFLAGS)" .
 
 # Remove debug information from the build
 $(target): $(builddir) $(go_files)

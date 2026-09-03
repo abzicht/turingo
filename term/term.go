@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/abzicht/goturing/turing"
+	"github.com/abzicht/turingo/turing"
 	"github.com/gdamore/tcell/v2"
 )
 

@@ -1,4 +1,4 @@
-module github.com/abzicht/goturing
+module github.com/abzicht/turingo
 
 go 1.26.2
 

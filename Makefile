@@ -26,11 +26,11 @@ $(target_dbg): $(builddir) $(go_files)
 
 # Run a clean build
 run: $(target)
-	./$(target)
+	./$(target) $(ARGS)
 
 # Run with debug info
 dbg: $(target_dbg)
-	DEBUG=TRUE ./$(target_dbg)
+	DEBUG=TRUE ./$(target_dbg) $(ARGS)
 
 # Run via GDB
 gdb: $(target_dbg)

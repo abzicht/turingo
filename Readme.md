@@ -28,7 +28,7 @@ Use the keyboard to control the simulation.
 * Press `+` or `-` to increase or decrease simulation speed.
 * Press `Q` to quit the screen.
 
-![Video of the turingo program](turingo-viewer.webm)
+![Video of the turingo program](turingo-viewer-30.avif)
 
 ### Input Band
 
@@ -55,3 +55,44 @@ E.g., to run the decimal count for exactly 5 seconds, run the following:
 ```bash
 turingo --program turing-programs/decimalcount.tm.txt --timeout 5s
 ```
+
+## Turing Program Syntax
+
+## Curing
+
+Who would think that one Turing Machine implementation is enough? Right!
+In addition to `turingo`, the [curing](curing) folder holds a C-implementation
+that sheds off all the go-induced overhead and, hence, may speed up the
+simulation. At least, that's the idea.
+
+Curing does not boast a visually pleasing Turing Machine Viewer. Besides that,
+it fully supports the Turing program syntax described above and also allows,
+e.g. execution until a given timeout.
+
+### Usage
+
+Build `curing` via
+
+```bash
+
+cd curing
+make
+```
+
+This builds two binaries, `curing/build/curing` and `curing/build/curing_dbg`.
+The latter is compiled with increased logging capabilities that may slow the
+simulation down.
+
+`curing` accepts similar flags as `turingo`. Example:
+
+```bash
+
+./curing --program turing-programs/decimalcount.tm.txt --timeout-ms 5000
+--log-level 2
+```
+
+This runs the decimal count program for 5 seconds (5000 milliseconds) and then
+exits.
+
+Note that log level 2 is the default. Choose between 1 (DEBUG), 2 (INFO), 3
+(WARNING), and 4 (ERROR).

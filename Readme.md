@@ -28,6 +28,8 @@ Use the keyboard to control the simulation.
 * Press `+` or `-` to increase or decrease simulation speed.
 * Press `Q` to quit the screen.
 
+![Video of the turingo program](turingo-viewer.webm)
+
 ### Input Band
 
 The Turing program above (decimal counting) does not use the input band.

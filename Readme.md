@@ -66,15 +66,15 @@ In general, a program defines _states_ and _state transitions_. During every
 step of the Turing machine, a valid transition for the current state is
 searched. If one is found, then it is being applied. Else, the machine aborts.
 
-Every state transition defines the conditions that must be met for it to be valid.
+Every state transition defines the _preconditions_ that must be met for it to be valid.
 This includes
 
 * the Turing machine's current state and
 * the cell values of the input and working tapes (optional).
 
-In addition, the transition defines
+In addition, the transition defines the following _postconditions_:
 
-* the state that the Turing machine enters after the transition was applied
+* The state that the Turing machine enters after the transition was applied
   and
 * the values that are being written to the current tape cells (optional).
 
@@ -124,21 +124,21 @@ __Cell Values:__ The `turingo` library does not restrict the data type of data s
 
 In the context of state transitions, two special characters are defined:
 
-* `#`: This indicates that a cell is empty.
-* `_`: This indicates that the current cell value is not being modified and/or
-  that its value is not used as a transition's precondition.
+* `#`: Precondition: The cell is empty. Postcondition: The cell's value is
+  being erased.
+* `_`: Precondition: The cell's value is not used for matching the transition. Postcondition: the cell's current value is preserved / not being modified.
 
 __Terminating State__ (`^\s*(\w+)\s*$`): In addition to state transitions, the
 Turing program may define states that, when reached, indicate valid program
 termination.
 Such states are defined simply by a line that only holds their name.
 
-__Comments__: (`^\s*#.*$`): Lines with prefix `#` are being ignored by the
-parser. They may be used to annotate the program.
-
 __Entrypoint:__ Every program needs an entrypoint. Otherwise, it would only be
 a library. `turingo` expects a state to be named `main` and uses this as the
 initial state during Turing machine simulation.
+
+__Comments__: (`^\s*#.*$`): Lines with prefix `#` are being ignored by the
+parser. They may be used to annotate the program.
 
 ### Example Program
 

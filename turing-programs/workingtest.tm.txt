@@ -1,6 +1,6 @@
-# Program with multiple working bands
+# Program with multiple working tapes
 # -----------------------------------
-# Writes XOR result of two values to output band.
+# Writes XOR result of two values to output tape.
 # Write binary values A and B to input. They must be of the same length and
 # separated by value "-1".
 # Example:
@@ -8,11 +8,11 @@
 #  Output: 1 0 0 1
 
 # Entrypoint: State "copyA"
-# Precondition: Working bands #1 and #2 are empty
+# Precondition: Working tapes #1 and #2 are empty
 # Input: Value A, separator "-1", value B
 # Output: XOR result of value A and value B
 
-# Reset position in input band
+# Reset position in input tape
 copyA 0 _ _ -> copyA 0 _ R R N _
 copyA 1 _ _ -> copyA 1 _ R R N _
 copyA -1 _ _ -> copyB _ _ R N N _

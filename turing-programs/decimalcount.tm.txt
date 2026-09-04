@@ -1,8 +1,8 @@
 # Decimal Count
 # ------------
-# Increments number in working band without terminating
+# Increments number in working tape without terminating
 # Entrypoint: State "count"
-# Precondition: Working band #1 is empty
+# Precondition: Working tape #1 is empty
 # Input: Ignored
 # Output: None
 

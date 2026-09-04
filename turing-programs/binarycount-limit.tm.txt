@@ -1,23 +1,23 @@
 # Binary Count with Limit
 # -----------------------
-# Increments number in working band. Terminates, if number in working band
-# matches number in input band. Does not support all-zero input ("0").
+# Increments number in working tape. Terminates, if number in working tape
+# matches number in input tape. Does not support all-zero input ("0").
 # Entrypoint: State "compare"
-# Precondition: Working band #1 is empty
+# Precondition: Working tape #1 is empty
 # Input: Limit (binary number)
 # Output: None
 
-# Reset position in input band
+# Reset position in input tape
 resetinput 1 _ -> resetinput _ L N _
 resetinput 0 _ -> resetinput _ L N _
 resetinput # _ -> resetworking _ R N _
 
-# Reset position in working band
+# Reset position in working tape
 resetworking _ 0 -> resetworking _ N L _
 resetworking _ 1 -> resetworking _ N L _
 resetworking _ # -> increment _ N R _
 
-# Compare working and input band. If match, terminate
+# Compare working and input tape. If match, terminate
 compare 1 1 -> compare _ R R _
 compare 0 0 -> compare _ R R _
 compare # # -> limit _ N N _

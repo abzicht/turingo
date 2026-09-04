@@ -18,6 +18,11 @@
 #include "io.h"
 #include "llog.h"
 
+/**
+ * \brief Create a new Turing machine with a given number of working tapes.
+ * \param num_working_tapes The number of working tapes.
+ * \retval Pointer to new Turing machine.
+ */
 TuringMachine * tm_create(int num_working_tapes) {
 	/* malloc the struct plus the working tapes */
 	TuringMachine *tm = malloc(sizeof(TuringMachine) + num_working_tapes * sizeof(Tape));
@@ -43,6 +48,10 @@ TuringMachine * tm_create(int num_working_tapes) {
 	return tm;
 }
 
+/**
+ * \brief Free the memory of a Turing machine and its tapes.
+ * \param tm Pointer to Turing machine.
+ */
 void tm_free(TuringMachine *tm) {
 	tape_chunks_free(&tm->input);
 	for(int i = 0; i < tm->num_working_tapes; i++ ) {
@@ -52,27 +61,50 @@ void tm_free(TuringMachine *tm) {
 	free(tm);
 }
 
+/**
+ * \brief Set a timeout after that the Turing machine stops execution.
+ * \param tm Pointer to Turing machine.
+ * \param timeout_ms Timeout in milliseconds.
+ * \retval Pointer to Turing machine.
+ */
 TuringMachine * tm_with_timeout(TuringMachine *tm, time_ms timeout_ms) {
 	tm->config.timeout_ms = timeout_ms;
 	return tm;
 }
 
+
+/**
+ * \brief Set a maximum number of steps after that the Turing machine stops execution.
+ * \param tm Pointer to Turing machine.
+ * \param num_steps Step limit.
+ * \retval Pointer to Turing machine.
+ */
 TuringMachine * tm_with_num_steps(TuringMachine *tm, uint64_t num_steps) {
 	tm->config.num_steps = num_steps;
 	return tm;
 }
 
+/**
+ * \brief Set the current state of a Turing machine.
+ *
+ * \param tm Pointer to Turing machine.
+ * \param state Pointer to state.
+ * \retval Pointer to Turing machine.
+ */
 TuringMachine * tm_with_state(TuringMachine *tm, TuringState *state) {
 	tm->state = state;
 	return tm;
 }
 
 /**
- * Parse input and write it to the input tape while preserving tape head
- * position on return.
- * Expects input to be a list of characters from CellSym. Whitespace is being
+ * \brief Parse input and write it to the input tape while preserving tape head position on return.
+ * \param tm Pointer to Turing machine.
+ * \param input_str The input string.
+ *
+ * Expects input string to be a list of characters from CellSym. Whitespace is being
  * ignored.
- * Aborts and returns NULL, if an illegal character is passed.
+ * \retval Pointer to Turing machine on success.
+ * \retval NULL An illegal character is passed or a failure occured.
  */
 TuringMachine * tm_with_input(TuringMachine *tm, char *input_str) {
 	char *input = input_str;
@@ -96,6 +128,16 @@ TuringMachine * tm_with_input(TuringMachine *tm, char *input_str) {
 	return tm;
 }
 
+/**
+ * \brief Let the Turing machine run a single step.
+ * \param tm Pointer to Turing machine.
+ *
+ * Applies a single state transition.
+ * Does nothing, if the machine terminated or if an illegal state was reached.
+ *
+ * \retval Pointer to Turing machine on success.
+ * \retval NULL Failure.
+ */
 TuringMachine * tm_step(TuringMachine *tm) {
 	if(tm->machine_state.terminated || tm->machine_state.illegal_state || (tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps)) {
 		/* nothing to do */
@@ -133,6 +175,19 @@ fin:
 	return tm;
 }
 
+/**
+ * \brief Let the Turing machine run until it exits/aborts.
+ * \param tm Pointer to Turing machine.
+ *
+ * Runs the turing machine until
+ * * a terminating state is reached,
+ * * an illegal state is reached,
+ * * the maximum number of steps is reached (if defined), or
+ * * a timeout has been reached (if defined).
+ *
+ * \retval Pointer to Turing machine on success.
+ * \retval NULL Failure.
+ */
 TuringMachine * tm_run(TuringMachine *tm) {
 	uint64_t time_start = now_ns();
 	while(! (tm->machine_state.terminated || tm->machine_state.illegal_state || (tm->config.num_steps >= 0 && tm->machine_state.step >= tm->config.num_steps) )) {

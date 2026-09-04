@@ -96,6 +96,15 @@ static TuringState *tp_find_or_append_state(TuringProgram* tp, char* name) {
 	return state;
 }
 
+/**
+ * \brief Parse a single line and add its instruction to the given program.
+ *
+ * \param tp Pointer to program that the line's instruction should be added to
+ * \param line The line to parse (null-terminated string)
+ *
+ * \retval Pointer to the program, if parsing the line succeeded.
+ * \retval NULL if parsing the line failed.
+ */
 TuringProgram* tp_parse_line(TuringProgram* tp, char *line) {
 
 	/* 1. Parse transition and get state names. */
@@ -146,6 +155,14 @@ err:
 	return NULL;
 }
 
+/**
+ * \brief Parse a complete file and create a corresponding Turing Program.
+ *
+ * \param filename Path of the file that should be parsed.
+ *
+ * \retval Pointer to the program that was parsed from the given file.
+ * \retval NULL if parsing the file failed.
+ */
 TuringProgram* tp_parse_file(char *filename) {
 	TuringProgram *tp = tp_create();
 	if(NULL == tp) {

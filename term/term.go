@@ -132,7 +132,7 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 		drawText(t.screen, t.offsetKey, termLine, &t.style, "Clock:")
 		freq_hz := float64(1*time.Second) / float64(t.stepInterval/time.Nanosecond)
 		interval_ns := t.stepInterval / time.Nanosecond
-		drawText(t.screen, t.offsetValue, termLine, &t.style, fmt.Sprintf("%fHz (interval: %dns)", freq_hz, interval_ns))
+		drawText(t.screen, t.offsetValue, termLine, &t.style, fmt.Sprintf("%.1fHz (interval: %dns)", freq_hz, interval_ns))
 		termLine += 1
 	}
 

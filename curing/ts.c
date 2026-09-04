@@ -25,6 +25,11 @@
 static void ct_print_debug(CellTransition *ct);
 CellTransition * ts_transition_parse_output_cell(CellTransition * ct, char value);
 
+/**
+ * \brief Create a new Turing state with a given name.
+ * \param name Name of the Turing state.
+ * \retval Pointer to new Turing state.
+ */
 TuringState* ts_create(char* name) {
 	TuringState* ts = malloc(sizeof(TuringState) + strlen(name)+1);
 	memcpy(ts->name, name, strlen(name)+1);
@@ -33,6 +38,10 @@ TuringState* ts_create(char* name) {
 	return ts;
 }
 
+/**
+ * \brief Free a given Turing state's memory.
+ * \param ts Pointer to Turing state that should be freed.
+ */
 void ts_free(TuringState *ts) {
 	for(int i = 0; i < ts->num_transitions; i++) {
 		free(ts->transitions[i]);
@@ -41,10 +50,20 @@ void ts_free(TuringState *ts) {
 	free(ts);
 }
 
+/**
+ * \brief Add a transition to a given state
+ * \param ts Pointer to Turing state that the transition should be added to.
+ * \param ts_transition The transition to add.
+ *
+ * Appends to (reallocates) Turing state's transition array.
+ *
+ * \retval Pointer to Turing state on success.
+ * \retval NULL on failure.
+ */
 TuringState * ts_add_transition(TuringState *ts, TuringStateTransition *ts_transition) {
 	TuringStateTransition **tmp = reallocarray((ts)->transitions, ++(ts)->num_transitions, sizeof(TuringStateTransition*));
 	if (NULL == tmp) {
-		return ts;
+		return NULL;
 	}
 	(ts)->transitions = tmp;
 	(ts)->transitions[(ts)->num_transitions-1] = ts_transition;
@@ -79,6 +98,13 @@ typedef enum ts_parser_state_e {
  * output tape, move input tape to the right and keep location of working
  * tapes."
  *
+ * \param name_state Will be set to the name of the state
+ * that must be active for the given transition.
+ * \param name_state_next Will be set to the name of the state that is reached by the given transition.
+ * \param line Line to parse. Must be in the format described above.
+ *
+ * \retval New TuringStateTransition, if parsing succeeded.
+ * \retval NULL if parsing failed.
  */
 TuringStateTransition* ts_parse_line(char **name_state, char **name_state_next, char *line) {
 	TuringStateTransition *ts_transition = malloc(sizeof(TuringStateTransition));
@@ -342,7 +368,7 @@ char *ts_parse_name(char * line) {
  * \brief Find a transition of the current state that matches the given input
  * and working tapes.
  * \param working Array with as many working tapes as expected by the
- * transitions of the given turing state.
+ * transitions of the given Turing state.
  *
  * \retval NULL If no transition is found
  * \retval Pointer to transition, if a matching transition is found
@@ -383,6 +409,9 @@ Tape * ct_apply(CellTransition *ct, Tape *tape) {
 	return tape;
 }
 
+/**
+ * \brief Print debug information for the given cell transition.
+ */
 static void ct_print_debug(CellTransition *ct) {
 	if (ct->precondition.cell_is_ignored) {
 		llog_debug("Precondition (Value ignored) ");

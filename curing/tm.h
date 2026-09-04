@@ -21,12 +21,10 @@
 #include "tape.h"
 #include "ts.h"
 
-typedef uint64_t time_ms;
-
 typedef struct TuringMachine_s {
 	struct {
 		time_ms timeout_ms;
-		uint64_t num_steps;
+		int64_t num_steps;
 	} config;
 
 	struct {

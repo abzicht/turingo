@@ -19,7 +19,7 @@ turingo --program turing-programs/decimalcount.tm.txt
 ```
 
 This invokes a terminal screen that displays the current Turing state, all
-input, output, and working bands, and much more.
+input, output, and working tapes, and much more.
 
 Use the keyboard to control the simulation.
 
@@ -30,14 +30,14 @@ Use the keyboard to control the simulation.
 
 ![Video of the turingo program](turingo-viewer-30.avif)
 
-### Input Band
+### Input Tape
 
-The Turing program above (decimal counting) does not use the input band.
+The Turing program above (decimal counting) does not use the input tape.
 However, some programs may do so.
 
-To provide data to the input band before program execution, specify,
+To provide data to the input tape before program execution, specify,
 e.g.,
-`--input "1 0 1 0"`. This fills the first four cells of the input band with the
+`--input "1 0 1 0"`. This fills the first four cells of the input tape with the
 values 1, 0, 1, 0, respectively.
 
 It is also possible to add values during program execution. For this, press
@@ -65,9 +65,11 @@ In addition to `turingo`, the [curing](curing) folder holds a C-implementation
 that sheds off all the go-induced overhead and, hence, may speed up the
 simulation. At least, that's the idea.
 
-Curing does not boast a visually pleasing Turing Machine Viewer. Besides that,
-it fully supports the Turing program syntax described above and also allows,
-e.g. execution until a given timeout.
+Curing
+* does not boast a visually pleasing Turing Machine Viewer,
+* supports the Turing program syntax described above,
+* but is limited to the character set `01#`.
+* also allows execution until a given timeout or step limit.
 
 ### Usage
 
@@ -87,12 +89,15 @@ simulation down.
 
 ```bash
 
-./curing --program turing-programs/decimalcount.tm.txt --timeout-ms 5000
+./curing --program turing-programs/binarycount.tm.txt --timeout-ms 5000
 --log-level 2
 ```
 
-This runs the decimal count program for 5 seconds (5000 milliseconds) and then
+This runs the binary count program for 5 seconds (5000 milliseconds) and then
 exits.
 
-Note that log level 2 is the default. Choose between 1 (DEBUG), 2 (INFO), 3
-(WARNING), and 4 (ERROR).
+Note that log level 2 is the default. Choose between
+* 1 (DEBUG)
+* 2 (INFO)
+* 3 (WARNING)
+* 4 (ERROR)

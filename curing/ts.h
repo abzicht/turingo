@@ -20,7 +20,7 @@
 #include <stdbool.h>
 #include "tape.h"
 
-typedef uint64_t time_ms;
+typedef int64_t time_ms;
 
 struct TuringState_s;
 

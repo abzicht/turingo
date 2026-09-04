@@ -3,7 +3,7 @@
 This is a Turing Machine simulator for the terminal.
 Write your own Turing program and watch it being executed!
 
-## Usage
+## Installation
 
 Ensure that Go (version 1.26) is installed.
 
@@ -11,10 +11,12 @@ Either
 * install `turingo` via `make install`, or
 * build it locally via `make` and run it from `./build/turingo`.
 
+## Usage
+
 To run `turingo`, specify a Turing program (identified by its file path).
 
 ```bash
-turingo --program turing-programs/decimalcount.tm.txt
+turingo --program turing-programs/binarycount.tm.txt
 ```
 
 This invokes a terminal screen that displays the current Turing state, all
@@ -31,7 +33,7 @@ Use the keyboard to control the simulation.
 
 ### Input Tape
 
-The Turing program above (decimal counting) does not use the input tape.
+The Turing program above (binary counting) does not use the input tape.
 However, some programs may do so.
 
 To provide data to the input tape before program execution, specify,
@@ -49,10 +51,10 @@ timeout. The program runs for the provided time in headless mode. Only after
 the time limit has been reached, the Turing Machine's current state is being
 displayed.
 
-E.g., to run the decimal count for exactly 5 seconds, run the following:
+E.g., to run the binary count for exactly 5 seconds, run the following:
 
 ```bash
-turingo --program turing-programs/decimalcount.tm.txt --timeout 5s
+turingo --program turing-programs/binarycount.tm.txt --timeout 5s
 ```
 
 ## Turingo Programs

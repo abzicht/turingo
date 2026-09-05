@@ -17,34 +17,41 @@
 package turing
 
 import (
+	"bufio"
 	"fmt"
 	"iter"
 	"maps"
+	"os"
 	"strings"
 )
 
 const (
 	SYM_INITIALSTATE   = TuringStateID("main")
 	SYM_COMMENT_PREFIX = "#"
+	SYM_INCLUDE        = "include"
 )
 
-func ParseProgram[IF, OF, F CellValue](instructionLines []string, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) *TuringMachine[IF, OF, F] {
-	instructions := make([]*Instruction[IF, OF, F], 0)
-	for _, instructionLine := range instructionLines {
-		{
-			fields := strings.Fields(instructionLine)
-			if 0 < len(fields) {
-				if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
-					// Line starts with comment prefix. It is being ignored
-					continue
-				}
-			} else {
-				// Empty line
-				continue
-			}
-		}
-		instructions = append(instructions, ParseInstruction[IF, OF, F](instructionLine, parseValIF, parseValOF, parseValF))
+// Return the list of lines of a given file
+func readFile(path string) []string {
+	var lines []string
+	f, err := os.Open(path)
+	if err != nil {
+		panic(err)
 	}
+	defer f.Close()
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		lines = append(lines, scanner.Text())
+	}
+	return lines
+}
+
+// Parse the instructions of a program file, prepare all Turing states and
+// return a corresponding Turing machine. Requires program to define an
+// entrypoint.
+func LoadTuringProgram[IF, OF, F CellValue](filePath string, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) *TuringMachine[IF, OF, F] {
+	includeFilesMap := make(map[string]bool, 0)
+	instructions := ParseInstructions[IF, OF, F](readFile(filePath), includeFilesMap, parseValIF, parseValOF, parseValF)
 	k, initialState, _ := LoadStates(instructions)
 	if nil == initialState {
 		panic(fmt.Sprintf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE))
@@ -53,7 +60,47 @@ func ParseProgram[IF, OF, F CellValue](instructionLines []string, parseValIF Val
 	return NewTuringMachineLList[IF, OF, F](k).SetState(initialState)
 }
 
-// Load states from a set of instructions. Returns a list of states and the
+// Parse instructions (states, state transitions, include statements, comments,
+// etc.).
+// Calls itself recursively in the case of include instructions. That's
+// intended.
+func ParseInstructions[IF, OF, F CellValue](instructionLines []string, includeFilesMap map[string]bool, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) (instructions []*Instruction[IF, OF, F]) {
+	for _, instructionLine := range instructionLines {
+		fields := strings.Fields(instructionLine)
+		if 0 == len(fields) {
+			// Empty line
+			continue
+		}
+		if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
+			// Line starts with comment prefix. It is being ignored
+			continue
+		}
+		if strings.HasPrefix(fields[0], SYM_INCLUDE) {
+			// Line starts with include. Let's add the included file's
+			// code, but only if it has not been included before.
+			if 2 != len(fields) {
+				panic(fmt.Sprintf("Malformed filepath in include statement '%s'", instructionLine))
+			}
+			filePath := fields[1]
+			if _, ok := includeFilesMap[filePath]; ok {
+				fmt.Printf("Detected include-loop (%s).\n", filePath)
+				continue
+			}
+			// Register new include file
+			includeFilesMap[filePath] = true
+			instructions = append(instructions, ParseInstructions[IF, OF, F](readFile(filePath), includeFilesMap, parseValIF, parseValOF, parseValF)...)
+			continue
+		}
+		{
+			// Line must be a state / state transition
+			instructions = append(instructions, ParseInstruction[IF, OF, F](instructionLine, parseValIF, parseValOF, parseValF))
+			continue
+		}
+	}
+	return instructions
+}
+
+// Load states (and state transitions) from a set of instructions. Returns a list of states and the
 // initialState, if there is a state with ID SYM_INITIALSTATE.
 // Determines the number of utilized tapes and returns it as value k
 func LoadStates[IF, OF, F CellValue](instructions []*Instruction[IF, OF, F]) (k uint, initialState *TuringState[IF, OF, F], allStates iter.Seq[*TuringState[IF, OF, F]]) {
@@ -79,10 +126,8 @@ func LoadStates[IF, OF, F CellValue](instructions []*Instruction[IF, OF, F]) (k 
 			} else {
 				panic("Illegal number of tapes: Instruction uses zero working tapes")
 			}
-		} else {
-			if uint(len(instruction.FromTape)) != k {
-				panic(fmt.Sprintf("Instructions use mismatching number of tapes. Found %d and %d", k, len(instruction.FromTape)))
-			}
+		} else if uint(len(instruction.FromTape)) != k {
+			panic(fmt.Sprintf("Instructions use mismatching number of tapes. Found %d and %d", k, len(instruction.FromTape)))
 		}
 		// State already exists, so nothing else is TBD
 		if ok {

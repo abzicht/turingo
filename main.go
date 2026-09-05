@@ -18,7 +18,6 @@
 package main
 
 import (
-	"bufio"
 	"flag"
 	"fmt"
 	"os"
@@ -28,20 +27,6 @@ import (
 	"github.com/abzicht/turingo/term"
 	"github.com/abzicht/turingo/turing"
 )
-
-func readFile(path string) []string {
-	var lines []string
-	f, err := os.Open(path)
-	if err != nil {
-		panic(err)
-	}
-	defer f.Close()
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
-	}
-	return lines
-}
 
 type Clargs struct {
 	programPath string
@@ -73,9 +58,7 @@ func main() {
 		flag.PrintDefaults()
 		return
 	}
-	lines := readFile(clargs.programPath)
-
-	tm := turing.ParseProgram[turing.CellValueString, turing.CellValueString, turing.CellValueString](lines, turing.ParseCellValueString, turing.ParseCellValueString, turing.ParseCellValueString)
+	tm := turing.LoadTuringProgram[turing.CellValueString, turing.CellValueString, turing.CellValueString](clargs.programPath, turing.ParseCellValueString, turing.ParseCellValueString, turing.ParseCellValueString)
 	for _, inputValue := range strings.Fields(clargs.inputTape) {
 		tm.WriteInput(turing.ParseCellValueString(inputValue))
 	}
@@ -87,6 +70,7 @@ func main() {
 		fmt.Printf("Results:\n%s\n", results.String())
 	}
 	if clargs.noUI {
+		// Use no UI
 		_, terminated, illegalState := tm.Run()
 		if illegalState {
 			fmt.Printf("Turing machine reached illegal state.\n")
@@ -96,12 +80,12 @@ func main() {
 			fmt.Printf("Turing machine terminated.\n")
 		}
 	} else {
-		// Choose term
+		// Use term
 		term.TermRunTuringMachine(tm, 1, turing.ParseCellValueString)
 	}
 	//tm = tm.WithStateLogger(turing.NewFileStateLogger[turing.CellValueString,
 	//turing.CellValueString, turing.CellValueString](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
 	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
-	fmt.Printf("Output: %s\n", tm.Output.String())
+	fmt.Printf("Output Tape: %s\n", tm.Output.String())
 }

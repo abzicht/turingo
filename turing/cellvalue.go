@@ -31,14 +31,14 @@ type CellValue interface {
 // CellValueInt32: For tapes that hold int32 values
 type CellValueInt32 int32
 
-func (f CellValueInt32) String() string {
-	return fmt.Sprintf("%d", int32(f))
+func (c CellValueInt32) String() string {
+	return fmt.Sprintf("%d", int32(c))
 }
 
-func (f CellValueInt32) Equals(f2 CellValue) bool {
-	switch f2.(type) {
+func (c CellValueInt32) Equals(c2 CellValue) bool {
+	switch c2.(type) {
 	case CellValueInt32:
-		return f == f2
+		return c == c2
 	}
 	return false
 }
@@ -49,4 +49,23 @@ func ParseCellValueInt32(input string) CellValueInt32 {
 		panic(fmt.Sprintf("Failed to parse '%s' as int32. Error: %s", input, err))
 	}
 	return CellValueInt32(val)
+}
+
+// CellValueString: For tapes that hold string values
+type CellValueString string
+
+func (c CellValueString) String() string {
+	return string(c)
+}
+
+func (c CellValueString) Equals(c2 CellValue) bool {
+	switch c2.(type) {
+	case CellValueString:
+		return c == c2
+	}
+	return false
+}
+
+func ParseCellValueString(val string) CellValueString {
+	return CellValueString(val)
 }

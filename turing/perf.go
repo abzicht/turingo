@@ -22,11 +22,13 @@ import (
 )
 
 type PerformanceConfig struct {
-	timeout time.Duration
+	timeout  time.Duration
+	maxSteps int64
 }
 
 type PerformanceResult struct {
-	numCycles uint64
+	duration time.Duration
+	numSteps uint64
 }
 
 func NewPerformanceConfig() *PerformanceConfig {
@@ -38,39 +40,58 @@ func (p *PerformanceConfig) WithTimeout(timeout time.Duration) *PerformanceConfi
 	return p
 }
 
+func (p *PerformanceConfig) WithMaxSteps(maxSteps int64) *PerformanceConfig {
+	p.maxSteps = maxSteps
+	return p
+}
+
 func NewPerformanceResult() *PerformanceResult {
 	return new(PerformanceResult)
 }
 
-func (p *PerformanceResult) WithNumClockCycles(numCycles uint64) *PerformanceResult {
-	p.numCycles = numCycles
+func (p *PerformanceResult) WithDuration(duration time.Duration) *PerformanceResult {
+	p.duration = duration
+	return p
+}
+
+func (p *PerformanceResult) WithNumSteps(numSteps uint64) *PerformanceResult {
+	p.numSteps = numSteps
 	return p
 }
 
 func (p *PerformanceResult) String() string {
-	return fmt.Sprintf("Number of clock cycles: %d", p.numCycles)
+	return fmt.Sprintf("Number of steps: %d; Duration: %s", p.numSteps, p.duration)
 }
 
 func RunPerformanceTest[IF, OF, F CellValue](tm *TuringMachine[IF, OF, F], p *PerformanceConfig) *PerformanceResult {
 
 	var terminated, illegalState, timeout bool
-	var numCycles uint64 = 0
-	ticker := time.NewTicker(p.timeout)
-	defer ticker.Stop()
+	var numSteps uint64 = 0
+	var ticker *time.Ticker
+	time_at_start := time.Now()
+	if p.timeout > 0 {
+		ticker = time.NewTicker(p.timeout)
+		defer ticker.Stop()
+	}
 	for {
-		select {
-		default:
-			_, terminated, illegalState = tm.ClockCycle()
-			numCycles++
-		case <-ticker.C:
-			timeout = true
+		_, terminated, illegalState = tm.ClockCycle()
+		numSteps++
+		if p.timeout > 0 {
+			select {
+			default:
+			case <-ticker.C:
+				timeout = true
+			}
 		}
 		if timeout || terminated || illegalState {
 			break
 		}
-		if numCycles >= 18446744073709551614 {
+		if p.maxSteps > 0 && numSteps >= uint64(p.maxSteps) {
+			break
+		}
+		if numSteps >= 18446744073709551615 {
 			panic("Reached uint64 max")
 		}
 	}
-	return NewPerformanceResult().WithNumClockCycles(numCycles)
+	return NewPerformanceResult().WithDuration(time.Since(time_at_start)).WithNumSteps(numSteps)
 }

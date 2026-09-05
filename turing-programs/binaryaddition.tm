@@ -32,7 +32,7 @@ addition       _ # # _ -> terminating    _ _ _ N N N N _
 
 terminating
 
-# Copy first number to working taoe #1
+# Copy first number to working tape #1
 main _ _ _ _ -> cp1  _ _ _ N N N N _
 cp1  0 _ _ _ -> cp1  0 _ _ R R N N _
 cp1  1 _ _ _ -> cp1  1 _ _ R R N N _
@@ -42,7 +42,7 @@ rev1 _ 1 _ _ -> rev1 _ _ _ N L N N _
 rev1 _ 0 _ _ -> rev1 _ _ _ N L N N _
 rev1 _ # _ _ -> cp2  _ _ _ R R N N _
 
-# Copy second number to working taoe #2
+# Copy second number to working tape #2
 cp2  0 _ _ _ -> cp2  _ 0 _ R N R N _
 cp2  1 _ _ _ -> cp2  _ 1 _ R N R N _
 cp2  # _ _ _ -> rev2 _ _ _ N N L N _

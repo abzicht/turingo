@@ -16,7 +16,7 @@ Either
 To run `turingo`, specify a Turing program (identified by its file path).
 
 ```bash
-turingo --program turing-programs/binarycount.tm.txt
+turingo --program turing-programs/binarycount.tm
 ```
 
 This invokes a terminal screen that displays the current Turing state, all
@@ -54,7 +54,7 @@ displayed.
 E.g., to run the binary count for exactly 5 seconds, run the following:
 
 ```bash
-turingo --program turing-programs/binarycount.tm.txt --timeout 5s
+turingo --program turing-programs/binarycount.tm --timeout 5s
 ```
 
 ## Turingo Programs
@@ -166,7 +166,7 @@ main _ _ -> increment _ N N _
 
 You can watch its execution with this command:
 ```bash
-turingo --program turing-programs/binarycount.tm.txt
+turingo --program turing-programs/binarycount.tm
 ```
 
 In short, the program uses one working tape where it counts to infinity with
@@ -206,7 +206,7 @@ simulation down.
 
 ```bash
 
-./curing --program turing-programs/binarycount.tm.txt --timeout-ms 5000
+./curing --program turing-programs/binarycount.tm --timeout-ms 5000
 --log-level 2
 ```
 

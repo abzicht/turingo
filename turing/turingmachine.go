@@ -123,3 +123,10 @@ func (m *TuringMachine[IF, OF, F]) ClockCycle() (state *TuringState[IF, OF, F], 
 	m.currentState = state
 	return
 }
+
+func (m *TuringMachine[IF, OF, F]) Run() (state *TuringState[IF, OF, F], terminated, illegalState bool) {
+	for !terminated && !illegalState {
+		state, terminated, illegalState = m.ClockCycle()
+	}
+	return
+}

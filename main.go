@@ -48,19 +48,22 @@ type Clargs struct {
 	inputTape   string
 	timeout     time.Duration
 	maxSteps    int64
+	noUI        bool
 }
 
 func (clargs *Clargs) parseArgs() {
 	programPath := flag.String("program", "", "Path to a Turing Machine program")
 	inputTape := flag.String("input", "", "Space-separated list of values on the input tape")
-	timeout := flag.Duration("timeout", -1, "Run for given duration. After timeout, print statistics and open Turing Machine Viewer. Valid time units are ns, us, ms, s, m, h.")
-	maxSteps := flag.Int64("max-steps", -1, "Run for the given number of steps. Thereafter, print statistics and open Turing Machine Viewer.")
+	timeout := flag.Duration("perf-timeout", -1, "Run for given duration. After timeout, print statistics and open Turing Machine Viewer. Valid time units are ns, us, ms, s, m, h.")
+	maxSteps := flag.Int64("perf-max-steps", -1, "Run for the given number of steps. Thereafter, print statistics and open Turing Machine Viewer.")
+	noUI := flag.Bool("no-ui", false, "Disable the UI.")
 
 	flag.Parse()
 	clargs.programPath = *programPath
 	clargs.inputTape = *inputTape
 	clargs.timeout = *timeout
 	clargs.maxSteps = *maxSteps
+	clargs.noUI = *noUI
 }
 
 func main() {
@@ -83,7 +86,16 @@ func main() {
 		results := turing.RunPerformanceTest[turing.CellValueString, turing.CellValueString, turing.CellValueString](tm, p)
 		fmt.Printf("Results:\n%s\n", results.String())
 	}
-	{
+	if clargs.noUI {
+		_, terminated, illegalState := tm.Run()
+		if illegalState {
+			fmt.Printf("Turing machine reached illegal state.\n")
+			os.Exit(1)
+		}
+		if terminated {
+			fmt.Printf("Turing machine terminated.\n")
+		}
+	} else {
 		// Choose term
 		term.TermRunTuringMachine(tm, 1, turing.ParseCellValueString)
 	}
@@ -91,17 +103,5 @@ func main() {
 	//turing.CellValueString, turing.CellValueString](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
 	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
-
-	//var terminated, illegalState bool
-	//for !terminated && !illegalState {
-	//	_, terminated, illegalState = tm.ClockCycle()
-	//}
-	//if illegalState {
-	//	fmt.Printf("Turing machine reached illegal state\n")
-	//	os.Exit(1)
-	//}
-	//if terminated {
-	//	fmt.Printf("Turing machine terminated\n")
-	//}
 	fmt.Printf("Output: %s\n", tm.Output.String())
 }

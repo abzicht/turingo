@@ -21,35 +21,38 @@ import (
 	"strings"
 )
 
+const (
+	SYM_INSTRUCTION_TAPE_SEP string = ":"
+)
+
 type ValParserFn[F CellValue] func(string) F
 
-type Instruction[IF, OF, F CellValue] struct {
-	FromState     TuringStateID        // e.g., "state1"
-	InputTape     *CellTransition[IF]  // value in input tape
-	FromTape      []*CellTransition[F] // k>=1 symbols on left side
-	ToState       TuringStateID        // e.g., "state2"
-	ToTape        []*CellTransition[F] // k symbols on right side, aligned with FromTape
-	OutputTape    *CellTransition[OF]  // value in output tape
-	HeadMoves     []TapeDirection      // k+1 directions for input and working tapes
-	IsTerminating bool                 // If true, no other values but FromState must be set
+type Instruction[F CellValue] struct {
+	FromState     TuringStateID                 // e.g., "state1"
+	FromTape      map[TapeID]*CellTransition[F] // existing tape values
+	ToState       TuringStateID                 // e.g., "state2"
+	ToTape        map[TapeID]*CellTransition[F] // new tape values
+	TapeMoves     map[TapeID]TapeDirection      // tape move directions for input and working tapes
+	IsTerminating bool                          // If true, no other values but FromState must be set
 }
 
 // Create a TuringStateTransition from the given instruction. Uses a provided
 // state map to link the new transition with existing states
-func (ins *Instruction[IF, OF, F]) ToStateTransition(states map[TuringStateID]*TuringState[IF, OF, F]) (transition *TuringStateTransition[IF, OF, F]) {
+func (ins *Instruction[F]) ToStateTransition(states map[TuringStateID]*TuringState[F]) (transition *TuringStateTransition[F]) {
 	resultState, ok := states[ins.ToState]
 	if !ok {
 		panic(fmt.Sprintf("Could not find transition result state '%s' for instruction of input state '%s'", ins.ToState, ins.FromState))
 	}
-	precondition := NewTuringTransitionPrecondition[IF, F](ins.InputTape, ins.FromTape)
-	result := NewTuringTransitionResult[IF, OF, F](ins.ToTape, ins.HeadMoves, ins.OutputTape, resultState)
-	return NewTuringStateTransition[IF, OF, F](precondition, result)
+	precondition := NewTuringTransitionPrecondition[F](ins.FromTape)
+	result := NewTuringTransitionResult[F](ins.ToTape, ins.TapeMoves, resultState)
+	return NewTuringStateTransition[F](precondition, result)
 }
 
 // ParseInstruction parses one instruction line.
 // Example valid line:
 // "STATE1 val0 # val2 _ -> STATE2 val0 val2 _ R R N _"
-func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) *Instruction[IF, OF, F] {
+// "STATE1 in:# tapeA:1 -> STATE2 tapeA:0:R tapeB:1:N out:1"
+func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instruction[F] {
 	// Trim and normalize spaces
 	line = strings.TrimSpace(line)
 	if line == "" {
@@ -62,7 +65,7 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 		fields := strings.Fields(line)
 		if len(fields) == 1 {
 			// This is a terminating state that only defines its name
-			return &Instruction[IF, OF, F]{
+			return &Instruction[F]{
 				FromState:     TuringStateID(fields[0]),
 				IsTerminating: true,
 			}
@@ -76,67 +79,55 @@ func ParseInstruction[IF, OF, F CellValue](line string, parseValIF ValParserFn[I
 	leftToks := strings.Fields(left)
 	rightToks := strings.Fields(right)
 
-	if len(leftToks) < 3 {
-		panic(fmt.Sprintf("left side must contain at least a state and two tape symbols: '%s'", line))
+	if len(leftToks) < 1 {
+		panic(fmt.Sprintf("left side must contain at least a state name: '%s'", line))
 	}
-	if len(rightToks) < 5 {
-		panic(fmt.Sprintf("right side must contain at least a state, two tape symbols and two directions: '%s'", line))
+	if len(rightToks) < 1 {
+		panic(fmt.Sprintf("right side must contain at least a state name: '%s'", line))
 	}
 
+	// Parse precondition
 	fromState := TuringStateID(leftToks[0])
-	inputTape := CellTransitionParse[IF](leftToks[1], parseValIF)
-	fromTape := make([]*CellTransition[F], len(leftToks[2:]))
-	for i, val := range leftToks[2:] {
-		fromTape[i] = CellTransitionParse[F](val, parseValF)
+	fromTape := make(map[TapeID]*CellTransition[F], len(leftToks[1:]))
+	for _, val := range leftToks[1:] {
+		tapeToks := strings.Split(val, SYM_INSTRUCTION_TAPE_SEP)
+		if len(tapeToks) != 2 {
+			panic(fmt.Sprintf("tape instruction must contain exactly two fields separated by ':': '%s'", val))
+		}
+		fromTape[TapeID(tapeToks[0])] = CellTransitionParse[F](tapeToks[1], parseValF)
 	}
 
+	// Parse transition result
 	toState := TuringStateID(rightToks[0])
-	toFields := rightToks[1 : len(rightToks)-1]
-	outputTape := CellTransitionParse[OF](rightToks[len(rightToks)-1], parseValOF)
+	toTape := make(map[TapeID]*CellTransition[F], len(rightToks)-1)
+	tapeMoves := make(map[TapeID]TapeDirection, len(rightToks)-1)
 
-	// We need to split toFields into tape symbols and directions.
-	// Assumption: there are exactly len(fromTape) tape-symbol tokens on the right
-	// and the remainder are directions (one per tape position)
-	n := len(fromTape)
-	if len(toFields) < n {
-		panic(fmt.Sprintf("right side must contain at least %d tokens for tape output': '%s'", n, line))
-	}
-
-	// If the right side has exactly 2*n fields, treat first n as symbols, last n as directions.
-	// Otherwise if it has exactly n fields, treat them as symbols and set directions to N.
-	toTape := make([]*CellTransition[F], n)
-	for i, val := range toFields[:n] {
-		toTape[i] = CellTransitionParse[F](val, parseValF)
-	}
-
-	headMoves := make([]TapeDirection, n+1)
-
-	if len(toFields) == n {
-		// default directions to N
-		for i := range headMoves {
-			headMoves[i] = TapeMoveNone
+	for _, val := range rightToks[1:] {
+		tapeToks := strings.Split(val, SYM_INSTRUCTION_TAPE_SEP)
+		if len(tapeToks) < 2 {
+			panic(fmt.Sprintf("tape instruction must contain exactly two or three fields separated by ':': '%s'", val))
 		}
-	} else if len(toFields) == 2*n+1 {
-		for i, dt := range toFields[n : n+n+1] {
-			headMoves[i] = ParseTapeDirection(dt)
+		if 0 == len(tapeToks[1]) {
+			// Parsed, e.g., "tape::R", where the value portion (in-between
+			// "::") is empty. Do not write empty string to tape!
+		} else {
+			toTape[TapeID(tapeToks[0])] = CellTransitionParse[F](tapeToks[1], parseValF)
 		}
-	} else {
-		panic(fmt.Sprintf("right side token count %d incompatible with left side count %d", len(toFields), n))
+		if len(tapeToks) >= 3 {
+			// Includes tape move instruction
+			if SYM_OUTPUT_TAPE == TapeID(tapeToks[0]) {
+				panic(fmt.Sprintf("tape instruction for output tape must not define tape move direction: '%s'", val))
+			}
+			tapeMoves[TapeID(tapeToks[0])] = ParseTapeDirection(tapeToks[2])
+		}
 	}
 
-	// Final validation: lengths match
-	if len(fromTape) != len(toTape) || len(toTape) != len(headMoves)-1 {
-		panic(fmt.Sprintf("internal mismatch: from=%d to=%d moves=%d", len(fromTape), len(toTape), len(headMoves)))
-	}
-
-	return &Instruction[IF, OF, F]{
+	return &Instruction[F]{
 		FromState:     fromState,
-		InputTape:     inputTape,
 		FromTape:      fromTape,
 		ToState:       toState,
 		ToTape:        toTape,
-		OutputTape:    outputTape,
-		HeadMoves:     headMoves,
+		TapeMoves:     tapeMoves,
 		IsTerminating: false,
 	}
 }

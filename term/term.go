@@ -19,18 +19,20 @@ package term
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/signal"
+	"slices"
 	"time"
 
 	"github.com/abzicht/turingo/turing"
 	"github.com/gdamore/tcell/v2"
 )
 
-type TermState[IF, OF, F turing.CellValue] struct {
+type TermState[F turing.CellValue] struct {
 	screen         tcell.Screen
 	stepInterval   time.Duration
-	tm             *turing.TuringMachine[IF, OF, F]
+	tm             *turing.TuringMachine[F]
 	style          tcell.Style
 	styleHighlight tcell.Style
 	styleEmpty     tcell.Style
@@ -43,8 +45,8 @@ type TermState[IF, OF, F turing.CellValue] struct {
 	illegalState   bool
 }
 
-func NewTermState[IF, OF, F turing.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turing.TuringMachine[IF, OF, F], cellSize int) *TermState[IF, OF, F] {
-	t := new(TermState[IF, OF, F])
+func NewTermState[F turing.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turing.TuringMachine[F], cellSize int) *TermState[F] {
+	t := new(TermState[F])
 	t.screen = screen
 	t.stepInterval = stepInterval
 	t.tm = tm
@@ -107,12 +109,12 @@ func drawTape[F turing.CellValue](s tcell.Screen, x, y int, tape *turing.Tape[F]
 }
 
 // Call before rendering a new screen
-func (t *TermState[IF, OF, F]) prepareScreen() {
+func (t *TermState[F]) prepareScreen() {
 	t.screen.Clear()
 }
 
 // Render entire screen
-func (t *TermState[IF, OF, F]) renderScreen() {
+func (t *TermState[F]) renderScreen() {
 	/* 1: Title
 	 * 2:
 	 * 3: State: ####
@@ -171,22 +173,16 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 	if maxCells > 80 {
 		maxCells = 80
 	}
-	// Input tape
-	drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Input [%s]:  ", t.tm.Input.Min().String()))
-	drawTape(t.screen, t.offsetValue, termLine, t.tm.Input, &t.style, &t.styleHighlight, &t.styleEmpty, t.tm.Input.Min()-maxCells/2, maxCells, t.cellSize)
-	termLine += 3
-	// Working tape
-	for i, _ := range t.tm.Working {
-		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Working #%d [%s]:", 1+i, t.tm.Working[i].Min().String()))
-		drawTape(t.screen, t.offsetValue, termLine, t.tm.Working[i], &t.style, &t.styleHighlight, &t.styleEmpty, t.tm.Working[i].Min()-maxCells/2, maxCells, t.cellSize)
+	// All tapes
+	tapeIDs := slices.Collect(maps.Keys(t.tm.GetTapes()))
+	slices.Sort(tapeIDs)
+	for _, tapeID := range tapeIDs {
+		tape := t.tm.GetTape(tapeID)
+		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Tape '%s' [%s]:", tapeID, tape.Min().String()))
+		drawTape(t.screen, t.offsetValue, termLine, tape, &t.style, &t.styleHighlight, &t.styleEmpty, tape.Min()-maxCells/2, maxCells, t.cellSize)
 		termLine += 1
 	}
 	termLine += 2
-
-	// Output tape
-	drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Output [%s]: ", (t.tm.Output.Min()).String()))
-	drawTape(t.screen, t.offsetValue, termLine, t.tm.Output, &t.style, &t.styleHighlight, &t.styleEmpty, t.tm.Output.Min(), maxCells, t.cellSize)
-	termLine += 3
 
 	// Footer
 	drawText(t.screen, t.offsetKey, termLine, &t.style, t.footer)
@@ -196,7 +192,7 @@ func (t *TermState[IF, OF, F]) renderScreen() {
 
 // Create a new terminal-bound Turing Machine simulation.
 // cellSize: maximum number of characters per tape cell printed to terminal
-func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[IF, OF, F], cellSize int, parseInputF turing.ValParserFn[IF]) {
+func TermRunTuringMachine[F turing.CellValue](tm *turing.TuringMachine[F], cellSize int, parseInputF turing.ValParserFn[F]) {
 	// Init tcell screen
 	screen, err := tcell.NewScreen()
 	if err != nil {
@@ -206,9 +202,9 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 		panic(fmt.Sprintf("Failed to init screen: %v", err))
 	}
 	defer screen.Fini()
-	termState := NewTermState[IF, OF, F](screen, 200*time.Millisecond, tm, cellSize)
+	termState := NewTermState[F](screen, 200*time.Millisecond, tm, cellSize)
 
-	tm.WithStateLogger(NewTermStateLogger[IF, OF, F](termState))
+	tm.WithStateLogger(NewTermStateLogger[F](termState))
 
 	// Handle Ctrl-C to ensure tcell cleans up
 	sig := make(chan os.Signal, 1)
@@ -328,17 +324,17 @@ func TermRunTuringMachine[IF, OF, F turing.CellValue](tm *turing.TuringMachine[I
 }
 
 // FileStateLogger is a StateLogger that logs state transitions to a given file
-type TermStateLogger[IF, OF, F turing.CellValue] struct {
-	termState *TermState[IF, OF, F]
+type TermStateLogger[F turing.CellValue] struct {
+	termState *TermState[F]
 }
 
-func NewTermStateLogger[IF, OF, F turing.CellValue](termState *TermState[IF, OF, F]) *TermStateLogger[IF, OF, F] {
-	t := new(TermStateLogger[IF, OF, F])
+func NewTermStateLogger[F turing.CellValue](termState *TermState[F]) *TermStateLogger[F] {
+	t := new(TermStateLogger[F])
 	t.termState = termState
 	return t
 }
 
-func (t *TermStateLogger[IF, OF, F]) LogStateChange(currentState *turing.TuringState[IF, OF, F], transition *turing.TuringStateTransition[IF, OF, F]) {
+func (t *TermStateLogger[F]) LogStateChange(currentState *turing.TuringState[F], transition *turing.TuringStateTransition[F]) {
 	str := fmt.Sprintf("%s %s\n", currentState.ID(), transition.String())
 
 	drawText(t.termState.screen, t.termState.offsetKey, 4, &t.termState.style, "Transition:")

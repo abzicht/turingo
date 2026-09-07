@@ -16,7 +16,7 @@
  */
 package turing
 
-import "fmt"
+import "maps"
 
 const (
 	SYM_TRANSITION string = "->"
@@ -24,57 +24,49 @@ const (
 
 // TuringStateTransition defines precondition and result of a transition from
 // one state to another.
-type TuringStateTransition[IF, OF, F CellValue] struct {
-	precondition *TuringTransitionPrecondition[IF, F] // Precondition for this transition
-	result       *TuringTransitionResult[IF, OF, F]   // Next state to be entered
+type TuringStateTransition[F CellValue] struct {
+	precondition *TuringTransitionPrecondition[F] // Precondition for this transition
+	result       *TuringTransitionResult[F]       // Next state to be entered
 }
 
 // TuringTransitionPrecondition holds all preconditions of a state transition.
-type TuringTransitionPrecondition[IF, F CellValue] struct {
-	input   *CellTransition[IF]
-	working []*CellTransition[F]
+type TuringTransitionPrecondition[F CellValue] struct {
+	tapeValues map[TapeID]*CellTransition[F]
 }
 
 // TuringTransitionResult holds all tape operations and a subsequent state.
-type TuringTransitionResult[IF, OF, F CellValue] struct {
-	working        []*CellTransition[F]
-	tapeDirections []TapeDirection // tapeDirections must hold the directions for both all working tapes and the input tape! len(tapeDirections) = 1 +len(working)
-	output         *CellTransition[OF]
-	state          *TuringState[IF, OF, F]
+type TuringTransitionResult[F CellValue] struct {
+	tapeValues     map[TapeID]*CellTransition[F]
+	tapeDirections map[TapeID]TapeDirection // tapeDirections must hold the directions for both all working tapes and the input tape! len(tapeDirections) = 1 +len(working)
+	state          *TuringState[F]
 }
 
-func NewTuringStateTransition[IF, OF, F CellValue](precondition *TuringTransitionPrecondition[IF, F], result *TuringTransitionResult[IF, OF, F]) *TuringStateTransition[IF, OF, F] {
-	t := new(TuringStateTransition[IF, OF, F])
+func NewTuringStateTransition[F CellValue](precondition *TuringTransitionPrecondition[F], result *TuringTransitionResult[F]) *TuringStateTransition[F] {
+	t := new(TuringStateTransition[F])
 	t.precondition = precondition
 	t.result = result
 	return t
 }
 
-func NewTuringTransitionPrecondition[IF, F CellValue](input *CellTransition[IF], working []*CellTransition[F]) *TuringTransitionPrecondition[IF, F] {
-	t := new(TuringTransitionPrecondition[IF, F])
-	t.input = input
-	t.working = working
+func NewTuringTransitionPrecondition[F CellValue](tapeValues map[TapeID]*CellTransition[F]) *TuringTransitionPrecondition[F] {
+	t := new(TuringTransitionPrecondition[F])
+	t.tapeValues = tapeValues
 	return t
 }
 
-func NewTuringTransitionResult[IF, OF, F CellValue](working []*CellTransition[F], tapeDirections []TapeDirection, output *CellTransition[OF], state *TuringState[IF, OF, F]) *TuringTransitionResult[IF, OF, F] {
-	t := new(TuringTransitionResult[IF, OF, F])
-	t.working = working
+func NewTuringTransitionResult[F CellValue](tapeValues map[TapeID]*CellTransition[F], tapeDirections map[TapeID]TapeDirection, state *TuringState[F]) *TuringTransitionResult[F] {
+	t := new(TuringTransitionResult[F])
+	t.tapeValues = tapeValues
 	t.tapeDirections = tapeDirections
-	t.output = output
 	t.state = state
 	return t
 }
 
-func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working []*Tape[F]) bool {
-	if !t.input.IsIgnored() {
-		if !input.Read().Equals(t.input.Cell()) {
-			return false
-		}
-	}
-	for i, tape := range working {
-		if !t.working[i].IsIgnored() {
-			if !tape.Read().Equals(t.working[i].Cell()) {
+func (t *TuringTransitionPrecondition[F]) Matches(tm TapeManager[F]) bool {
+	for tapeID := range maps.Keys(t.tapeValues) {
+		tapeValue := t.tapeValues[tapeID]
+		if !tapeValue.IsIgnored() {
+			if !tm.GetTape(tapeID).Read().Equals(tapeValue.Cell()) {
 				return false
 			}
 		}
@@ -82,60 +74,65 @@ func (t *TuringTransitionPrecondition[IF, F]) Matches(input *Tape[IF], working [
 	return true
 }
 
-func (t *TuringTransitionPrecondition[IF, F]) String() string {
-	str := t.input.String()
-	for _, w := range t.working {
-		str += " " + w.String()
+func (t *TuringTransitionPrecondition[F]) String() string {
+	str := ""
+	for tapeID := range maps.Keys(t.tapeValues) {
+		str += string(tapeID) + ":" + t.tapeValues[tapeID].String() + " "
 	}
 	return str
 }
 
-func (t *TuringTransitionResult[IF, OF, F]) Apply(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F]) {
-	if len(working) != len(t.working) {
-		panic(fmt.Sprintf("Mismatch between number of tapes (%d) and number of transition values (%d)", len(working), len(t.working)))
-	}
-	if len(working) != len(t.tapeDirections)-1 {
-		panic(fmt.Sprintf("Mismatch between number of tapes (%d) and number of transition move instructions (%d)", len(working), len(t.tapeDirections)-1))
-	}
-	// Move input tape (first in tapeDirections slice)
-	input.Move(t.tapeDirections[0])
-	// Write/Clear and move all working tapes
-	for i, tape := range working {
-		if !t.working[i].IsIgnored() {
-			tape.Write(t.working[i].Cell())
+func (t *TuringTransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
+	// Write/Clear tapes
+	for tapeID := range maps.Keys(t.tapeValues) {
+		tapeValue := t.tapeValues[tapeID]
+		if !tapeValue.IsIgnored() {
+			if SYM_INPUT_TAPE == tapeID {
+				panic("illegal attempt to write to input tape")
+			}
+			tm.GetTape(tapeID).Write(tapeValue.Cell())
 		}
-		// Move working tape (+1 for the input tape)
-		tape.Move(t.tapeDirections[i+1])
 	}
-	// Write to output
-	if !t.output.IsIgnored() {
-		output.Write(t.output.Cell()).Move(TapeMoveRight)
+	// Move tapes
+	for tapeID := range maps.Keys(t.tapeDirections) {
+		tapeDirection := t.tapeDirections[tapeID]
+		if SYM_OUTPUT_TAPE == tapeID {
+			panic("illegal attempt to move head of output tape")
+		}
+		// Move tape
+		tm.GetTape(tapeID).Move(tapeDirection)
+	}
+	// Move output tape
+	if tapeValue, ok := t.tapeValues[SYM_OUTPUT_TAPE]; ok {
+		if !tapeValue.IsIgnored() {
+			tm.GetOutputTape().Move(TapeMoveRight)
+		}
 	}
 	// Report the resulting state.
 	state = t.state
 	return
 }
 
-func (t *TuringTransitionResult[IF, OF, F]) String() string {
-	str := string(t.state.ID()) + " "
-	for _, w := range t.working {
-		str += w.String() + " "
+func (t *TuringTransitionResult[F]) String() string {
+	str := string(t.state.ID())
+	for tapeID := range maps.Keys(t.tapeValues) {
+		str += " " + string(tapeID) + ":" + t.tapeValues[tapeID].String()
 	}
-	for _, d := range t.tapeDirections {
-		str += d.String() + " "
+	str += ","
+	for tapeID := range maps.Keys(t.tapeDirections) {
+		str += " " + string(tapeID) + ":" + t.tapeDirections[tapeID].String()
 	}
-	str += t.output.String()
 	return str
 }
 
-func (t *TuringStateTransition[IF, OF, F]) Matches(input *Tape[IF], working []*Tape[F]) bool {
-	return t.precondition.Matches(input, working)
+func (t *TuringStateTransition[F]) Matches(tm TapeManager[F]) bool {
+	return t.precondition.Matches(tm)
 }
 
-func (t *TuringStateTransition[IF, OF, F]) Apply(input *Tape[IF], working []*Tape[F], output *Tape[OF]) (state *TuringState[IF, OF, F]) {
-	return t.result.Apply(input, working, output)
+func (t *TuringStateTransition[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
+	return t.result.Apply(tm)
 }
 
-func (t *TuringStateTransition[IF, OF, F]) String() string {
+func (t *TuringStateTransition[F]) String() string {
 	return t.precondition.String() + " " + SYM_TRANSITION + " " + t.result.String()
 }

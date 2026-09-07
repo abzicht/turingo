@@ -49,22 +49,21 @@ func readFile(path string) []string {
 // Parse the instructions of a program file, prepare all Turing states and
 // return a corresponding Turing machine. Requires program to define an
 // entrypoint.
-func LoadTuringProgram[IF, OF, F CellValue](filePath string, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) *TuringMachine[IF, OF, F] {
+func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *TuringMachine[F] {
 	includeFilesMap := make(map[string]bool, 0)
-	instructions := ParseInstructions[IF, OF, F](readFile(filePath), includeFilesMap, parseValIF, parseValOF, parseValF)
-	k, initialState, _ := LoadStates(instructions)
+	instructions := ParseInstructions[F](readFile(filePath), includeFilesMap, parseValF)
+	initialState, _ := LoadStates(instructions)
 	if nil == initialState {
 		panic(fmt.Sprintf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE))
 	}
-	//return NewTuringMachineMap[IF, OF, F](k).SetState(initialState)
-	return NewTuringMachineLList[IF, OF, F](k).SetState(initialState)
+	return NewTuringMachineLList[F]().SetState(initialState)
 }
 
 // Parse instructions (states, state transitions, include statements, comments,
 // etc.).
 // Calls itself recursively in the case of include instructions. That's
 // intended.
-func ParseInstructions[IF, OF, F CellValue](instructionLines []string, includeFilesMap map[string]bool, parseValIF ValParserFn[IF], parseValOF ValParserFn[OF], parseValF ValParserFn[F]) (instructions []*Instruction[IF, OF, F]) {
+func ParseInstructions[F CellValue](instructionLines []string, includeFilesMap map[string]bool, parseValF ValParserFn[F]) (instructions []*Instruction[F]) {
 	for _, instructionLine := range instructionLines {
 		fields := strings.Fields(instructionLine)
 		if 0 == len(fields) {
@@ -88,12 +87,12 @@ func ParseInstructions[IF, OF, F CellValue](instructionLines []string, includeFi
 			}
 			// Register new include file
 			includeFilesMap[filePath] = true
-			instructions = append(instructions, ParseInstructions[IF, OF, F](readFile(filePath), includeFilesMap, parseValIF, parseValOF, parseValF)...)
+			instructions = append(instructions, ParseInstructions[F](readFile(filePath), includeFilesMap, parseValF)...)
 			continue
 		}
 		{
 			// Line must be a state / state transition
-			instructions = append(instructions, ParseInstruction[IF, OF, F](instructionLine, parseValIF, parseValOF, parseValF))
+			instructions = append(instructions, ParseInstruction[F](instructionLine, parseValF))
 			continue
 		}
 	}
@@ -102,41 +101,21 @@ func ParseInstructions[IF, OF, F CellValue](instructionLines []string, includeFi
 
 // Load states (and state transitions) from a set of instructions. Returns a list of states and the
 // initialState, if there is a state with ID SYM_INITIALSTATE.
-// Determines the number of utilized tapes and returns it as value k
-func LoadStates[IF, OF, F CellValue](instructions []*Instruction[IF, OF, F]) (k uint, initialState *TuringState[IF, OF, F], allStates iter.Seq[*TuringState[IF, OF, F]]) {
-	states := make(map[TuringStateID]*TuringState[IF, OF, F], 0)
+func LoadStates[F CellValue](instructions []*Instruction[F]) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
+	states := make(map[TuringStateID]*TuringState[F], 0)
 	initialState = nil
-	k = 0
 	// Load all states into the map
 	for _, instruction := range instructions {
-		_, ok := states[instruction.FromState]
-		if instruction.IsTerminating {
-			if !ok {
-				// State doesn't exist
-				states[instruction.FromState] = NewTuringTerminatingState[IF, OF, F](instruction.FromState)
-			}
-			// We are done
-			continue
-		}
-		// Instruction is not terminating. Let's assert that K matches
-		if 0 == k {
-			if len(instruction.FromTape) > 0 {
-				k = uint(len(instruction.FromTape))
-				// from now on, all instructions must meet the value k
-			} else {
-				panic("Illegal number of tapes: Instruction uses zero working tapes")
-			}
-		} else if uint(len(instruction.FromTape)) != k {
-			panic(fmt.Sprintf("Instructions use mismatching number of tapes. Found %d and %d", k, len(instruction.FromTape)))
-		}
-		// State already exists, so nothing else is TBD
+		state, ok := states[instruction.FromState]
 		if ok {
+			// State already exists, so nothing else is TBD
 			continue
 		}
-		states[instruction.FromState] = NewTuringState[IF, OF, F](instruction.FromState)
+		state = NewTuringState[F](instruction.FromState)
 		if SYM_INITIALSTATE.Equals(instruction.FromState) {
-			initialState = states[instruction.FromState]
+			initialState = state
 		}
+		states[instruction.FromState] = state
 	}
 	// Now that all states exist, create transitions that point to the existing
 	// states

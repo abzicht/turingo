@@ -56,17 +56,17 @@ func (s *FileWriteLogger[F]) LogWrite(tape *Tape[F], index CellIndex, cellPrev, 
 }
 
 // FileStateLogger is a StateLogger that logs state transitions to a given file
-type FileStateLogger[IF, OF, F CellValue] struct {
+type FileStateLogger[F CellValue] struct {
 	file *os.File
 }
 
-func NewFileStateLogger[IF, OF, F CellValue](file *os.File) *FileStateLogger[IF, OF, F] {
-	s := new(FileStateLogger[IF, OF, F])
+func NewFileStateLogger[F CellValue](file *os.File) *FileStateLogger[F] {
+	s := new(FileStateLogger[F])
 	s.file = file
 	return s
 }
 
-func (s *FileStateLogger[IF, OF, F]) LogStateChange(currentState *TuringState[IF, OF, F], transition *TuringStateTransition[IF, OF, F]) {
+func (s *FileStateLogger[F]) LogStateChange(currentState *TuringState[F], transition *TuringStateTransition[F]) {
 	str := fmt.Sprintf("%s %s\n", currentState.ID(), transition.String())
 	n, err := s.file.WriteString(str)
 	if err != nil {

@@ -63,7 +63,7 @@ func (p *PerformanceResult) String() string {
 	return fmt.Sprintf("Number of steps: %d; Duration: %s", p.numSteps, p.duration)
 }
 
-func RunPerformanceTest[IF, OF, F CellValue](tm *TuringMachine[IF, OF, F], p *PerformanceConfig) *PerformanceResult {
+func RunPerformanceTest[F CellValue](tm *TuringMachine[F], p *PerformanceConfig) *PerformanceResult {
 
 	var terminated, illegalState, timeout bool
 	var numSteps uint64 = 0

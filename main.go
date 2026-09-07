@@ -58,7 +58,7 @@ func main() {
 		flag.PrintDefaults()
 		return
 	}
-	tm := turing.LoadTuringProgram[turing.CellValueString, turing.CellValueString, turing.CellValueString](clargs.programPath, turing.ParseCellValueString, turing.ParseCellValueString, turing.ParseCellValueString)
+	tm := turing.LoadTuringProgram[turing.CellValueString](clargs.programPath, turing.ParseCellValueString)
 	for _, inputValue := range strings.Fields(clargs.inputTape) {
 		tm.WriteInput(turing.ParseCellValueString(inputValue))
 	}
@@ -66,7 +66,7 @@ func main() {
 	if clargs.timeout > 0 || clargs.maxSteps > 0 {
 		// Choose performance test
 		p := turing.NewPerformanceConfig().WithTimeout(clargs.timeout).WithMaxSteps(clargs.maxSteps)
-		results := turing.RunPerformanceTest[turing.CellValueString, turing.CellValueString, turing.CellValueString](tm, p)
+		results := turing.RunPerformanceTest[turing.CellValueString](tm, p)
 		fmt.Printf("Results:\n%s\n", results.String())
 	}
 	if clargs.noUI {
@@ -87,5 +87,5 @@ func main() {
 	//turing.CellValueString, turing.CellValueString](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
 	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
-	fmt.Printf("Output Tape: %s\n", tm.Output.String())
+	fmt.Printf("Output Tape: %s\n", tm.GetOutputTape().String())
 }

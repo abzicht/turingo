@@ -24,8 +24,12 @@ import (
 )
 
 const (
-	SYM_TAPE_HEAD = "head"
+	SYM_TAPE_HEAD   = "head"
+	SYM_INPUT_TAPE  = TapeID("in")
+	SYM_OUTPUT_TAPE = TapeID("out")
 )
+
+type TapeID string
 
 // The input/output/working tape of a Turing Machine. Holds a manager of the
 // tape's cells and the current tape head.

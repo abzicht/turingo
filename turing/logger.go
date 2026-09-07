@@ -24,6 +24,6 @@ type TapeLogger[F CellValue] interface {
 }
 
 // StateLogger: Logger for state changes
-type StateLogger[IF, OF, F CellValue] interface {
-	LogStateChange(*TuringState[IF, OF, F], *TuringStateTransition[IF, OF, F])
+type StateLogger[F CellValue] interface {
+	LogStateChange(*TuringState[F], *TuringStateTransition[F])
 }

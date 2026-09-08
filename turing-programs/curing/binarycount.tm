@@ -1,7 +1,7 @@
 # Binary Count
 # ------------
 # Increments number in working tape without terminating
-# Entrypoint: State "count"
+# Entrypoint: State "countbinary"
 # Precondition: Working tape #1 is empty
 # Input: Ignored
 # Output: None

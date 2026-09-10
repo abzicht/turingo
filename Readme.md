@@ -182,39 +182,4 @@ In addition to `turingo`, the [curing](curing) folder holds a C-implementation
 that sheds off all the go-induced overhead and, hence, may speed up the
 simulation. At least, that's the idea.
 
-Curing
-* does not boast a visually pleasing Turing Machine Viewer,
-* supports the Turing program syntax described above,
-* but is limited to the character set `01#`.
-* also allows execution until a given timeout or step limit.
-
-### Usage
-
-Build `curing` via
-
-```bash
-
-cd curing
-make
-```
-
-This builds two binaries, `curing/build/curing` and `curing/build/curing_dbg`.
-The latter is compiled with increased logging capabilities that may slow the
-simulation down.
-
-`curing` accepts similar flags as `turingo`. Example:
-
-```bash
-
-./curing --program turing-programs/binarycount.tm --timeout-ms 5000
---log-level 2
-```
-
-This runs the binary count program for 5 seconds (5000 milliseconds) and then
-exits.
-
-Note that log level 2 is the default. Choose between
-* 1 (DEBUG)
-* 2 (INFO)
-* 3 (WARNING)
-* 4 (ERROR)
+See the [Readme](curing/Readme.md) for more information.

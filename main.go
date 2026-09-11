@@ -81,7 +81,7 @@ func main() {
 		}
 	} else {
 		// Use term
-		term.TermRunTuringMachine(tm, 1, turing.ParseCellValueString)
+		term.TermRunTuringMachine(tm, 5, turing.ParseCellValueString)
 	}
 	//tm = tm.WithStateLogger(turing.NewFileStateLogger[turing.CellValueString,
 	//turing.CellValueString, turing.CellValueString](os.Stdout))

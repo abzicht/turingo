@@ -1,55 +1,56 @@
-# Enter state cpu_alu with command in tape cpu_alu_s.
+# Enter state alu with command in tape alu_s.
 #
-# States:
-# cpu_alu: When entered, action is performed according to cpu_alu_s.
-#          Thereafter, state cpu is entered.
-# Tapes:
-# cpu_alu_s: Sub state. Defines ALU command
+# Enter state "cpu cpu_s:alu_add" for addition.
+# Alu will exit by removing the current cpu_s state and moving the head of
+# cpu_s one to the left.
 
-# cpu_alu_finish {
+# Entrypoint:
+cpu cpu_s:alu_add -> alu alu_s:add
+# Return:
+alu alu_s:alu_finished -> cpu cpu_s:#:L alu_s:#
+
+# Alu revert: Revert position of alu_a and alu_b {
 # To be called after any ALU operation finishes.
-# "Walks back" all utilized ALU number tapes to starting position, removes state
-# information in cpu_alu_s, and enters state cpu.
-cpu_alu_finish alu_a:0 -> cpu_alu_finish alu_a::L
-cpu_alu_finish alu_a:1 -> cpu_alu_finish alu_a::L
-cpu_alu_finish alu_b:0 -> cpu_alu_finish alu_b::L
-cpu_alu_finish alu_b:1 -> cpu_alu_finish alu_b::L
-
-cpu_alu_finish alu_a:# alu_b:# -> cpu cpu_alu_s:# alu_a::R alu_b::R
+# "Walks back" all utilized ALU number tapes to starting position, removes
+# current alu_s state and moves alu_s one to the left, entering state "alu".
+alu_revert alu_a:0 -> alu_revert alu_a::L
+alu_revert alu_a:1 -> alu_revert alu_a::L
+alu_revert alu_b:0 -> alu_revert alu_b::L
+alu_revert alu_b:1 -> alu_revert alu_b::L
+# alu_add return:
+alu_revert alu_a:# alu_b:# -> alu alu_s:#:L alu_a::R alu_b::R
 # }
 
 
-# cpu_alu cpu_alu_s:add {
+# alu alu_s:add {
 # Addition: alu_a = alu_a + alu_b
-# Exits with state cpu.
+# Exits with state alu_revert.
+alu alu_s:add -> alu_add
+alu_add alu_a:0 alu_b:0 -> alu_add alu_a:0:R alu_b::R
+alu_add alu_a:# alu_b:0 -> alu_add alu_a:0:R alu_b::R
+alu_add alu_a:0 alu_b:# -> alu_add alu_a:0:R alu_b::N
 
-cpu_alu cpu_alu_s:add -> cpu_alu_add
+alu_add alu_a:0 alu_b:1 -> alu_add alu_a:1:R alu_b::R
+alu_add alu_a:# alu_b:1 -> alu_add alu_a:1:R alu_b::R
 
-cpu_alu_add alu_a:0 alu_b:0 -> cpu_alu_add alu_a:0:R alu_b::R
-cpu_alu_add alu_a:# alu_b:0 -> cpu_alu_add alu_a:0:R alu_b::R
-cpu_alu_add alu_a:0 alu_b:# -> cpu_alu_add alu_a:0:R alu_b::R
+alu_add alu_a:1 alu_b:0 -> alu_add alu_a:1:R alu_b::R
+alu_add alu_a:1 alu_b:# -> alu_add alu_a:1:R alu_b::N
 
-cpu_alu_add alu_a:0 alu_b:1 -> cpu_alu_add alu_a:1:R alu_b::R
-cpu_alu_add alu_a:# alu_b:1 -> cpu_alu_add alu_a:1:R alu_b::R
+alu_add alu_a:1 alu_b:1 -> alu_add_carry alu_a:0:R alu_b::R
 
-cpu_alu_add alu_a:1 alu_b:0 -> cpu_alu_add alu_a:1:R alu_b::R
-cpu_alu_add alu_a:1 alu_b:# -> cpu_alu_add alu_a:1:R alu_b::R
+alu_add_carry alu_a:0 alu_b:0 -> alu_add alu_a:1:R alu_b::R
+alu_add_carry alu_a:0 alu_b:# -> alu_add alu_a:1:R alu_b::N
+alu_add_carry alu_a:# alu_b:0 -> alu_add alu_a:1:R alu_b::R
 
-cpu_alu_add alu_a:1 alu_b:1 -> cpu_alu_add_carry alu_a:0:R alu_b::R
+alu_add_carry alu_a:0 alu_b:1 -> alu_add_carry alu_a:0:R alu_b::R
+alu_add_carry alu_a:# alu_b:1 -> alu_add_carry alu_a:0:R alu_b::R
 
-cpu_alu_add_carry alu_a:0 alu_b:0 -> cpu_alu_add alu_a:1:R alu_b::R
-cpu_alu_add_carry alu_a:0 alu_b:# -> cpu_alu_add alu_a:1:R alu_b::R
-cpu_alu_add_carry alu_a:# alu_b:0 -> cpu_alu_add alu_a:1:R alu_b::R
+alu_add_carry alu_a:1 alu_b:0 -> alu_add_carry alu_a:0:R alu_b::R
+alu_add_carry alu_a:1 alu_b:# -> alu_add_carry alu_a:0:R alu_b::N
 
-cpu_alu_add_carry alu_a:0 alu_b:1 -> cpu_alu_add_carry alu_a:0:R alu_b::R
-cpu_alu_add_carry alu_a:# alu_b:1 -> cpu_alu_add_carry alu_a:0:R alu_b::R
+alu_add_carry alu_a:1 alu_b:1 -> alu_add_carry alu_a:1:R alu_b::R
 
-cpu_alu_add_carry alu_a:1 alu_b:0 -> cpu_alu_add_carry alu_a:0:R alu_b::R
-cpu_alu_add_carry alu_a:1 alu_b:# -> cpu_alu_add_carry alu_a:0:R alu_b::R
-
-cpu_alu_add_carry alu_a:1 alu_b:1 -> cpu_alu_add_carry alu_a:1:R alu_b::R
-
-cpu_alu_add_carry alu_a:# alu_b:# -> cpu_alu_finish alu_a:1:N alu_b::L
-cpu_alu_add       alu_a:# alu_b:# -> cpu_alu_finish alu_a::L alu_b::L
+alu_add_carry alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a:1:N alu_b::L
+alu_add       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
 
 # }

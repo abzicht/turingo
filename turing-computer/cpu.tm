@@ -5,6 +5,7 @@
 # cpu_ins: Current instruction
 # cpu_ins_param: Parameters for current instruction
 
-include cpu_bus.tm
+include bus.tm
+include program.tm
 include cpu_register.tm
 include cpu_alu.tm

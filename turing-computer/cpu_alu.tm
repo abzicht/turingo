@@ -6,6 +6,7 @@
 
 # Entrypoint:
 cpu cpu_s:alu_add -> alu alu_s:add
+cpu cpu_s:alu_sub -> alu alu_s:sub
 # Return:
 alu alu_s:alu_finished -> cpu cpu_s:#:L alu_s:#
 
@@ -52,5 +53,40 @@ alu_add_carry alu_a:1 alu_b:1 -> alu_add_carry alu_a:1:R alu_b::R
 
 alu_add_carry alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a:1:N alu_b::L
 alu_add       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
+
+# }
+
+# alu alu_s:subtract {
+# Subtraction: alu_a = alu_a - alu_b
+# Exits with state alu_revert.
+alu alu_s:sub -> alu_sub
+alu_sub alu_a:1 alu_b:1 -> alu_sub alu_a:0:R alu_b::R
+
+alu_sub alu_a:1 alu_b:0 -> alu_sub alu_a:1:R alu_b::R
+alu_sub alu_a:1 alu_b:# -> alu_sub alu_a:1:R alu_b::N
+
+alu_sub alu_a:0 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
+alu_sub alu_a:0 alu_b:# -> alu_sub alu_a:0:R alu_b::N
+
+alu_sub alu_a:0 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
+alu_sub alu_a:# alu_b:0 -> alu_sub alu_a:0:R alu_b::R
+
+alu_sub alu_a:0 alu_b:1 -> alu_sub_carry alu_a:1:R alu_b::R
+alu_sub alu_a:# alu_b:1 -> alu_sub_carry alu_a:1:R alu_b::R
+
+alu_sub_carry alu_a:0 alu_b:0 -> alu_sub alu_a:1:R alu_b::R
+alu_sub_carry alu_a:# alu_b:0 -> alu_sub alu_a:1:R alu_b::R
+alu_sub_carry alu_a:0 alu_b:# -> alu_sub alu_a:1:R alu_b::N
+
+alu_sub_carry alu_a:1 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
+alu_sub_carry alu_a:1 alu_b:# -> alu_sub alu_a:0:R alu_b::N
+
+alu_sub_carry alu_a:0 alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
+alu_sub_carry alu_a:# alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
+
+alu_sub_carry alu_a:1 alu_b:1 -> alu_sub alu_a:1:R alu_b::R
+
+alu_sub_carry alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a:1:N alu_b::L
+alu_sub       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
 
 # }

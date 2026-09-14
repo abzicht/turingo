@@ -80,11 +80,17 @@ func (t *TuringState[F]) MatchTransition(tm TapeManager[F]) (transition *TuringS
 	if t.isTerminatingState {
 		return nil, true, false
 	}
-	for _, transition = range t.transitions {
-		if transition.Matches(tm) {
-			return transition, false, false
+	transitionMatchMax := NewTransitionMismatch()
+	for _, transitionCandidate := range t.transitions {
+		transitionMatch := transitionCandidate.Match(tm)
+		if !transitionMatch.Matches {
+			continue
+		}
+		if transitionMatch.BetterThan(transitionMatchMax) {
+			transitionMatchMax = transitionMatch
+			transition = transitionCandidate
 		}
 	}
-	// Found no transition. Program should abort
-	return nil, false, true
+	// illegalState <-> found no matching transition (!transitionMatchMax.Matches)
+	return transition, false, !transitionMatchMax.Matches
 }

@@ -43,8 +43,8 @@ func (ins *Instruction[F]) ToStateTransition(states map[TuringStateID]*TuringSta
 	if !ok {
 		panic(fmt.Sprintf("Could not find transition result state '%s' for instruction of input state '%s'", ins.ToState, ins.FromState))
 	}
-	precondition := NewTuringTransitionPrecondition[F](ins.FromTape)
-	result := NewTuringTransitionResult[F](ins.ToTape, ins.TapeMoves, resultState)
+	precondition := NewTransitionPrecondition[F](ins.FromTape)
+	result := NewTransitionResult[F](ins.ToTape, ins.TapeMoves, resultState)
 	return NewTuringStateTransition[F](precondition, result)
 }
 

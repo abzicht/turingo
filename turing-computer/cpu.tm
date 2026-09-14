@@ -9,3 +9,25 @@ include bus.tm
 include program.tm
 include cpu_register.tm
 include cpu_alu.tm
+include cpu_alu_hex.tm
+
+
+# instruction todos:
+# see LC-3
+# cmp compare
+# le lessequal
+# eq equal
+# jmp jump
+
+
+# jmp LABEL
+# call LABEL:
+# create compiler that takes label and creates additional states
+# Non-compiled: "cpu cpu_s:program_read_ins program:jmp -> cpu_jmp cpu_s::R program::R"
+# Compiled for each label: {
+# cpu_jmp program:LABEL  -> cpu_search cpu_s:search_LABEL
+# # Found label
+# cpu_search cpu_s:search_LABEL label:LABEL -> cpu cpu_s:#:L
+# cpu_search cpu_s:search_LABEL program:; -> cpu_search program::L label::L
+# cpu_search cpu_s:search_LABEL program:_ -> cpu_search program::L
+# }

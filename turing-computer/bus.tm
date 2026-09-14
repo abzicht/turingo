@@ -90,23 +90,19 @@ bus_copy bus_s:copy_finished -> cpu cpu_s:#:L
 
 # Revert: revert cache and current param, then enter bus_copy again. {
     # reg_a {
-    bus_copy_revert bus_cache:0 bus_param:reg_a -> bus_copy_revert bus_cache::L reg_a::L
-    bus_copy_revert bus_cache:1 bus_param:reg_a -> bus_copy_revert bus_cache::L reg_a::L
+    bus_copy_revert             bus_param:reg_a -> bus_copy_revert bus_cache::L reg_a::L
     bus_copy_revert bus_cache:# bus_param:reg_a -> bus_copy        bus_cache::R reg_a::R
     # }
     # reg_b {
-    bus_copy_revert bus_cache:0 bus_param:reg_b -> bus_copy_revert bus_cache::L reg_b::L
-    bus_copy_revert bus_cache:1 bus_param:reg_b -> bus_copy_revert bus_cache::L reg_b::L
+    bus_copy_revert             bus_param:reg_b -> bus_copy_revert bus_cache::L reg_b::L
     bus_copy_revert bus_cache:# bus_param:reg_b -> bus_copy        bus_cache::R reg_b::R
     # }
     # alu_a {
-    bus_copy_revert bus_cache:0 bus_param:alu_a -> bus_copy_revert bus_cache::L alu_a::L
-    bus_copy_revert bus_cache:1 bus_param:alu_a -> bus_copy_revert bus_cache::L alu_a::L
+    bus_copy_revert             bus_param:alu_a -> bus_copy_revert bus_cache::L alu_a::L
     bus_copy_revert bus_cache:# bus_param:alu_a -> bus_copy        bus_cache::R alu_a::R
     # }
     # alu_b {
-    bus_copy_revert bus_cache:0 bus_param:alu_b -> bus_copy_revert bus_cache::L alu_b::L
-    bus_copy_revert bus_cache:1 bus_param:alu_b -> bus_copy_revert bus_cache::L alu_b::L
+    bus_copy_revert             bus_param:alu_b -> bus_copy_revert bus_cache::L alu_b::L
     bus_copy_revert bus_cache:# bus_param:alu_b -> bus_copy        bus_cache::R alu_b::R
     # }
 # }

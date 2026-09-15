@@ -1,0 +1,52 @@
+" Vim/Neovim syntax file
+" Highlights according to turingo syntax.
+" For neovim, place in ~/.config/nvim/syntax/.
+" Syntax: turingo
+"
+
+if exists("b:current_syntax")
+  finish
+endif
+
+" States:
+syntax match turingoState /^\s*\zs\k\+\ze\s\+\k\+:/
+syntax match turingoState /->\s*\zs\k\+\ze\s\+\k\+:/
+
+" Parameter names:
+syntax match turingoParameter /\<\k\+\ze:/
+
+" String values:
+" The value ends at whitespace, or immediately before a :L/:R/:N suffix.
+syntax match turingoString /:\zs[^ \t:]\+\ze\%(:[LRN]\>\|\s\|$\)/
+
+" Special suffixes:
+"   :N
+"   :L
+"   :R
+"
+" Only N, L, and R are highlighted; the preceding colon remains unhighlighted.
+syntax match turingoSpecial /:\zs[LRN]\ze\%(\s\|$\)/
+
+" Transition operator
+syntax match turingoOperator /->/
+
+" Lines beginning with #, optionally preceded by whitespace
+syntax match turingoComment /^\s*#.*/
+
+" Include directive:
+"   include file.tm
+syntax match turingoIncludeKeyword /^\s*\zsinclude\ze\s\+\S\+\s*$/
+syntax match turingoIncludeFile /^\s*include\s\+\zs\S\+\ze\s*$/
+
+" Highlight groups
+highlight default link turingoState      Type
+highlight default link turingoParameter  Identifier
+highlight default link turingoString     String
+highlight default link turingoSpecial    Special
+highlight default link turingoOperator   Operator
+highlight default link turingoComment    Comment
+highlight default link turingoIncludeKeyword Include
+highlight default link turingoIncludeFile    String
+
+
+let b:current_syntax = "turingo"

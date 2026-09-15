@@ -7,7 +7,7 @@ main count:3 -> main str_a:E:L str_b:E:L count:4
 main count:4 -> main str_a:H   str_b:H   count:5
 # Perform match
 main count:5 -> cpu cpu_s:str_match count:#
-cpu cpu_s:term_match-> main count:6
+cpu cpu_s:term_match -> main count:6
 
 # Verify match (str_c = 1)
 main count:6 str_c:1 -> main count:7
@@ -20,7 +20,7 @@ main count:10 -> main str_a:E:L str_b:E:L count:11
 main count:11 -> main str_a:H   str_b:H   count:12
 # Perform match
 main count:12 -> cpu cpu_s:str_match count:#
-cpu cpu_s:term_mismatch-> main count:13
+cpu cpu_s:term_mismatch -> main count:13
 
 # Verify mismatch (str_c = 0)
 main count:13 str_c:0 -> term

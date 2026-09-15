@@ -71,7 +71,7 @@ func (t *TuringState[F]) AddTransition(transitions ...*TuringStateTransition[F])
 	t.transitions = append(t.transitions, transitions...)
 }
 
-// Return a transition that matches the given input on all tapes
+// Return a transition that best matches the given input on all tapes
 // If the current state is terminating, then terminated is true and no
 // transition is returned.
 // If the current state is not terminating and no applicable transition was

@@ -41,3 +41,12 @@ func (fMllist FMllist[F]) GetCell(index CellIndex) *Cell[F] {
 func (fMllist FMllist[F]) SetCell(index CellIndex, cell *Cell[F]) {
 	fMllist.list.Set(int64(index), cell)
 }
+
+func (fMllist FMllist[F]) Prune() {
+	for index, cell := range fMllist.list.Enumerate() {
+		if cell.IsEmpty() {
+			// preserve memory: if the cell is unset, we can remove its entry from the map.
+			fMllist.list.Unset(index)
+		}
+	}
+}

@@ -16,6 +16,8 @@
  */
 package turing
 
+import "maps"
+
 // FMmap: A cell manager that is based on go's map
 type FMmap[F CellValue] map[CellIndex]*Cell[F]
 
@@ -36,4 +38,17 @@ func (fMmap FMmap[F]) GetCell(index CellIndex) *Cell[F] {
 
 func (fMmap FMmap[F]) SetCell(index CellIndex, cell *Cell[F]) {
 	fMmap[index] = cell
+}
+
+func (fMmap FMmap[F]) Prune() {
+	for index := range maps.Keys(fMmap) {
+		cell, ok := fMmap[index]
+		if !ok {
+			continue
+		}
+		if cell.IsEmpty() {
+			// preserve memory: if the cell is unset, we can remove its entry from the map.
+			delete(fMmap, index)
+		}
+	}
 }

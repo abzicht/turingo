@@ -178,6 +178,11 @@ func (tape *Tape[F]) Head() CellIndex {
 	return tape.head
 }
 
+// Reduce tape storage space by removing empty entries.
+func (tape *Tape[F]) Prune() {
+	tape.cellManager.Prune()
+}
+
 // Return a string representation of the tape
 func (tape *Tape[F]) String() string {
 	s := fmt.Sprintf("[0x%X] ", tape.cellMin)

@@ -17,6 +17,8 @@
 package turing
 
 import (
+	"maps"
+
 	"github.com/abzicht/gogenericfunc/fun"
 )
 
@@ -25,6 +27,7 @@ type TapeManager[F CellValue] interface {
 	GetOutputTape() *Tape[F]
 	GetTape(id TapeID) *Tape[F]
 	GetTapes() map[TapeID]*Tape[F]
+	PruneTapes()
 }
 
 type TuringMachine[F CellValue] struct {
@@ -33,6 +36,7 @@ type TuringMachine[F CellValue] struct {
 	initialState *TuringState[F] // State at program start
 	currentState *TuringState[F] // Current state
 	stateLogger  fun.Option[StateLogger[F]]
+	stepCounter  uint64
 }
 
 // Create a new k-tape Turing Machine that uses a linked-list cell manager.
@@ -42,6 +46,7 @@ func NewTuringMachineLList[F CellValue]() *TuringMachine[F] {
 	m := new(TuringMachine[F])
 	m.tapes = make(map[TapeID]*Tape[F])
 	m.stateLogger = fun.NewNone[StateLogger[F]]()
+	m.stepCounter = 0
 	return m
 }
 
@@ -75,6 +80,13 @@ func (m *TuringMachine[F]) GetTape(id TapeID) *Tape[F] {
 		m.tapes[id] = tape
 	}
 	return tape
+}
+
+// Reduce tape storage space by removing empty entries.
+func (m *TuringMachine[F]) PruneTapes() {
+	for tape := range maps.Values(m.tapes) {
+		tape.Prune()
+	}
 }
 
 // Set the current (and initial) state. Must be called at least once before
@@ -136,6 +148,10 @@ func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], terminated, ille
 	}
 	state = transition.Apply(m)
 	m.currentState = state
+	m.stepCounter++
+	if m.stepCounter%1e6 == 0 {
+		m.PruneTapes()
+	}
 	return
 }
 

@@ -23,4 +23,6 @@ package turing
 type CellManager[F CellValue] interface {
 	GetCell(CellIndex) *Cell[F]
 	SetCell(CellIndex, *Cell[F])
+	// If applicable for the implementation, prune removes all empty cells from the underlying data structure.
+	Prune()
 }

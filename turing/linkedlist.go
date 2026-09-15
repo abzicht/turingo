@@ -119,14 +119,14 @@ func (l *Linkedlist[T]) Set(index int64, value T) *Linkedlist[T] {
 	return l
 }
 
-// Return the value at the given index. found is false, iff there is no
+// Return the node at the given index. found is false, iff there is no
 // matching entry.
-func (l *Linkedlist[T]) Get(index int64) (val T, found bool) {
+func (l *Linkedlist[T]) getNode(index int64) (n *node[T], found bool) {
 	found = false
 	if nil == l.current {
 		return
 	}
-	n := l.current
+	n = l.current
 	for {
 		if index == n.index {
 			// current node index matches
@@ -166,7 +166,45 @@ func (l *Linkedlist[T]) Get(index int64) (val T, found bool) {
 	// Update the head position to the found node (the next searched node is
 	// probably nearby)
 	l.current = n
-	return n.t, true
+	return n, true
+}
+
+// Return the value at the given index. found is false, iff there is no
+// matching entry.
+func (l *Linkedlist[T]) Get(index int64) (val T, found bool) {
+	var n *node[T]
+	n, found = l.getNode(index)
+	if found {
+		val = n.t
+	}
+	return
+}
+
+func (l *Linkedlist[T]) Unset(index int64) *Linkedlist[T] {
+	n, found := l.getNode(index)
+	if !found {
+		return l
+	}
+	if nil == n.prev && nil == n.next {
+		l.current = nil
+		return l
+	}
+	if nil != n.prev && nil != n.next {
+		l.current = n.prev
+		n.prev.next = n.next
+		n.next.prev = n.prev
+	}
+	if nil == n.prev {
+		l.current = n.next
+		l.start = n.next
+		n.next.prev = nil
+	}
+	if nil == n.next {
+		l.current = n.prev
+		l.end = n.prev
+		n.prev.next = nil
+	}
+	return l
 }
 
 // node: Internal, used by LinkedList

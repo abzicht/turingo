@@ -8,8 +8,9 @@
 include bus.tm
 include program.tm
 include cpu_register.tm
-include cpu_alu.tm
-include cpu_alu_hex.tm
+include alu.tm
+include str.tm
+include str_hex.tm
 
 
 # instruction todos:

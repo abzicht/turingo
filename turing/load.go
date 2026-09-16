@@ -29,7 +29,21 @@ const (
 	SYM_INITIALSTATE   = TuringStateID("main")
 	SYM_COMMENT_PREFIX = "#"
 	SYM_INCLUDE        = "include"
+	SYM_DEFINE         = "define"
+	SYM_UNDEF          = "undef"
 )
+
+type ParseContext struct {
+	includeFilesMap map[string]bool
+	preprocessor    *Preprocessor
+}
+
+func NewParseContext() *ParseContext {
+	parseCtx := new(ParseContext)
+	parseCtx.includeFilesMap = make(map[string]bool, 0)
+	parseCtx.preprocessor = NewPreprocessor()
+	return parseCtx
+}
 
 // Return the list of lines of a given file
 func readFile(path string) []string {
@@ -50,8 +64,9 @@ func readFile(path string) []string {
 // return a corresponding Turing machine. Requires program to define an
 // entrypoint.
 func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *TuringMachine[F] {
-	includeFilesMap := make(map[string]bool, 0)
-	instructions := ParseInstructions[F](readFile(filePath), includeFilesMap, parseValF)
+	parseCtx := NewParseContext()
+	parseCtx.includeFilesMap[filePath] = true
+	instructions := ParseInstructions[F](readFile(filePath), parseCtx, parseValF)
 	initialState, _ := LoadStates(instructions)
 	if nil == initialState {
 		panic(fmt.Sprintf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE))
@@ -63,7 +78,7 @@ func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *
 // etc.).
 // Calls itself recursively in the case of include instructions. That's
 // intended.
-func ParseInstructions[F CellValue](instructionLines []string, includeFilesMap map[string]bool, parseValF ValParserFn[F]) (instructions []*Instruction[F]) {
+func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseContext, parseValF ValParserFn[F]) (instructions []*Instruction[F]) {
 	for _, instructionLine := range instructionLines {
 		fields := strings.Fields(instructionLine)
 		if 0 == len(fields) {
@@ -74,6 +89,19 @@ func ParseInstructions[F CellValue](instructionLines []string, includeFilesMap m
 			// Line starts with comment prefix. It is being ignored
 			continue
 		}
+		if strings.HasPrefix(fields[0], SYM_DEFINE) {
+			// Parse a macro
+			parseCtx.preprocessor.Define(instructionLine)
+			continue
+		}
+		if strings.HasPrefix(fields[0], SYM_UNDEF) {
+			// Remove a macro from current context
+			if len(fields) < 2 {
+				panic(fmt.Sprintf("Malformed undef statement '%s': missing parameter", instructionLine))
+			}
+			parseCtx.preprocessor.Undef(fields[1])
+			continue
+		}
 		if strings.HasPrefix(fields[0], SYM_INCLUDE) {
 			// Line starts with include. Let's add the included file's
 			// code, but only if it has not been included before.
@@ -81,16 +109,18 @@ func ParseInstructions[F CellValue](instructionLines []string, includeFilesMap m
 				panic(fmt.Sprintf("Malformed filepath in include statement '%s'", instructionLine))
 			}
 			filePath := fields[1]
-			if _, ok := includeFilesMap[filePath]; ok {
+			if _, ok := parseCtx.includeFilesMap[filePath]; ok {
 				fmt.Printf("Detected include-loop (%s).\n", filePath)
 				continue
 			}
 			// Register new include file
-			includeFilesMap[filePath] = true
-			instructions = append(instructions, ParseInstructions[F](readFile(filePath), includeFilesMap, parseValF)...)
+			parseCtx.includeFilesMap[filePath] = true
+			instructions = append(instructions, ParseInstructions[F](readFile(filePath), parseCtx, parseValF)...)
 			continue
 		}
 		{
+			instructionLine = parseCtx.preprocessor.Expand(instructionLine)
+			//fmt.Printf("Preprocessor: expanded instruction: '%s'\n", instructionLine)
 			// Line must be a state / state transition
 			instructions = append(instructions, ParseInstruction[F](instructionLine, parseValF))
 			continue

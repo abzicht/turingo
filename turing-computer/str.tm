@@ -28,41 +28,43 @@ str_match str_b:#         -> str_revert str_b::L          str_c:0
 # str_a and str_b terminated. Match (str_c = 1)!
 str_match str_a:# str_b:# -> str_revert str_a::L str_b::L str_c:1
 
-str_match str_a:0 str_b:0 -> str_match str_a::R str_b::R
-str_match str_a:1 str_b:1 -> str_match str_a::R str_b::R
-str_match str_a:2 str_b:2 -> str_match str_a::R str_b::R
-str_match str_a:3 str_b:3 -> str_match str_a::R str_b::R
-str_match str_a:4 str_b:4 -> str_match str_a::R str_b::R
-str_match str_a:5 str_b:5 -> str_match str_a::R str_b::R
-str_match str_a:6 str_b:6 -> str_match str_a::R str_b::R
-str_match str_a:7 str_b:7 -> str_match str_a::R str_b::R
-str_match str_a:8 str_b:8 -> str_match str_a::R str_b::R
-str_match str_a:9 str_b:9 -> str_match str_a::R str_b::R
-str_match str_a:A str_b:A -> str_match str_a::R str_b::R
-str_match str_a:B str_b:B -> str_match str_a::R str_b::R
-str_match str_a:C str_b:C -> str_match str_a::R str_b::R
-str_match str_a:D str_b:D -> str_match str_a::R str_b::R
-str_match str_a:E str_b:E -> str_match str_a::R str_b::R
-str_match str_a:F str_b:F -> str_match str_a::R str_b::R
-str_match str_a:G str_b:G -> str_match str_a::R str_b::R
-str_match str_a:H str_b:H -> str_match str_a::R str_b::R
-str_match str_a:I str_b:I -> str_match str_a::R str_b::R
-str_match str_a:J str_b:J -> str_match str_a::R str_b::R
-str_match str_a:K str_b:K -> str_match str_a::R str_b::R
-str_match str_a:L str_b:L -> str_match str_a::R str_b::R
-str_match str_a:M str_b:M -> str_match str_a::R str_b::R
-str_match str_a:N str_b:N -> str_match str_a::R str_b::R
-str_match str_a:O str_b:O -> str_match str_a::R str_b::R
-str_match str_a:P str_b:P -> str_match str_a::R str_b::R
-str_match str_a:Q str_b:Q -> str_match str_a::R str_b::R
-str_match str_a:R str_b:R -> str_match str_a::R str_b::R
-str_match str_a:S str_b:S -> str_match str_a::R str_b::R
-str_match str_a:T str_b:T -> str_match str_a::R str_b::R
-str_match str_a:U str_b:U -> str_match str_a::R str_b::R
-str_match str_a:V str_b:V -> str_match str_a::R str_b::R
-str_match str_a:W str_b:W -> str_match str_a::R str_b::R
-str_match str_a:X str_b:X -> str_match str_a::R str_b::R
-str_match str_a:Y str_b:Y -> str_match str_a::R str_b::R
-str_match str_a:Z str_b:Z -> str_match str_a::R str_b::R
+define str_match_MACRO(value) str_match str_a:value str_b:value -> str_match str_a::R str_b::R
+str_match_MACRO(0)
+str_match_MACRO(1)
+str_match_MACRO(2)
+str_match_MACRO(3)
+str_match_MACRO(4)
+str_match_MACRO(5)
+str_match_MACRO(6)
+str_match_MACRO(7)
+str_match_MACRO(8)
+str_match_MACRO(9)
+str_match_MACRO(A)
+str_match_MACRO(B)
+str_match_MACRO(C)
+str_match_MACRO(D)
+str_match_MACRO(E)
+str_match_MACRO(F)
+str_match_MACRO(G)
+str_match_MACRO(H)
+str_match_MACRO(I)
+str_match_MACRO(J)
+str_match_MACRO(K)
+str_match_MACRO(L)
+str_match_MACRO(M)
+str_match_MACRO(N)
+str_match_MACRO(O)
+str_match_MACRO(P)
+str_match_MACRO(Q)
+str_match_MACRO(R)
+str_match_MACRO(S)
+str_match_MACRO(T)
+str_match_MACRO(U)
+str_match_MACRO(V)
+str_match_MACRO(W)
+str_match_MACRO(X)
+str_match_MACRO(Y)
+str_match_MACRO(Z)
+undef str_match_MACRO
 
 # }

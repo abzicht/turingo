@@ -9,6 +9,7 @@ include bus.tm
 include program.tm
 include cpu_register.tm
 include alu.tm
+include jmp.tm
 include str.tm
 include str_hex.tm
 
@@ -18,17 +19,5 @@ include str_hex.tm
 # cmp compare
 # le lessequal
 # eq equal
-# jmp jump
-
-
-# jmp LABEL
-# call LABEL:
-# create compiler that takes label and creates additional states
-# Non-compiled: "cpu cpu_s:program_read_ins program:jmp -> cpu_jmp cpu_s::R program::R"
-# Compiled for each label: {
-# cpu_jmp program:LABEL  -> cpu_search cpu_s:search_LABEL
-# # Found label
-# cpu_search cpu_s:search_LABEL label:LABEL -> cpu cpu_s:#:L
-# cpu_search cpu_s:search_LABEL program:; -> cpu_search program::L label::L
-# cpu_search cpu_s:search_LABEL program:_ -> cpu_search program::L
-# }
+# add support for multiline macros. use macros for bus.tm for various registers
+# add turing-machines as unittests, add to makefile target test

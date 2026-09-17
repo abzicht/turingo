@@ -17,7 +17,7 @@ type Preprocessor struct {
 }
 
 var defineRE = regexp.MustCompile(
-	`^define\s+([A-Za-z_][A-Za-z0-9_]*)(?:\(([^)]*)\))?\s+(.*)$`,
+	`(?s)^define\s+([A-Za-z_][A-Za-z0-9_]*)(?:\(([^)]*)\))?\s+(.*)$`,
 )
 
 var identifierRE = regexp.MustCompile(`\b[A-Za-z_][A-Za-z0-9_]*\b`)

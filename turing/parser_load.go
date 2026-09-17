@@ -22,6 +22,7 @@ import (
 	"maps"
 	"os"
 	"strings"
+	"unicode"
 
 	"github.com/abzicht/llog"
 )
@@ -34,54 +35,47 @@ const (
 	SYM_UNDEF          = "undef"
 )
 
-type ParseContext struct {
+type Parser[F CellValue] struct {
 	includeFilesMap map[string]bool
 	preprocessor    *Preprocessor
+	parseValF       ValParserFn[F]
 }
 
-func NewParseContext() *ParseContext {
-	parseCtx := new(ParseContext)
+func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
+	parseCtx := new(Parser[F])
 	parseCtx.includeFilesMap = make(map[string]bool, 0)
 	parseCtx.preprocessor = NewPreprocessor()
+	parseCtx.parseValF = parseValF
 	return parseCtx
 }
 
-// Return the list of lines of a given file
-func readFile(path string) []string {
-	var lines []string
-	f, err := os.Open(path)
+func (p *Parser[F]) ParseFile(filePath string) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
+	f, err := os.Open(filePath)
 	if err != nil {
-		llog.Panicf("Failed to read file \"%s\": %s", path, err)
+		llog.Panicf("Failed to read file \"%s\": %s", filePath, err)
 	}
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		lines = append(lines, scanner.Text())
-	}
-	return lines
+	p.includeFilesMap[filePath] = true
+	return p.Parse(scanner)
 }
 
-// Parse the instructions of a program file, prepare all Turing states and
-// return a corresponding Turing machine. Requires program to define an
-// entrypoint.
-func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *TuringState[F] {
-	parseCtx := NewParseContext()
-	parseCtx.includeFilesMap[filePath] = true
-	instructions := ParseInstructions[F](readFile(filePath), parseCtx, parseValF)
-	initialState, _ := LoadStates(instructions)
-	if nil == initialState {
-		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE)
-	}
-	return initialState
+func (p *Parser[F]) Parse(scanner *bufio.Scanner) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
+	instructions := p.ParseInstructions(scanner)
+	return p.LoadStates(instructions)
 }
 
 // Parse instructions (states, state transitions, include statements, comments,
 // etc.).
 // Calls itself recursively in the case of include instructions. That's
 // intended.
-func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseContext, parseValF ValParserFn[F]) (instructions []*Instruction[F]) {
-	for _, instructionLine := range instructionLines {
-		fields := strings.Fields(instructionLine)
+func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*Instruction[F]) {
+	for {
+		line, isEOF := readLogicalLine(scanner)
+		if isEOF {
+			break
+		}
+		fields := strings.Fields(line)
 		if 0 == len(fields) {
 			// Empty line
 			continue
@@ -92,41 +86,54 @@ func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseCo
 		}
 		if strings.HasPrefix(fields[0], SYM_DEFINE) {
 			// Parse a macro
-			parseCtx.preprocessor.Define(instructionLine)
+			p.preprocessor.Define(line)
+			llog.Debugf("Preprocessor: Parsing '%s'. Defining macro.\n", line)
 			continue
 		}
 		if strings.HasPrefix(fields[0], SYM_UNDEF) {
 			// Remove a macro from current context
 			if len(fields) < 2 {
-				llog.Panicf("Malformed undef statement '%s': missing parameter", instructionLine)
+				llog.Panicf("Malformed undef statement '%s': missing parameter", line)
 			}
-			parseCtx.preprocessor.Undef(fields[1])
+			llog.Debugf("Preprocessor: Parsing '%s'. Undefining macro '%s'\n", line, fields[1])
+			p.preprocessor.Undef(fields[1])
 			continue
 		}
 		if strings.HasPrefix(fields[0], SYM_INCLUDE) {
 			// Line starts with include. Let's add the included file's
 			// code, but only if it has not been included before.
 			if 2 != len(fields) {
-				llog.Panicf("Malformed filepath in include statement '%s'", instructionLine)
+				llog.Panicf("Malformed filepath in include statement '%s'", line)
 			}
 			filePath := fields[1]
-			if _, ok := parseCtx.includeFilesMap[filePath]; ok {
+			llog.Debugf("Preprocessor: Parsing '%s'. Including file '%s'\n", line, filePath)
+			if _, ok := p.includeFilesMap[filePath]; ok {
 				llog.Warnf("Detected include-loop (%s).\n", filePath)
 				continue
 			}
+			f, err := os.Open(filePath)
+			if err != nil {
+				llog.Panicf("Failed to read file \"%s\": %s", filePath, err)
+			}
+			defer f.Close()
+			scannerIncludeFile := bufio.NewScanner(f)
 			// Register new include file
-			parseCtx.includeFilesMap[filePath] = true
-			instructions = append(instructions, ParseInstructions[F](readFile(filePath), parseCtx, parseValF)...)
+			p.includeFilesMap[filePath] = true
+			// And add its instructions
+			instructions = append(instructions, p.ParseInstructions(scannerIncludeFile)...)
 			continue
 		}
 		{
-			expandedLine, didExpansion := parseCtx.preprocessor.Expand(instructionLine)
+			llog.Debugf("Preprocessor: Parsing '%s'.\n", line)
+			expandedLine, didExpansion := p.preprocessor.Expand(line)
 			if didExpansion {
-				llog.Debugf("Preprocessor: expanded instruction '%s' to '%s'\n", instructionLine, expandedLine)
-				instructionLine = expandedLine
+				llog.Debugf("Preprocessor: expanded instruction '%s' to '%s'\n", line, expandedLine)
+				expandedScanner := bufio.NewScanner(strings.NewReader(expandedLine))
+				instructions = append(instructions, p.ParseInstructions(expandedScanner)...)
+			} else {
+				// Line must be a state / state transition
+				instructions = append(instructions, ParseInstruction[F](line, p.parseValF))
 			}
-			// Line must be a state / state transition
-			instructions = append(instructions, ParseInstruction[F](instructionLine, parseValF))
 			continue
 		}
 	}
@@ -135,7 +142,7 @@ func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseCo
 
 // Load states (and state transitions) from a set of instructions. Returns a list of states and the
 // initialState, if there is a state with ID SYM_INITIALSTATE.
-func LoadStates[F CellValue](instructions []*Instruction[F]) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
+func (p *Parser[F]) LoadStates(instructions []*Instruction[F]) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
 	states := make(map[TuringStateID]*TuringState[F], 0)
 	initialState = nil
 	// Load all states into the map
@@ -164,4 +171,39 @@ func LoadStates[F CellValue](instructions []*Instruction[F]) (initialState *Turi
 	}
 	allStates = maps.Values(states)
 	return
+}
+
+// Join any line that ends with "\" with its succeeding one.
+// Returns empty string AND true, iff scanner reached EOF
+func readLogicalLine(scanner *bufio.Scanner) (string, bool) {
+	if !scanner.Scan() {
+		if err := scanner.Err(); err != nil {
+			llog.Panic(err)
+		}
+		return "", true
+	}
+
+	line := scanner.Text()
+	var parts []string
+
+	for {
+		trimmed := strings.TrimRightFunc(line, unicode.IsSpace)
+
+		if strings.HasSuffix(trimmed, `\`) {
+			// Remove the continuation backslash.
+			parts = append(parts, strings.TrimSuffix(trimmed, `\`))
+
+			if !scanner.Scan() {
+				llog.Panic("unterminated multiline directive")
+			}
+
+			line = scanner.Text()
+			continue
+		}
+
+		parts = append(parts, line)
+		break
+	}
+
+	return strings.Join(parts, "\n"), false
 }

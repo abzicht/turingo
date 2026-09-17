@@ -54,8 +54,14 @@ func (clargs *Clargs) parseArgs() {
 }
 
 func main_sub(clargs *Clargs) {
-	tm := turing.NewTuringMachineLList[turing.CellValueString]().
-		SetState(turing.LoadTuringProgram[turing.CellValueString](clargs.programPath, turing.ParseCellValueString))
+	// Parse program
+	initialState, _ := turing.NewParser[turing.CellValueString](turing.ParseCellValueString).ParseFile(clargs.programPath)
+	if nil == initialState {
+		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", turing.SYM_INITIALSTATE)
+	}
+	// Create turing machine with entrypoint state.
+	tm := turing.NewTuringMachineLList[turing.CellValueString]().SetState(initialState)
+	// Fill input tape with values provided by user
 	for _, inputValue := range strings.Fields(clargs.inputTape) {
 		tm.WriteInput(turing.ParseCellValueString(inputValue))
 	}

@@ -64,7 +64,7 @@ func readFile(path string) []string {
 // Parse the instructions of a program file, prepare all Turing states and
 // return a corresponding Turing machine. Requires program to define an
 // entrypoint.
-func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *TuringMachine[F] {
+func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *TuringState[F] {
 	parseCtx := NewParseContext()
 	parseCtx.includeFilesMap[filePath] = true
 	instructions := ParseInstructions[F](readFile(filePath), parseCtx, parseValF)
@@ -72,7 +72,7 @@ func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *
 	if nil == initialState {
 		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE)
 	}
-	return NewTuringMachineLList[F]().SetState(initialState)
+	return initialState
 }
 
 // Parse instructions (states, state transitions, include statements, comments,

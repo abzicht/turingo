@@ -54,7 +54,8 @@ func (clargs *Clargs) parseArgs() {
 }
 
 func main_sub(clargs *Clargs) {
-	tm := turing.LoadTuringProgram[turing.CellValueString](clargs.programPath, turing.ParseCellValueString)
+	tm := turing.NewTuringMachineLList[turing.CellValueString]().
+		SetState(turing.LoadTuringProgram[turing.CellValueString](clargs.programPath, turing.ParseCellValueString))
 	for _, inputValue := range strings.Fields(clargs.inputTape) {
 		tm.WriteInput(turing.ParseCellValueString(inputValue))
 	}

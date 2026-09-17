@@ -27,4 +27,3 @@ main count:13 str_c:0 -> term
 
 
 term
-

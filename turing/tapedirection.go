@@ -16,7 +16,7 @@
  */
 package turing
 
-import "fmt"
+import "github.com/abzicht/llog"
 
 type TapeDirection int
 
@@ -54,5 +54,6 @@ func ParseTapeDirection(tok string) TapeDirection {
 	case "N":
 		return TapeMoveNone
 	}
-	panic(fmt.Sprintf("invalid tape direction: '%q'", tok))
+	llog.Panicf("invalid tape direction: '%q'", tok)
+	panic("Should not be reached")
 }

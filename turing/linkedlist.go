@@ -17,8 +17,9 @@
 package turing
 
 import (
-	"fmt"
 	"iter"
+
+	"github.com/abzicht/llog"
 )
 
 /*
@@ -225,7 +226,7 @@ func newNode[T any](index int64, value T) *node[T] {
 // Add a predecessor to the given node
 func (n *node[T]) addPredecessor(index int64, value T) *node[T] {
 	if index >= n.index {
-		panic(fmt.Sprintf("Tried to add before node with index %d a node with larger/equal index %d", n.index, index))
+		llog.Panicf("Tried to add before node with index %d a node with larger/equal index %d", n.index, index)
 	}
 	prev := newNode(index, value)
 	n.prev = prev
@@ -236,7 +237,7 @@ func (n *node[T]) addPredecessor(index int64, value T) *node[T] {
 // Add a successor to the given node
 func (n *node[T]) addSuccessor(index int64, value T) *node[T] {
 	if index <= n.index {
-		panic(fmt.Sprintf("Tried to append to node with index %d a node with smaller/equal index %d", n.index, index))
+		llog.Panicf("Tried to append to node with index %d a node with smaller/equal index %d", n.index, index)
 	}
 	next := newNode(index, value)
 	n.next = next
@@ -247,10 +248,10 @@ func (n *node[T]) addSuccessor(index int64, value T) *node[T] {
 // Add a node in-between two existing nodes
 func nodeAddMiddle[T any](n1, n2 *node[T], index int64, value T) *node[T] {
 	if n1.index >= n2.index {
-		panic(fmt.Sprintf("Illegal value: node 1 (%d) has larger/equal index than node 2 (%d)", n1.index, n2.index))
+		llog.Panicf("Illegal value: node 1 (%d) has larger/equal index than node 2 (%d)", n1.index, n2.index)
 	}
 	if index <= n1.index || index >= n2.index {
-		panic(fmt.Sprintf("Illegal value: new index (%d) does not fit between indices of node 1 (%d) and node 2 (%d)", index, n1.index, n2.index))
+		llog.Panicf("Illegal value: new index (%d) does not fit between indices of node 1 (%d) and node 2 (%d)", index, n1.index, n2.index)
 	}
 	mid := newNode(index, value)
 	n1.next = mid

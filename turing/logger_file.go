@@ -19,6 +19,8 @@ package turing
 import (
 	"fmt"
 	"os"
+
+	"github.com/abzicht/llog"
 )
 
 // FileWriteLogger is a TapeLogger that logs tape write operations
@@ -48,10 +50,10 @@ func (s *FileWriteLogger[F]) LogWrite(tape *Tape[F], index CellIndex, cellPrev, 
 	}
 	n, err := s.file.WriteString(str)
 	if err != nil {
-		panic(err)
+		llog.Panicf("Failed to write content of \"%s\": %s", str, err)
 	}
 	if n != len(str) {
-		panic(fmt.Sprintf("Failed to write all contents of \"%s\"", str))
+		llog.Panicf("Failed to write all contents of \"%s\"", str)
 	}
 }
 
@@ -70,9 +72,9 @@ func (s *FileStateLogger[F]) LogStateChange(currentState *TuringState[F], transi
 	str := fmt.Sprintf("%s %s\n", currentState.ID(), transition.String())
 	n, err := s.file.WriteString(str)
 	if err != nil {
-		panic(err)
+		llog.Panicf("Failed to log state change: %s", err)
 	}
 	if n != len(str) {
-		panic(fmt.Sprintf("Failed to write all contents of \"%s\"", str))
+		llog.Panicf("Failed to write all contents of \"%s\"", str)
 	}
 }

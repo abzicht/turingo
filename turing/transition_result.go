@@ -16,7 +16,11 @@
  */
 package turing
 
-import "maps"
+import (
+	"maps"
+
+	"github.com/abzicht/llog"
+)
 
 // TransitionResult holds all tape operations and a subsequent state.
 type TransitionResult[F CellValue] struct {
@@ -39,7 +43,7 @@ func (t *TransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
 		tapeValue := t.tapeValues[tapeID]
 		if !tapeValue.IsIgnored() {
 			if SYM_INPUT_TAPE == tapeID {
-				panic("illegal attempt to write to input tape")
+				llog.Panic("illegal attempt to write to input tape")
 			}
 			tm.GetTape(tapeID).Write(tapeValue.Cell())
 		}
@@ -48,7 +52,7 @@ func (t *TransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
 	for tapeID := range maps.Keys(t.tapeDirections) {
 		tapeDirection := t.tapeDirections[tapeID]
 		if SYM_OUTPUT_TAPE == tapeID {
-			panic("illegal attempt to move head of output tape")
+			llog.Panic("illegal attempt to move head of output tape")
 		}
 		// Move tape
 		tm.GetTape(tapeID).Move(tapeDirection)

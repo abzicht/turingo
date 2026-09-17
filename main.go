@@ -19,11 +19,11 @@ package main
 
 import (
 	"flag"
-	"fmt"
 	"os"
 	"strings"
 	"time"
 
+	"github.com/abzicht/llog"
 	"github.com/abzicht/turingo/term"
 	"github.com/abzicht/turingo/turing"
 )
@@ -42,6 +42,7 @@ func (clargs *Clargs) parseArgs() {
 	timeout := flag.Duration("perf-timeout", -1, "Run for given duration. After timeout, print statistics and open Turing Machine Viewer. Valid time units are ns, us, ms, s, m, h.")
 	maxSteps := flag.Int64("perf-max-steps", -1, "Run for the given number of steps. Thereafter, print statistics and open Turing Machine Viewer.")
 	noUI := flag.Bool("no-ui", false, "Disable the UI.")
+	logLevel := flag.String("log-level", llog.LSymInfo, "Log level (fatal, panic, error, warn, info (default), debug).")
 
 	flag.Parse()
 	clargs.programPath = *programPath
@@ -49,15 +50,10 @@ func (clargs *Clargs) parseArgs() {
 	clargs.timeout = *timeout
 	clargs.maxSteps = *maxSteps
 	clargs.noUI = *noUI
+	llog.SetLevelStr(*logLevel)
 }
 
-func main() {
-	var clargs Clargs
-	clargs.parseArgs()
-	if "" == clargs.programPath {
-		flag.PrintDefaults()
-		return
-	}
+func main_sub(clargs *Clargs) {
 	tm := turing.LoadTuringProgram[turing.CellValueString](clargs.programPath, turing.ParseCellValueString)
 	for _, inputValue := range strings.Fields(clargs.inputTape) {
 		tm.WriteInput(turing.ParseCellValueString(inputValue))
@@ -67,17 +63,17 @@ func main() {
 		// Choose performance test
 		p := turing.NewPerformanceConfig().WithTimeout(clargs.timeout).WithMaxSteps(clargs.maxSteps)
 		results := turing.RunPerformanceTest[turing.CellValueString](tm, p)
-		fmt.Printf("Results:\n%s\n", results.String())
+		llog.Infof("Perf. Results: %s\n", results.String())
 	}
 	if clargs.noUI {
 		// Use no UI
 		_, terminated, illegalState := tm.Run()
 		if illegalState {
-			fmt.Printf("Turing machine reached illegal state.\n")
+			llog.Error("Turing machine reached illegal state.\n")
 			os.Exit(1)
 		}
 		if terminated {
-			fmt.Printf("Turing machine terminated.\n")
+			llog.Info("Turing machine terminated.\n")
 		}
 	} else {
 		// Use term
@@ -87,5 +83,25 @@ func main() {
 	//turing.CellValueString, turing.CellValueString](os.Stdout))
 	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
 	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
-	fmt.Printf("Output Tape: %s\n", tm.GetOutputTape().String())
+	llog.Infof("Output Tape: %s\n", tm.GetOutputTape().String())
+}
+
+func main_error_handle() {
+	r := recover()
+	if nil != r {
+		llog.Fatalf("%s\n", r)
+	}
+}
+
+func main() {
+	defer main_error_handle()
+	var clargs Clargs
+	clargs.parseArgs()
+	llog.SetPrefix("Turingo ")
+	if "" == clargs.programPath {
+		flag.PrintDefaults()
+		return
+	}
+
+	main_sub(&clargs)
 }

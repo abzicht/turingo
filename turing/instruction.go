@@ -17,8 +17,9 @@
 package turing
 
 import (
-	"fmt"
 	"strings"
+
+	"github.com/abzicht/llog"
 )
 
 const (
@@ -41,7 +42,7 @@ type Instruction[F CellValue] struct {
 func (ins *Instruction[F]) ToStateTransition(states map[TuringStateID]*TuringState[F]) (transition *TuringStateTransition[F]) {
 	resultState, ok := states[ins.ToState]
 	if !ok {
-		panic(fmt.Sprintf("Could not find transition result state '%s' for instruction of input state '%s'", ins.ToState, ins.FromState))
+		llog.Panicf("Could not find transition result state '%s' for instruction of input state '%s'", ins.ToState, ins.FromState)
 	}
 	precondition := NewTransitionPrecondition[F](ins.FromTape)
 	result := NewTransitionResult[F](ins.ToTape, ins.TapeMoves, resultState)
@@ -56,7 +57,7 @@ func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instr
 	// Trim and normalize spaces
 	line = strings.TrimSpace(line)
 	if line == "" {
-		panic("empty line")
+		llog.Panic("instruction is empty line")
 	}
 
 	// Split at arrow
@@ -70,7 +71,7 @@ func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instr
 				IsTerminating: true,
 			}
 		}
-		panic(fmt.Sprintf("instruction must contain a single '"+SYM_TRANSITION+"': '%s'", line))
+		llog.Panicf("instruction must contain a single '"+SYM_TRANSITION+"': '%s'", line)
 	}
 	left := strings.TrimSpace(parts[0])
 	right := strings.TrimSpace(parts[1])
@@ -80,10 +81,10 @@ func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instr
 	rightToks := strings.Fields(right)
 
 	if len(leftToks) < 1 {
-		panic(fmt.Sprintf("left side must contain at least a state name: '%s'", line))
+		llog.Panicf("left side must contain at least a state name: '%s'", line)
 	}
 	if len(rightToks) < 1 {
-		panic(fmt.Sprintf("right side must contain at least a state name: '%s'", line))
+		llog.Panicf("right side must contain at least a state name: '%s'", line)
 	}
 
 	// Parse precondition
@@ -92,7 +93,7 @@ func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instr
 	for _, val := range leftToks[1:] {
 		tapeToks := strings.Split(val, SYM_INSTRUCTION_TAPE_SEP)
 		if len(tapeToks) != 2 {
-			panic(fmt.Sprintf("tape instruction must contain exactly two fields separated by ':': '%s'", val))
+			llog.Panicf("tape instruction must contain exactly two fields separated by ':': '%s'", val)
 		}
 		fromTape[TapeID(tapeToks[0])] = CellTransitionParse[F](tapeToks[1], parseValF)
 	}
@@ -105,7 +106,7 @@ func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instr
 	for _, val := range rightToks[1:] {
 		tapeToks := strings.Split(val, SYM_INSTRUCTION_TAPE_SEP)
 		if len(tapeToks) < 2 {
-			panic(fmt.Sprintf("tape instruction must contain exactly two or three fields separated by ':': '%s'", val))
+			llog.Panicf("tape instruction must contain exactly two or three fields separated by ':': '%s'", val)
 		}
 		if 0 == len(tapeToks[1]) {
 			// Parsed, e.g., "tape::R", where the value portion (in-between
@@ -116,7 +117,7 @@ func ParseInstruction[F CellValue](line string, parseValF ValParserFn[F]) *Instr
 		if len(tapeToks) >= 3 {
 			// Includes tape move instruction
 			if SYM_OUTPUT_TAPE == TapeID(tapeToks[0]) {
-				panic(fmt.Sprintf("tape instruction for output tape must not define tape move direction: '%s'", val))
+				llog.Panicf("tape instruction for output tape must not define tape move direction: '%s'", val)
 			}
 			tapeMoves[TapeID(tapeToks[0])] = ParseTapeDirection(tapeToks[2])
 		}

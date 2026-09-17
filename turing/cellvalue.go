@@ -19,6 +19,8 @@ package turing
 import (
 	"fmt"
 	"strconv"
+
+	"github.com/abzicht/llog"
 )
 
 // CellValue: A CellValue type describes the set of values that a tape can
@@ -46,7 +48,7 @@ func (c CellValueInt32) Equals(c2 CellValue) bool {
 func ParseCellValueInt32(input string) CellValueInt32 {
 	val, err := strconv.ParseInt(input, 0, 32)
 	if err != nil {
-		panic(fmt.Sprintf("Failed to parse '%s' as int32. Error: %s", input, err))
+		llog.Panicf("Failed to parse '%s' as int32. Error: %s", input, err)
 	}
 	return CellValueInt32(val)
 }

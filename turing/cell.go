@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/abzicht/gogenericfunc/fun"
+	"github.com/abzicht/llog"
 )
 
 const (
@@ -75,7 +76,8 @@ func (cell *Cell[F]) GetValue() (val F, isInitialized bool) {
 		isInitialized = false
 		return
 	}
-	panic("Unknown option type")
+	llog.Panic("Unknown option type")
+	panic("Should not be reached")
 }
 
 // IsEmpty: Return true, if the cell has no value
@@ -94,7 +96,8 @@ func (cell *Cell[F]) String() string {
 	case fun.None[F]:
 		return SYM_EMPTY_CELL
 	}
-	panic("Unknown option type")
+	llog.Panic("Unknown option type")
+	panic("Should not be reached")
 }
 
 // Parse a value. If value matches SYM_EMPTY_CELL, an empty cell is returned.

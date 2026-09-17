@@ -21,6 +21,7 @@ import (
 	"fmt"
 
 	"github.com/abzicht/gogenericfunc/fun"
+	"github.com/abzicht/llog"
 )
 
 const (
@@ -80,7 +81,7 @@ func (tape *Tape[F]) Move(move TapeDirection) *Tape[F] {
 	case TapeMoveNone:
 		// nothing
 	default:
-		panic(fmt.Sprintf("Unknown move direction: %v", move))
+		llog.Panic(fmt.Sprintf("Unknown move direction: %v", move))
 	}
 	return tape.MoveTo(index)
 }

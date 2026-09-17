@@ -16,7 +16,11 @@
  */
 package turing
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/abzicht/llog"
+)
 
 const (
 	SYM_IGNORE = "_"
@@ -48,7 +52,7 @@ func (f *CellTransition[F]) IsIgnored() bool {
 
 func (f *CellTransition[F]) Cell() *Cell[F] {
 	if f.ignore {
-		panic("Cannot return cell as it is supposed to be ignored")
+		llog.Panic("Cannot return cell as it is supposed to be ignored")
 	}
 	return f.cell
 }

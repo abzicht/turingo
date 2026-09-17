@@ -20,6 +20,7 @@ import (
 	"maps"
 
 	"github.com/abzicht/gogenericfunc/fun"
+	"github.com/abzicht/llog"
 )
 
 type TapeManager[F CellValue] interface {
@@ -93,7 +94,7 @@ func (m *TuringMachine[F]) PruneTapes() {
 // starting the machine
 func (m *TuringMachine[F]) SetState(state *TuringState[F]) *TuringMachine[F] {
 	if nil == state {
-		panic("Provided state is nil")
+		llog.Panic("Provided state is nil")
 	}
 	if nil == m.initialState {
 		m.initialState = state
@@ -104,7 +105,7 @@ func (m *TuringMachine[F]) SetState(state *TuringState[F]) *TuringMachine[F] {
 
 func (m *TuringMachine[F]) GetState() (state *TuringState[F]) {
 	if nil == m.currentState {
-		panic("Turing machine state is nil")
+		llog.Panic("Turing machine state is nil")
 	}
 	return m.currentState
 }
@@ -131,7 +132,7 @@ func (m *TuringMachine[F]) WriteInput(val F) *TuringMachine[F] {
 // Perform one clock cycle of the Turing machine
 func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], terminated, illegalState bool) {
 	if nil == m.currentState {
-		panic("Cannot perform clock cycle. Turing machine state is nil. Set a state via SetState.")
+		llog.Panic("Cannot perform clock cycle. Turing machine state is nil. Set a state via SetState.")
 	}
 	var transition *TuringStateTransition[F]
 	transition, terminated, illegalState = m.currentState.MatchTransition(m)
@@ -144,7 +145,7 @@ func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], terminated, ille
 	case fun.None[StateLogger[F]]:
 		// Nothing to log
 	default:
-		panic("Unknown type of state logger")
+		llog.Panic("Unknown type of state logger")
 	}
 	state = transition.Apply(m)
 	m.currentState = state

@@ -18,11 +18,12 @@ package turing
 
 import (
 	"bufio"
-	"fmt"
 	"iter"
 	"maps"
 	"os"
 	"strings"
+
+	"github.com/abzicht/llog"
 )
 
 const (
@@ -50,7 +51,7 @@ func readFile(path string) []string {
 	var lines []string
 	f, err := os.Open(path)
 	if err != nil {
-		panic(err)
+		llog.Panicf("Failed to read file \"%s\": %s", path, err)
 	}
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
@@ -69,7 +70,7 @@ func LoadTuringProgram[F CellValue](filePath string, parseValF ValParserFn[F]) *
 	instructions := ParseInstructions[F](readFile(filePath), parseCtx, parseValF)
 	initialState, _ := LoadStates(instructions)
 	if nil == initialState {
-		panic(fmt.Sprintf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE))
+		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", SYM_INITIALSTATE)
 	}
 	return NewTuringMachineLList[F]().SetState(initialState)
 }
@@ -97,7 +98,7 @@ func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseCo
 		if strings.HasPrefix(fields[0], SYM_UNDEF) {
 			// Remove a macro from current context
 			if len(fields) < 2 {
-				panic(fmt.Sprintf("Malformed undef statement '%s': missing parameter", instructionLine))
+				llog.Panicf("Malformed undef statement '%s': missing parameter", instructionLine)
 			}
 			parseCtx.preprocessor.Undef(fields[1])
 			continue
@@ -106,11 +107,11 @@ func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseCo
 			// Line starts with include. Let's add the included file's
 			// code, but only if it has not been included before.
 			if 2 != len(fields) {
-				panic(fmt.Sprintf("Malformed filepath in include statement '%s'", instructionLine))
+				llog.Panicf("Malformed filepath in include statement '%s'", instructionLine)
 			}
 			filePath := fields[1]
 			if _, ok := parseCtx.includeFilesMap[filePath]; ok {
-				fmt.Printf("Detected include-loop (%s).\n", filePath)
+				llog.Warnf("Detected include-loop (%s).\n", filePath)
 				continue
 			}
 			// Register new include file
@@ -119,8 +120,11 @@ func ParseInstructions[F CellValue](instructionLines []string, parseCtx *ParseCo
 			continue
 		}
 		{
-			instructionLine = parseCtx.preprocessor.Expand(instructionLine)
-			//fmt.Printf("Preprocessor: expanded instruction: '%s'\n", instructionLine)
+			expandedLine, didExpansion := parseCtx.preprocessor.Expand(instructionLine)
+			if didExpansion {
+				llog.Debugf("Preprocessor: expanded instruction '%s' to '%s'\n", instructionLine, expandedLine)
+				instructionLine = expandedLine
+			}
 			// Line must be a state / state transition
 			instructions = append(instructions, ParseInstruction[F](instructionLine, parseValF))
 			continue
@@ -144,6 +148,9 @@ func LoadStates[F CellValue](instructions []*Instruction[F]) (initialState *Turi
 		state = NewTuringState[F](instruction.FromState)
 		if SYM_INITIALSTATE.Equals(instruction.FromState) {
 			initialState = state
+		}
+		if instruction.IsTerminating {
+			state.isTerminatingState = true
 		}
 		states[instruction.FromState] = state
 	}

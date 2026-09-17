@@ -19,6 +19,8 @@ package turing
 import (
 	"fmt"
 	"time"
+
+	"github.com/abzicht/llog"
 )
 
 type PerformanceConfig struct {
@@ -90,7 +92,7 @@ func RunPerformanceTest[F CellValue](tm *TuringMachine[F], p *PerformanceConfig)
 			break
 		}
 		if numSteps >= 18446744073709551615 {
-			panic("Reached uint64 max")
+			llog.Panic("Step counter reached uint64 max")
 		}
 	}
 	return NewPerformanceResult().WithDuration(time.Since(time_at_start)).WithNumSteps(numSteps)

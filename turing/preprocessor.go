@@ -68,7 +68,11 @@ func (p *Preprocessor) Undef(name string) {
 	delete(p.Macros, name)
 }
 
-func (p *Preprocessor) Expand(text string) string {
+// Expand the given input based on all macros registered in the preprocessor.
+// Returns expanded string and bool that is true, iff any expansion actually
+// happened.
+func (p *Preprocessor) Expand(text string) (string, bool) {
+	didExpand := false // tracks, if we did any expansion at all.
 	for {
 		changed := false
 		var result strings.Builder
@@ -132,18 +136,20 @@ func (p *Preprocessor) Expand(text string) string {
 				result.WriteString(expandedBody)
 				i = end
 				changed = true
+				didExpand = true
 				continue
 			}
 
 			// Object-like macro.
 			result.WriteString(macro.Body)
 			changed = true
+			didExpand = true
 		}
 
 		text = result.String()
 
 		if !changed {
-			return text
+			return text, didExpand
 		}
 	}
 }

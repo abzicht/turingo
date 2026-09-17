@@ -19,5 +19,4 @@ include str_hex.tm
 # cmp compare
 # le lessequal
 # eq equal
-# add support for multiline macros. use macros for bus.tm for various registers
 # add turing-machines as unittests, add to makefile target test

@@ -40,7 +40,7 @@ type TuringMachine[F CellValue] struct {
 	stepCounter  uint64
 }
 
-// Create a new k-tape Turing Machine that uses a linked-list cell manager.
+// Create a new Turing Machine that uses a linked-list cell manager.
 // Make sure that a state is set (SetState) before starting the clock
 // F: CellValue of tapes
 func NewTuringMachineLList[F CellValue]() *TuringMachine[F] {
@@ -126,6 +126,16 @@ func (m *TuringMachine[F]) WriteInput(val F) *TuringMachine[F] {
 		index++
 	}
 	tape = tape.WriteTo(index, NewCell[F]().WithValue(val))
+	return m
+}
+
+func (m *TuringMachine[F]) LoadProgram(tProg *TuringProgram[F]) *TuringMachine[F] {
+	initialState, ok := tProg.GetInitialState()
+	if ok {
+		m.initialState = initialState
+		m.currentState = initialState
+	}
+	tProg.GetTapeInit().Apply(m)
 	return m
 }
 

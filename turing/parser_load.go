@@ -18,8 +18,6 @@ package turing
 
 import (
 	"bufio"
-	"iter"
-	"maps"
 	"os"
 	"strings"
 	"unicode"
@@ -42,14 +40,14 @@ type Parser[F CellValue] struct {
 }
 
 func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
-	parseCtx := new(Parser[F])
-	parseCtx.includeFilesMap = make(map[string]bool, 0)
-	parseCtx.preprocessor = NewPreprocessor()
-	parseCtx.parseValF = parseValF
-	return parseCtx
+	p := new(Parser[F])
+	p.includeFilesMap = make(map[string]bool, 0)
+	p.preprocessor = NewPreprocessor()
+	p.parseValF = parseValF
+	return p
 }
 
-func (p *Parser[F]) ParseFile(filePath string) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
+func (p *Parser[F]) ParseFile(filePath string) *TuringProgram[F] {
 	f, err := os.Open(filePath)
 	if err != nil {
 		llog.Panicf("Failed to read file \"%s\": %s", filePath, err)
@@ -60,16 +58,18 @@ func (p *Parser[F]) ParseFile(filePath string) (initialState *TuringState[F], al
 	return p.Parse(scanner)
 }
 
-func (p *Parser[F]) Parse(scanner *bufio.Scanner) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
-	instructions := p.ParseInstructions(scanner)
-	return p.LoadStates(instructions)
+func (p *Parser[F]) Parse(scanner *bufio.Scanner) *TuringProgram[F] {
+	tProg := NewTuringProgram[F]()
+	instructions, tapeInit := p.ParseInstructions(scanner)
+	return loadStates[F](tProg, instructions).WithTapeInit(tapeInit)
 }
 
 // Parse instructions (states, state transitions, include statements, comments,
 // etc.).
 // Calls itself recursively in the case of include instructions. That's
 // intended.
-func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*Instruction[F]) {
+func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*Instruction[F], tapeInit *TapeInit[F]) {
+	tapeInit = NewTapeInit[F]()
 	for {
 		line, isEOF := readLogicalLine(scanner)
 		if isEOF {
@@ -79,6 +79,23 @@ func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*I
 		if 0 == len(fields) {
 			// Empty line
 			continue
+		}
+		{
+			// Before any parsing is done, expand the current line.
+			llog.Debugf("Preprocessor: Parsing '%s'.\n", line)
+			expandedLine, didExpansion := p.preprocessor.Expand(line)
+			if didExpansion {
+				// Line could be expanded. Then parse the expansion instead of
+				// current "line".
+				// Yes, this means that one can define a macro within another
+				// macro. Ain't that scary?
+				llog.Debugf("Preprocessor: expanded instruction '%s' to '%s'\n", line, expandedLine)
+				expandedScanner := bufio.NewScanner(strings.NewReader(expandedLine))
+				expandedInstructions, expandedTapeInits := p.ParseInstructions(expandedScanner)
+				tapeInit.Join(expandedTapeInits)
+				instructions = append(instructions, expandedInstructions...)
+				continue
+			}
 		}
 		if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
 			// Line starts with comment prefix. It is being ignored
@@ -120,46 +137,45 @@ func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*I
 			// Register new include file
 			p.includeFilesMap[filePath] = true
 			// And add its instructions
-			instructions = append(instructions, p.ParseInstructions(scannerIncludeFile)...)
+			includeInstructions, includeTapeInits := p.ParseInstructions(scannerIncludeFile)
+			instructions = append(instructions, includeInstructions...)
+			tapeInit.Join(includeTapeInits)
 			continue
 		}
 		{
-			llog.Debugf("Preprocessor: Parsing '%s'.\n", line)
-			expandedLine, didExpansion := p.preprocessor.Expand(line)
-			if didExpansion {
-				llog.Debugf("Preprocessor: expanded instruction '%s' to '%s'\n", line, expandedLine)
-				expandedScanner := bufio.NewScanner(strings.NewReader(expandedLine))
-				instructions = append(instructions, p.ParseInstructions(expandedScanner)...)
-			} else {
+			// TODO: Implement function below
+			if true /*is instruction (line)?*/ {
 				// Line must be a state / state transition
 				instructions = append(instructions, ParseInstruction[F](line, p.parseValF))
+			} else {
+				tapeInit.Parse(line, p.parseValF)
 			}
 			continue
 		}
 	}
-	return instructions
+	return instructions, tapeInit
 }
 
-// Load states (and state transitions) from a set of instructions. Returns a list of states and the
-// initialState, if there is a state with ID SYM_INITIALSTATE.
-func (p *Parser[F]) LoadStates(instructions []*Instruction[F]) (initialState *TuringState[F], allStates iter.Seq[*TuringState[F]]) {
-	states := make(map[TuringStateID]*TuringState[F], 0)
-	initialState = nil
+// Load states (and state transitions) from a set of instructions. Returns a
+// TuringProgram that holds all states (and the initial state, if there is
+// one).
+func loadStates[F CellValue](tProg *TuringProgram[F], instructions []*Instruction[F]) *TuringProgram[F] {
 	// Load all states into the map
 	for _, instruction := range instructions {
-		state, ok := states[instruction.FromState]
+		state, ok := tProg.GetState(instruction.FromState)
 		if ok {
 			// State already exists, so nothing else is TBD
 			continue
 		}
 		state = NewTuringState[F](instruction.FromState)
-		if SYM_INITIALSTATE.Equals(instruction.FromState) {
-			initialState = state
-		}
 		if instruction.IsTerminating {
 			state.isTerminatingState = true
 		}
-		states[instruction.FromState] = state
+		if SYM_INITIALSTATE.Equals(instruction.FromState) {
+			tProg.WithInitialState(state)
+		} else {
+			tProg.WithState(state)
+		}
 	}
 	// Now that all states exist, create transitions that point to the existing
 	// states
@@ -167,10 +183,13 @@ func (p *Parser[F]) LoadStates(instructions []*Instruction[F]) (initialState *Tu
 		if instruction.IsTerminating {
 			continue
 		}
-		states[instruction.FromState].AddTransition(instruction.ToStateTransition(states))
+		state, ok := tProg.GetState(instruction.FromState)
+		if !ok {
+			llog.Panicf("Failed to get state '%s' although it must have been registered before.", instruction.FromState)
+		}
+		state.AddTransition(instruction.ToStateTransition(tProg))
 	}
-	allStates = maps.Values(states)
-	return
+	return tProg
 }
 
 // Join any line that ends with "\" with its succeeding one.

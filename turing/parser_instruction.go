@@ -39,8 +39,8 @@ type Instruction[F CellValue] struct {
 
 // Create a TuringStateTransition from the given instruction. Uses a provided
 // state map to link the new transition with existing states
-func (ins *Instruction[F]) ToStateTransition(states map[TuringStateID]*TuringState[F]) (transition *TuringStateTransition[F]) {
-	resultState, ok := states[ins.ToState]
+func (ins *Instruction[F]) ToStateTransition(tProg *TuringProgram[F]) (transition *TuringStateTransition[F]) {
+	resultState, ok := tProg.GetState(ins.ToState)
 	if !ok {
 		llog.Panicf("Could not find transition result state '%s' for instruction of input state '%s'", ins.ToState, ins.FromState)
 	}

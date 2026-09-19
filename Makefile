@@ -9,7 +9,7 @@ TM_UNITTESTS=$(wildcard ./turing-computer/unittests/*.tm)
 
 BUILDLDFLAGS=-s -w
 TM_UNITTEST_RESULTS_PASS=$(patsubst %.tm,./$(testresultdir)/%.pass,$(notdir $(TM_UNITTESTS)))
-TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTESTS_PASS))
+TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTEST_RESULTS_PASS))
 
 all: $(target) $(target_dbg)
 
@@ -28,8 +28,9 @@ $(target): $(builddir) $(go_files)
 $(target_dbg): $(builddir) $(go_files)
 	go build -o $@ main.go
 
-$(TM_UNITTEST_RESULTS_PASS): $(TM_UNITTESTS) $(testresultdir) $(target)
-	cd turing-computer && ../$(target) -no-ui --program ../turing-computer/unittests/$(basename $@).tm 2>&1 > $@; if [ "$$?" != "0" ]; then mv $@ $(patsubst %.pass,%.fail,$@); fi
+$(TM_UNITTEST_RESULTS_PASS): $(TM_UNITTESTS) $(testresultdir) $(target_dbg)
+	- rm $(patsubst %.pass,%.fail,$@)
+	cd turing-computer && ../$(target_dbg) -log-level=debug -no-ui --program unittests/$(notdir $(basename $@)).tm 2>&1 > ../$@; if [ "$$?" != "0" ]; then mv ../$@ ../$(patsubst %.pass,%.fail,$@); fi
 
 tm_unittest: $(TM_UNITTEST_RESULTS_PASS)
 
@@ -47,6 +48,6 @@ gdb: $(target_dbg)
 
 # Remove temporary files
 clean: $(builddir)
-	-rm $(builddir)/*
+	-rm $(builddir)/* $(testresultdir)/*
 
 .PHONY:install run clean gdb dbg tm_unittest

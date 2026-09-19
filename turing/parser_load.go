@@ -59,8 +59,8 @@ func (p *Parser[F]) ParseFile(filePath string) *TuringProgram[F] {
 }
 
 func (p *Parser[F]) Parse(scanner *bufio.Scanner) *TuringProgram[F] {
+	instructions, tapeInit := p.parseSub(scanner)
 	tProg := NewTuringProgram[F]()
-	instructions, tapeInit := p.ParseInstructions(scanner)
 	return loadStates[F](tProg, instructions).WithTapeInit(tapeInit)
 }
 
@@ -68,7 +68,7 @@ func (p *Parser[F]) Parse(scanner *bufio.Scanner) *TuringProgram[F] {
 // etc.).
 // Calls itself recursively in the case of include instructions. That's
 // intended.
-func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*Instruction[F], tapeInit *TapeInit[F]) {
+func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instruction[F], tapeInit *TapeInit[F]) {
 	tapeInit = NewTapeInit[F]()
 	for {
 		line, isEOF := readLogicalLine(scanner)
@@ -82,16 +82,15 @@ func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*I
 		}
 		{
 			// Before any parsing is done, expand the current line.
-			llog.Debugf("Preprocessor: Parsing '%s'.\n", line)
 			expandedLine, didExpansion := p.preprocessor.Expand(line)
 			if didExpansion {
 				// Line could be expanded. Then parse the expansion instead of
 				// current "line".
 				// Yes, this means that one can define a macro within another
 				// macro. Ain't that scary?
-				llog.Debugf("Preprocessor: expanded instruction '%s' to '%s'\n", line, expandedLine)
+				llog.Debugf("Preprocessor: Expanded '%s' to '%s'\n", line, expandedLine)
 				expandedScanner := bufio.NewScanner(strings.NewReader(expandedLine))
-				expandedInstructions, expandedTapeInits := p.ParseInstructions(expandedScanner)
+				expandedInstructions, expandedTapeInits := p.parseSub(expandedScanner)
 				tapeInit.Join(expandedTapeInits)
 				instructions = append(instructions, expandedInstructions...)
 				continue
@@ -137,18 +136,20 @@ func (p *Parser[F]) ParseInstructions(scanner *bufio.Scanner) (instructions []*I
 			// Register new include file
 			p.includeFilesMap[filePath] = true
 			// And add its instructions
-			includeInstructions, includeTapeInits := p.ParseInstructions(scannerIncludeFile)
+			includeInstructions, includeTapeInits := p.parseSub(scannerIncludeFile)
 			instructions = append(instructions, includeInstructions...)
 			tapeInit.Join(includeTapeInits)
 			continue
 		}
 		{
 			// TODO: Implement function below
-			if true /*is instruction (line)?*/ {
+			if IsTapeInit(line) {
+				llog.Debugf("Preprocessor: Parsing tape initialization '%s'.\n", line)
+				tapeInit.Parse(line, p.parseValF)
+			} else {
+				llog.Debugf("Preprocessor: Parsing instruction '%s'.\n", line)
 				// Line must be a state / state transition
 				instructions = append(instructions, ParseInstruction[F](line, p.parseValF))
-			} else {
-				tapeInit.Parse(line, p.parseValF)
 			}
 			continue
 		}

@@ -2,11 +2,26 @@
 # that result is reg_a=0111 (all little-endian).
 include cpu.tm
 
+# program: (head) add reg_b reg_a ;
+program:;:L
+program:reg_a:L
+program:reg_b:L
+program:add
+
+reg_a:1:L
+reg_a:0:L
+reg_a:1:L
+reg_a:1
+
+reg_b:0:L
+reg_b:1:L
+reg_b:1
+
+cpu_s:return:R
+cpu_s:program_read_ins
+
 # Entrypoint
-main count:# -> main count:1 cpu_s:return:R program:;:L             reg_a:1:L reg_b:0:L
-main count:1 -> main count:2 cpu_s:program_read_ins program:reg_a:L reg_a:0:L reg_b:1:L
-main count:2 -> main count:3 program:reg_b:L                        reg_a:1:L reg_b:1
-main count:3 -> cpu  count:# program:add                            reg_a:1
+main -> cpu count:#
 
 # Verification
 cpu cpu_s:return -> assert_reg_a

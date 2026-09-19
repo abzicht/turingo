@@ -16,7 +16,16 @@
  */
 package turing
 
-import "maps"
+import (
+	"maps"
+	"regexp"
+
+	"github.com/abzicht/llog"
+)
+
+var isTapeInitRE = regexp.MustCompile(
+	`^([#;\w\d]+):([#;\w\d]+)(?::([LNR]))?\s*(?:#.*)?$`,
+)
 
 type tapeIns[F CellValue] struct {
 	cell      *Cell[F]
@@ -30,6 +39,7 @@ type TapeInit[F CellValue] struct {
 
 func NewTapeInit[F CellValue]() *TapeInit[F] {
 	t := new(TapeInit[F])
+	t.tapeIns = make(map[TapeID][]tapeIns[F], 0)
 	return t
 }
 
@@ -59,6 +69,27 @@ func (t *TapeInit[F]) Join(t2 *TapeInit[F]) *TapeInit[F] {
 }
 
 func (t *TapeInit[F]) Parse(line string, parseValF ValParserFn[F]) *TapeInit[F] {
-	// TODO: implement
+	llog.Debugf("Parsing tape initialization '%s'\n", line)
+	matches := isTapeInitRE.FindStringSubmatch(line)
+	llog.Debugf("Matches: '%v'\n", matches)
+
+	tapeID := TapeID(matches[1])
+
+	value := parseValF(matches[2])
+	cell := NewCell[F]()
+	if SYM_EMPTY_CELL != matches[2] {
+		cell.WithValue(value)
+	}
+
+	direction := TapeMoveNone
+	if 0 < len(matches[3]) {
+		// A direction was specified
+		direction = ParseTapeDirection(matches[3])
+	}
+	t.Add(tapeID, cell, direction)
 	return t
+}
+
+func IsTapeInit(line string) bool {
+	return 0 < len(isTapeInitRE.FindString(line))
 }

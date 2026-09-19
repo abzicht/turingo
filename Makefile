@@ -1,16 +1,20 @@
 name=turingo
 builddir=build
+testresultdir=test-results
 target=$(builddir)/$(name)
 target_dbg=$(builddir)/$(name)_dbg
 
-go_files=./*.go ./**/*.go
+go_files=$(wildcard ./*.go ./**/*.go)
+TM_UNITTESTS=$(wildcard ./turing-computer/unittests/*.tm)
 
 BUILDLDFLAGS=-s -w
+TM_UNITTEST_RESULTS_PASS=$(patsubst %.tm,./$(testresultdir)/%.pass,$(notdir $(TM_UNITTESTS)))
+TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTESTS_PASS))
 
 all: $(target) $(target_dbg)
 
 
-$(builddir):
+$(testresultdir) $(builddir):
 	mkdir $@
 
 install: $(build)
@@ -23,6 +27,11 @@ $(target): $(builddir) $(go_files)
 # Keep debug information in the build
 $(target_dbg): $(builddir) $(go_files)
 	go build -o $@ main.go
+
+$(TM_UNITTEST_RESULTS_PASS): $(TM_UNITTESTS) $(testresultdir) $(target)
+	cd turing-computer && ../$(target) -no-ui --program ../turing-computer/unittests/$(basename $@).tm 2>&1 > $@; if [ "$$?" != "0" ]; then mv $@ $(patsubst %.pass,%.fail,$@); fi
+
+tm_unittest: $(TM_UNITTEST_RESULTS_PASS)
 
 # Run a clean build
 run: $(target)
@@ -40,4 +49,4 @@ gdb: $(target_dbg)
 clean: $(builddir)
 	-rm $(builddir)/*
 
-.PHONY:install run clean gdb dbg
+.PHONY:install run clean gdb dbg tm_unittest

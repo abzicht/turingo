@@ -26,8 +26,8 @@ jmp_assert_ins cpu_ins:jmpr program:; -> jmp_is_ins program::R
 jmp_assert_ins -> jmp_is_not_ins program::R
 jmp_is_not_ins -> jmp_search jmp_s:skip program::R
 
-jmp_is_ins jmp_s:#         program:label -> jmp_is_ins program::R jmp_s:skiplabel
-jmp_is_ins jmp_s:skiplabel -> jmp_finish program::R jmp_s:#
+jmp_is_ins jmp_s:#         program:label -> jmp_is_ins program::R jmp_s:skip_label
+jmp_is_ins jmp_s:skip_label -> jmp_finish program::R jmp_s:#
 
 # Return
 jmp_finish program:;     -> cpu cpu_s:program_read_ins cpu_ins:# jmp_label:# jmp_s:# program::R

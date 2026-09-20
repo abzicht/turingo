@@ -38,6 +38,7 @@ define macro_bus_copy_from(tape_from) \
 
 macro_bus_copy_from(reg_a)
 macro_bus_copy_from(reg_b)
+macro_bus_copy_from(reg_c)
 macro_bus_copy_from(alu_a)
 macro_bus_copy_from(alu_b)
 undef macro_bus_copy_from
@@ -55,6 +56,7 @@ define macro_bus_copy_to(tape_to) \
 
 macro_bus_copy_to(reg_a)
 macro_bus_copy_to(reg_b)
+macro_bus_copy_to(reg_c)
 macro_bus_copy_to(alu_a)
 macro_bus_copy_to(alu_b)
 
@@ -71,6 +73,7 @@ define macro_bus_copy_revert(tape_x) \
 
 macro_bus_copy_revert(reg_a)
 macro_bus_copy_revert(reg_b)
+macro_bus_copy_revert(reg_c)
 macro_bus_copy_revert(alu_a)
 macro_bus_copy_revert(alu_b)
 undef macro_bus_copy_revert

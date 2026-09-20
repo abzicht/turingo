@@ -7,6 +7,7 @@
 # Entrypoint:
 cpu cpu_s:alu_add -> alu alu_s:add
 cpu cpu_s:alu_sub -> alu alu_s:sub
+cpu cpu_s:alu_eq -> alu alu_s:eq
 # Return:
 alu alu_s:alu_finished -> cpu cpu_s:#:L alu_s:#
 
@@ -51,7 +52,8 @@ alu_add_carry alu_a:1 alu_b:# -> alu_add_carry alu_a:0:R alu_b::N
 
 alu_add_carry alu_a:1 alu_b:1 -> alu_add_carry alu_a:1:R alu_b::R
 
-alu_add_carry alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a:1:N alu_b::L
+alu_add_carry alu_a:# alu_b:# -> alu_add_carry_finish alu_a:1:R
+alu_add_carry_finish          -> alu_revert alu_s:alu_finished:R alu_a:#:L alu_b::L
 alu_add       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
 
 # }
@@ -86,7 +88,24 @@ alu_sub_carry alu_a:# alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
 
 alu_sub_carry alu_a:1 alu_b:1 -> alu_sub alu_a:1:R alu_b::R
 
-alu_sub_carry alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a:1:N alu_b::L
+alu_sub_carry alu_a:# alu_b:# -> alu_sub_carry_finish alu_a:1:R
+alu_sub_carry_finish          -> alu_revert alu_s:alu_finished:R alu_a:#:L alu_b::L
 alu_sub       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
 
+# }
+
+# alu alu_s:eq {
+# Equals: reg_cond = (alu_a == alu_b) ? 1 : #
+# reg_cond is set to "1", iff alu_a and alu_b are equal
+# Exits with state alu_revert.
+alu alu_s:eq -> alu_equal reg_cond:#
+
+alu_equal alu_a:1 alu_b:1 -> alu_equal alu_a::R alu_b::R
+alu_equal alu_a:0 alu_b:0 -> alu_equal alu_a::R alu_b::R
+alu_equal alu_a:1 alu_b:0 -> alu_revert alu_s:alu_finished:R reg_cond:#
+alu_equal alu_a:0 alu_b:1 -> alu_revert alu_s:alu_finished:R reg_cond:#
+alu_equal alu_a:#         -> alu_revert alu_s:alu_finished:R reg_cond:# alu_a::L
+alu_equal alu_b:#         -> alu_revert alu_s:alu_finished:R reg_cond:# alu_b::L
+
+alu_equal alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L reg_cond:1
 # }

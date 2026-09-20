@@ -72,10 +72,10 @@ func (t *TransitionResult[F]) String() string {
 	str := string(t.state.ID())
 	for tapeID := range maps.Keys(t.tapeValues) {
 		str += " " + string(tapeID) + ":" + t.tapeValues[tapeID].String()
-	}
-	str += ","
-	for tapeID := range maps.Keys(t.tapeDirections) {
-		str += " " + string(tapeID) + ":" + t.tapeDirections[tapeID].String()
+		dir, ok := t.tapeDirections[tapeID]
+		if ok {
+			str += ":" + dir.String()
+		}
 	}
 	return str
 }

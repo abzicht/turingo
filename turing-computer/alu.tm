@@ -56,7 +56,7 @@ alu_add       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b:
 
 # }
 
-# alu alu_s:subtract {
+# alu alu_s:sub {
 # Subtraction: alu_a = alu_a - alu_b
 # Exits with state alu_revert.
 alu alu_s:sub -> alu_sub

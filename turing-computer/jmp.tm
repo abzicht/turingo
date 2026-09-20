@@ -34,9 +34,11 @@ jmp_finish program:;     -> cpu cpu_s:program_read_ins cpu_ins:# jmp_label:# jmp
 # }
 
 # Preproc {
-# All programs that specify custom labels must register additional transitions. This
-# is best done via preprocessing. For label LABEL_X, the following transitions
-# must be defined:
-cpu cpu_s:jmp_read_label program:LABEL_X -> cpu cpu_s:jmp_search_label jmp_label:LABEL_X
-jmp_search jmp_s:# jmp_label:LABEL_X program:LABEL_X -> jmp_found program::L
+# All programs that specify custom labels must register them as additional
+# transitions. This enables jmp.tm to be able to search for them.
+# For every instruction "label LABEL_X ;" in the program tape, call the macro
+# jmp_register_label(LABEL_X).
+define jmp_register_label(label_name) \
+    cpu cpu_s:jmp_read_label program:label_name -> cpu cpu_s:jmp_search_label jmp_label:label_name \
+    jmp_search jmp_s:# jmp_label:label_name program:label_name -> jmp_found program::L
 # }

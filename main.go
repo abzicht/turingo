@@ -19,6 +19,7 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -29,20 +30,28 @@ import (
 )
 
 type Clargs struct {
-	programPath string
-	inputTape   string
-	timeout     time.Duration
-	maxSteps    int64
-	noUI        bool
+	programPath    string
+	preprocessOnly bool
+	inputTape      string
+	timeout        time.Duration
+	maxSteps       int64
+	noUI           bool
 }
 
 func (clargs *Clargs) parseArgs() {
-	programPath := flag.String("program", "", "Path to a Turing Machine program")
+	flag.Usage = func() {
+		fmt.Fprint(os.Stderr, "Turingo is both a language for defining Turing machines and a Turing machine simulator.\n")
+		fmt.Fprintf(os.Stderr, "Usage of %s:\n", os.Args[0])
+		flag.PrintDefaults()
+	}
+
+	programPath := flag.String("program", "", "Path to a Turing machine program")
 	inputTape := flag.String("input", "", "Space-separated list of values on the input tape")
 	timeout := flag.Duration("perf-timeout", -1, "Run for given duration. After timeout, print statistics and open Turing Machine Viewer. Valid time units are ns, us, ms, s, m, h.")
 	maxSteps := flag.Int64("perf-max-steps", -1, "Run for the given number of steps. Thereafter, print statistics and open Turing Machine Viewer.")
 	noUI := flag.Bool("no-ui", false, "Disable the UI.")
 	logLevel := flag.String("log-level", llog.LSymInfo, "Log level (fatal, panic, error, warn, info (default), debug).")
+	preprocessOnly := flag.Bool("preprocess-only", false, "Print the preprocessed program instead of running it.")
 
 	flag.Parse()
 	clargs.programPath = *programPath
@@ -50,12 +59,34 @@ func (clargs *Clargs) parseArgs() {
 	clargs.timeout = *timeout
 	clargs.maxSteps = *maxSteps
 	clargs.noUI = *noUI
+	clargs.preprocessOnly = *preprocessOnly
 	llog.SetLevelStr(*logLevel)
+}
+
+// preprocLogger is used for command-line-option preprocess-only
+type preprocLogger struct{}
+
+func (p *preprocLogger) LogLine(line string)         {}
+func (p *preprocLogger) LogExpandedLine(line string) {}
+func (p *preprocLogger) LogInstruction(line string) {
+	// Do not use llog, as output should be machine-readable
+	fmt.Printf("%s\n", strings.TrimSpace(line))
+}
+func (p *preprocLogger) LogTapeInit(line string) {
+	// Do not use llog, as output should be machine-readable
+	fmt.Printf("%s\n", strings.TrimSpace(line))
 }
 
 func main_sub(clargs *Clargs) {
 	// Parse program
-	turingProgram := turing.NewParser[turing.CellValueString](turing.ParseCellValueString).ParseFile(clargs.programPath)
+	parser := turing.NewParser[turing.CellValueString](turing.ParseCellValueString)
+	if clargs.preprocessOnly {
+		parser.WithExpandedLogger(&preprocLogger{})
+	}
+	turingProgram := parser.ParseFile(clargs.programPath)
+	if clargs.preprocessOnly {
+		return
+	}
 	if _, ok := turingProgram.GetInitialState(); !ok {
 		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", turing.SYM_INITIALSTATE)
 	}

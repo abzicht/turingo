@@ -33,10 +33,18 @@ const (
 	SYM_UNDEF          = "undef"
 )
 
+type ParserLogger[F CellValue] interface {
+	LogLine(string)
+	LogExpandedLine(string)
+	LogInstruction(string)
+	LogTapeInit(string)
+}
+
 type Parser[F CellValue] struct {
 	includeFilesMap map[string]bool
 	preprocessor    *Preprocessor
 	parseValF       ValParserFn[F]
+	logger          ParserLogger[F]
 }
 
 func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
@@ -44,6 +52,11 @@ func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
 	p.includeFilesMap = make(map[string]bool, 0)
 	p.preprocessor = NewPreprocessor()
 	p.parseValF = parseValF
+	return p
+}
+
+func (p *Parser[F]) WithExpandedLogger(logger ParserLogger[F]) *Parser[F] {
+	p.logger = logger
 	return p
 }
 
@@ -80,6 +93,9 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 			// Empty line
 			continue
 		}
+		if nil != p.logger {
+			p.logger.LogLine(line)
+		}
 		{
 			// Before any parsing is done, expand the current line.
 			expandedLine, didExpansion := p.preprocessor.Expand(line)
@@ -95,6 +111,9 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 				instructions = append(instructions, expandedInstructions...)
 				continue
 			}
+		}
+		if nil != p.logger {
+			p.logger.LogExpandedLine(line)
 		}
 		if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
 			// Line starts with comment prefix. It is being ignored
@@ -145,10 +164,16 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 			// TODO: Implement function below
 			if IsTapeInit(line) {
 				llog.Debugf("Preprocessor: Parsing tape initialization '%s'.\n", line)
+				if nil != p.logger {
+					p.logger.LogTapeInit(line)
+				}
 				tapeInit.Parse(line, p.parseValF)
 			} else {
 				llog.Debugf("Preprocessor: Parsing instruction '%s'.\n", line)
 				// Line must be a state / state transition
+				if nil != p.logger {
+					p.logger.LogInstruction(line)
+				}
 				instructions = append(instructions, ParseInstruction[F](line, p.parseValF))
 			}
 			continue

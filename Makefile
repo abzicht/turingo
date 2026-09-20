@@ -31,7 +31,7 @@ $(target_dbg): $(builddir) $(go_files)
 $(TM_UNITTEST_RESULTS_PASS): $(TM_UNITTESTS) $(testresultdir) $(target_dbg)
 	- rm $(patsubst %.pass,%.fail,$@)
 	cd turing-computer && \
-		../$(target_dbg) -log-level=debug -no-ui --program unittests/$(notdir $(basename $@)).tm 2>&1 > ../$@; \
+		../$(target_dbg) -log-level=debug -no-ui --program unittests/$(notdir $(basename $@)).tm > ../$@ 2>&1; \
 		if [ "$$?" != "0" ]; then mv ../$@ ../$(patsubst %.pass,%.fail,$@) && exit 1; fi
 
 tm_unittest: $(TM_UNITTEST_RESULTS_PASS)

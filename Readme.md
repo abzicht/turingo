@@ -136,7 +136,7 @@ tapeA:1
 # Macros are a powerful tool. Turingo supports multiline macros.
 # The following macro "revert" moves a given tape head to the left until it
 # finds an empty cell.
-# Upon the empty cell, it enters an exit state and moves the # tape head to the
+# Upon the empty cell, it enters an exit state and moves the tape head to the
 # last cell that was not yet empty.
 define revert(state, tape, exit_state) \
     state        -> state tape::L \

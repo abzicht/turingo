@@ -102,10 +102,10 @@ func drawTape[F turing.CellValue](s tcell.Screen, x, y int, tape *turing.Tape[F]
 		//s.SetContent(x+int(i-tapeOffset)*(cellWidth)+1+len(ch), y, ':', nil, *style)
 	}
 	// draw head arrow on next line if head within width
-	if tape.Head() >= tapeOffset && tape.Head() < tapeOffset+tapeLen {
-		arrowX := x + int(tape.Head()-tapeOffset)*(cellWidth) + 1
-		s.SetContent(arrowX, y+1, '🡱', nil, *headStyle)
-	}
+	// if tape.Head() >= tapeOffset && tape.Head() < tapeOffset+tapeLen {
+	// 	arrowX := x + int(tape.Head()-tapeOffset)*(cellWidth) + 1
+	// 	s.SetContent(arrowX, y+1, '🡱', nil, *headStyle)
+	// }
 }
 
 // Call before rendering a new screen
@@ -178,9 +178,10 @@ func (t *TermState[F]) renderScreen() {
 	slices.Sort(tapeIDs)
 	for _, tapeID := range tapeIDs {
 		tape := t.tm.GetTape(tapeID)
-		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Tape '%s' [%s]:", tapeID, tape.Min().String()))
-		drawTape(t.screen, t.offsetValue, termLine, tape, &t.style, &t.styleHighlight, &t.styleEmpty, tape.Min()-maxCells/2, maxCells, t.cellSize)
-		termLine += 1
+		tapeOffset := (tape.Head() - maxCells/2) // - tape.Head()%5
+		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Tape %s (%s):", tapeID, tape.Head().String()))
+		drawTape(t.screen, t.offsetValue, termLine, tape, &t.style, &t.styleHighlight, &t.styleEmpty, tapeOffset, maxCells, t.cellSize)
+		termLine += 2
 	}
 	termLine += 2
 

@@ -1,7 +1,18 @@
 # Turingo
 
-This is a Turing Machine simulator for the terminal.
-Write your own Turing program and watch it being executed!
+```bash
+# Hello, World!
+main count:# -> main count:1 out:Hello
+main count:1 -> main count:2 out:World
+main count:2 -> term count:#
+term
+```
+
+Turingo is
+1. a Turing machine simulator and
+2. a dedicated programming language for Turing machines.
+
+Use Turingo to create your own Turing machine and watch it being simulated!
 
 ## Installation
 
@@ -16,11 +27,15 @@ Either
 To run `turingo`, specify a Turing program (identified by its file path).
 
 ```bash
-turingo --program turing-programs/binarycount.tm
+turingo --program turing-programs/turingo/binarycount.tm
 ```
 
-This invokes a terminal screen that displays the current Turing state, all
-input, output, and working tapes, and much more.
+
+For more options, see `turingo --help`
+
+### Turing Machine Viewer
+
+The command listed above invokes a terminal screen that displays the current Turing state, all tapes, and much more.
 
 Use the keyboard to control the simulation.
 
@@ -31,155 +46,127 @@ Use the keyboard to control the simulation.
 
 ![Video of the turingo program](turingo-viewer-30.avif)
 
-### Input Tape
+## Background: What is a Turing Machine
 
-The Turing program above (binary counting) does not use the input tape.
-However, some programs may do so.
+A Turing machine consists of a __state machine__ and __tapes__.
 
-To provide data to the input tape before program execution, specify,
-e.g.,
-`--input "1 0 1 0"`. This fills the first four cells of the input tape with the
-values 1, 0, 1, 0, respectively.
+Tapes hold (infinite) cells that can be written to and read from. The Turing
+machine controls a __tape head__ that, at any time, has access to a single cell
+that it can read and/or write.
 
-It is also possible to add values during program execution. For this, press
-`:`, followed by the desired value and `ENTER`.
+By default, cells are considered __empty__. The values that cells can be filled
+with must be chosen from a predefined __set of symbols__.
 
-### Timeout
+During each transition in the state machine, the Turing machine can move the
+tape head to one of the current cell's two neighboring cells.
 
-Instead of displaying all steps from the start, it is possible to define a
-timeout. The program runs for the provided time in headless mode. Only after
-the time limit has been reached, the Turing Machine's current state is being
-displayed.
+The state machine defines __states__ and __transitions__ (from one state to
+another).
 
-E.g., to run the binary count for exactly 5 seconds, run the following:
+During every step of the Turing machine, a matching transition for the current
+state is searched. If there is a matching one, then it is being applied. Else,
+the machine halts.
 
-```bash
-turingo --program turing-programs/binarycount.tm --timeout 5s
-```
-
-## Turingo Programs
-
-The program files passed to `turingo` must follow a syntax that is defined in
-this section.
-
-In general, a program defines _states_ and _state transitions_. During every
-step of the Turing machine, a valid transition for the current state is
-searched. If one is found, then it is being applied. Else, the machine aborts.
-
-Every state transition defines the _preconditions_ that must be met for it to be valid.
+Transitions define _preconditions_ that decide, if the transition is a match.
 This includes
 
-* the Turing machine's current state and
-* the cell values of the input and working tapes (optional).
+* the current Turing machine state and
+* the cell values of selected tapes (optional).
 
-In addition, the transition defines the following _postconditions_:
+In addition, Transitions define the following _postconditions_ that must be
+met, if they are applied:
 
-* The state that the Turing machine enters after the transition was applied
-  and
-* the values that are being written to the current tape cells (optional).
+* The next state of the Turing machine,
+* the symbols that are being written to selected tapes (optional), and
+* the directions in that the head of selected tapes is moved (optional).
+
+In order to be able to run a Turing machine, a given state must be chosen as __initial
+state__. Optionally, tapes may be preinitialized with data.
+
+## Turingo Language
+
+The program files passed to `turingo` are written in the Turingo language.
+The language can be used to define __states__, __transitions__ and to __preinitialize
+tapes__ with desired symbols.
+
+The language has support for __macros__ that are
+evaluated by a preprocessor that is built into `turingo`.
+
+The following is an example program that demonstrates some of the language's
+features. For a complete documentation, see [the docs](docs/).
+
+```bash
+# Comments start with "#"
+
+# In Turingo, "main" is always defined as the initial state.
+# The following defines a transition from state "main" to state "revert_tapeA".
+main -> revert_tapeA
+
+# Simple program that increments the binary value on tapeA.
+# Note: this program never halts.
+# {
+
+# The following transition defines the precondition "tapeA:#". "#" is a special
+# character that marks empty cells.
+# I.e., the cell under tapeA's head must be empty.
+# After the transition finishes, 
+# - the machine is in state "propagate",
+# - the current cell of tapeA was filled with symbol "1"
+# - after writing to tapeA, its head was moved to the cell's left ("L") neighbor.
+increment tapeA:# -> propagate tapeA:1:L
+
+# Increment from 0 to 1 and set all previous bits to 0 via propagate
+increment tapeA:0 -> propagate tapeA:1:L
+# Skip over a bit with value 1
+increment tapeA:1 -> increment tapeA::R
+
+# Set all previous bits to 0
+propagate tapeA:1 -> propagate tapeA:0:L
+
+# Reached start of number. Switch back to incrementing
+propagate tapeA:# -> increment tapeA::R
+# }
+
+# Tapes can be preinitialized before the Turing machine is started.
+# The following initializes tape "tapeA" with (1, 1, (head)1).
+tapeA:1:R
+tapeA:1:R
+tapeA:1
+
+# Macros are a powerful tool. Turingo supports multiline macros.
+# The following macro "revert" moves a given tape head to the left until it
+# finds an empty cell.
+# Upon the empty cell, it enters an exit state and moves the # tape head to the
+# last cell that was not yet empty.
+define revert(state, tape, exit_state) \
+    state        -> state tape::L \
+    state tape:# -> exit_state tape::R
+
+# The following uses the macro to revert the head of tapeA and exit with state
+# "increment", a state that starts the program above.
+revert(revert_tapeA, tapeA, increment)
+
+# It is also possible to undefine macros:
+undef revert
+
+```
 
 ### Program Syntax
 
+`turingo` expects one instruction per _logical_ line (lines that end with a
+backslash are joined with their s)
 __Example:__ The following is an exemplary Turing program instruction that follows
 `turingo`'s syntax.
 ```text
-StateA _ 0 -> StateB 1 N R 0
+StateA foo:1 -> StateB bar:1:R
 ```
-
-This line describes the transition from state `StateA` to `StateB` under the
-following conditions:
-
-* `StateA`: The Turing machine is in the given state.
-* `_`: The current cell of the input tape is being ignored.
-* `0`: The current cell of working tape #1 has value `0`.
-
-After the transition is applied, the Turing machine is in state `StateB` and
-the following actions are being performed:
-* `1`: the value `1` is being written to working tape #1.
-* `N`: the input tape is NOT being moved.
-* `R`: working tape #1 is being moved one cell to the right.
-* `0`: the value `0` is being written to the output tape.
-
-__State Transition Syntax:__ Given a Turing machine with `n-1` working tapes, then the exact syntax for state transitions is as
-follows:
-
-```text
-{CURRENT STATE} {REQUIRED INPUT & n-1 WORKING TAPE VALUE(S)} -> \
-{NEXT STATE} {n-1 NEW WORKING TAPE VALUE(S)} {INPUT & n-1 WORKING TAPE DIRECTION(S)} {OUTPUT TAPE VALUE}
-```
-
-```regex
-^\s*(\w+)\s+(([_#]|(-?\d+))\s+){n,}\s*->\s+(\w+)\s+(([_#]|(-?\d+))\s+){n,}\s*([LNR]\s+){n,}([_#]|(-?\d+))\s*$
-```
-
-Note:
-
-* the number of entries for input/working tape values and the number of tape
-  directions must exactly match `n`.
-* the names of the _current_ and _next_ states do not have to preexist. I.e.,
-  they can be introduced within the context of state transitions and reused in
-  further transitions.
-
-__Cell Values:__ The `turingo` library does not restrict the data type of data stored in tapes. However, the terminal-based executable only supports signed integers.
-
-In the context of state transitions, two special characters are defined:
-
-* `#`: Precondition: The cell is empty. Postcondition: The cell's value is
-  being erased.
-* `_`: Precondition: The cell's value is not used for matching the transition. Postcondition: the cell's current value is preserved / not being modified.
-
-__Terminating State__ (`^\s*(\w+)\s*$`): In addition to state transitions, the
-Turing program may define states that, when reached, indicate valid program
-termination.
-Such states are defined simply by a line that only holds their name.
-
-__Entrypoint:__ Every program needs an entrypoint. Otherwise, it would only be
-a library. `turingo` expects a state to be named `main` and uses this as the
-initial state during Turing machine simulation.
-
-__Comments__: (`^\s*#.*$`): Lines with prefix `#` are being ignored by the
-parser. They may be used to annotate the program.
-
-### Example Program
-
-To get familiar with the syntax, consider the following program:
-
-```text
-# Add 1 to the front of the number
-increment _ # -> propagate 1 N L _
-
-# Increment 0 to 1 and set all previous bits to 0
-increment _ 0 -> propagate 1 N L _
-
-# Skip over a bit with value 1
-increment _ 1 -> increment _ N R _
-
-# Set all previous bits to 0
-propagate _ 1 -> propagate 0 N L _
-
-# Reached end of the number. Switch back to incrementing
-propagate _ # -> increment _ N R _
-
-# Program entry
-main _ _ -> increment _ N N _
-```
-
-You can watch its execution with this command:
-```bash
-turingo --program turing-programs/binarycount.tm
-```
-
-In short, the program uses one working tape where it counts to infinity with
-only two states, `increment` and `propagate`.
-
-All values on the input tape are being ignored (`_`) and no values are being
-written to the output tape (`_`).
 
 ## Curing
 
 Who would think that one Turing Machine implementation is enough? Right!
 In addition to `turingo`, the [curing](curing) folder holds a C-implementation
 that sheds off all the go-induced overhead and, hence, may speed up the
-simulation. At least, that's the idea.
+simulation. At least, that's the idea. Note, however, that `curing`'s has its
+own program syntax.
 
 See the [Readme](curing/Readme.md) for more information.

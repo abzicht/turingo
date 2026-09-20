@@ -1,7 +1,7 @@
 # Curing
 
 This folder holds a C-based, low-level implementation of a Turing machine.
-It can be used for comparing its performance with goturing.
+It can be used for comparing its performance with turingo.
 
 Curing
 * does not boast a visually pleasing Turing Machine Viewer,
@@ -14,7 +14,6 @@ Curing
 Build `curing` via
 
 ```bash
-
 make
 ```
 
@@ -26,7 +25,7 @@ simulation down.
 
 ```bash
 
-./curing --program turing-programs/binarycount.tm --timeout-ms 5000
+./curing --program turing-programs/curing/binarycount.tm --timeout-ms 5000
 --log-level 2
 ```
 

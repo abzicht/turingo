@@ -16,7 +16,10 @@
  */
 package turing
 
-import "maps"
+import (
+	"maps"
+	"slices"
+)
 
 // TransitionPrecondition holds all preconditions of a state transition.
 type TransitionPrecondition[F CellValue] struct {
@@ -45,7 +48,9 @@ func (t *TransitionPrecondition[F]) Match(tm TapeManager[F]) *TransitionMatch {
 
 func (t *TransitionPrecondition[F]) String() string {
 	str := ""
-	for tapeID := range maps.Keys(t.tapeValues) {
+	tapeIDs := slices.Collect(maps.Keys(t.tapeValues))
+	slices.Sort(tapeIDs)
+	for _, tapeID := range tapeIDs {
 		str += string(tapeID) + ":" + t.tapeValues[tapeID].String() + " "
 	}
 	return str

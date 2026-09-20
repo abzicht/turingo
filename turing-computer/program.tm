@@ -58,8 +58,8 @@ define macro_cpu_branch_entry(branch_ins, cond_val, cpu_ins_val) \
     cpu cpu_s:program_read_ins program:branch_ins                   -> cpu reg_cond:# cpu_ins:skip_label program::R
 macro_cpu_branch_entry(brlp, 1, jmpl)
 macro_cpu_branch_entry(brrp, 1, jmpr)
-macro_cpu_branch_entry(brln, #, jmpl)
-macro_cpu_branch_entry(brrn, #, jmpr)
+macro_cpu_branch_entry(brlz, #, jmpl)
+macro_cpu_branch_entry(brrz, #, jmpr)
 undef macro_cpu_branch_entry
 # }
 

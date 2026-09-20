@@ -18,6 +18,7 @@ package turing
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/abzicht/llog"
 )
@@ -70,7 +71,9 @@ func (t *TransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
 
 func (t *TransitionResult[F]) String() string {
 	str := string(t.state.ID())
-	for tapeID := range maps.Keys(t.tapeValues) {
+	tapeIDs := slices.Collect(maps.Keys(t.tapeValues))
+	slices.Sort(tapeIDs)
+	for _, tapeID := range tapeIDs {
 		str += " " + string(tapeID) + ":" + t.tapeValues[tapeID].String()
 		dir, ok := t.tapeDirections[tapeID]
 		if ok {

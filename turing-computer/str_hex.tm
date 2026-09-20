@@ -15,84 +15,28 @@ cpu cpu_s:str_hex2bin -> str_hex2bin str_s:str_finished:R str_c:#
 # Return
 str_hex2bin str_a:# -> str_revert str_a::L str_b::L
 
-str_hex2bin str_a:0 str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:0 str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:0 str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:0 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
+define macro_hex2bin(from_hex, bin1, bin2, bin3, bin4) \
+    str_hex2bin str_a:from_hex str_c:# -> str_hex2bin str_b:bin1:R str_c:1 \
+    str_hex2bin str_a:from_hex str_c:1 -> str_hex2bin str_b:bin2:R str_c:2 \
+    str_hex2bin str_a:from_hex str_c:2 -> str_hex2bin str_b:bin3:R str_c:3 \
+    str_hex2bin str_a:from_hex str_c:3 -> str_hex2bin str_b:bin4:R str_c:# str_a::R
 
-str_hex2bin str_a:1 str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:1 str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:1 str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:1 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:2 str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:2 str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:2 str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:2 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:3 str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:3 str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:3 str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:3 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:4 str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:4 str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:4 str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:4 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:5 str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:5 str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:5 str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:5 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:6 str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:6 str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:6 str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:6 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:7 str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:7 str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:7 str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:7 str_c:3 -> str_hex2bin str_b:0:R str_c:# str_a::R
-
-str_hex2bin str_a:8 str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:8 str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:8 str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:8 str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:9 str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:9 str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:9 str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:9 str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:A str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:A str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:A str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:A str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:B str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:B str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:B str_c:2 -> str_hex2bin str_b:0:R str_c:3
-str_hex2bin str_a:B str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:C str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:C str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:C str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:C str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:D str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:D str_c:1 -> str_hex2bin str_b:0:R str_c:2
-str_hex2bin str_a:D str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:D str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:E str_c:# -> str_hex2bin str_b:0:R str_c:1
-str_hex2bin str_a:E str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:E str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:E str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
-
-str_hex2bin str_a:F str_c:# -> str_hex2bin str_b:1:R str_c:1
-str_hex2bin str_a:F str_c:1 -> str_hex2bin str_b:1:R str_c:2
-str_hex2bin str_a:F str_c:2 -> str_hex2bin str_b:1:R str_c:3
-str_hex2bin str_a:F str_c:3 -> str_hex2bin str_b:1:R str_c:# str_a::R
+macro_hex2bin(0, 0, 0, 0, 0)
+macro_hex2bin(1, 1, 0, 0, 0)
+macro_hex2bin(2, 0, 1, 0, 0)
+macro_hex2bin(3, 1, 1, 0, 0)
+macro_hex2bin(4, 0, 0, 1, 0)
+macro_hex2bin(5, 1, 0, 1, 0)
+macro_hex2bin(6, 0, 1, 1, 0)
+macro_hex2bin(7, 1, 1, 1, 0)
+macro_hex2bin(8, 0, 0, 0, 1)
+macro_hex2bin(9, 1, 0, 0, 1)
+macro_hex2bin(A, 0, 1, 0, 1)
+macro_hex2bin(B, 1, 1, 0, 1)
+macro_hex2bin(C, 0, 0, 1, 1)
+macro_hex2bin(D, 1, 0, 1, 1)
+macro_hex2bin(E, 0, 1, 1, 1)
+macro_hex2bin(F, 1, 1, 1, 1)
+undef macro_hex2bin
 
 # }

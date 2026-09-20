@@ -25,14 +25,14 @@ import (
 	"slices"
 	"time"
 
-	"github.com/abzicht/turingo/turing"
+	"github.com/abzicht/turingo/turingo"
 	"github.com/gdamore/tcell/v2"
 )
 
-type TermState[F turing.CellValue] struct {
+type TermState[F turingo.CellValue] struct {
 	screen         tcell.Screen
 	stepInterval   time.Duration
-	tm             *turing.TuringMachine[F]
+	tm             *turingo.TuringMachine[F]
 	style          tcell.Style
 	styleHighlight tcell.Style
 	styleEmpty     tcell.Style
@@ -45,7 +45,7 @@ type TermState[F turing.CellValue] struct {
 	illegalState   bool
 }
 
-func NewTermState[F turing.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turing.TuringMachine[F], cellSize int) *TermState[F] {
+func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int) *TermState[F] {
 	t := new(TermState[F])
 	t.screen = screen
 	t.stepInterval = stepInterval
@@ -81,7 +81,7 @@ func drawTexts(s tcell.Screen, x, y int, texts ...textStyled) {
 }
 
 // Render tape. Of each cell, a maximum of cellSize characters are printed
-func drawTape[F turing.CellValue](s tcell.Screen, x, y int, tape *turing.Tape[F], style, headStyle, emptyStyle *tcell.Style, tapeOffset, tapeLen turing.CellIndex, cellSize int) {
+func drawTape[F turingo.CellValue](s tcell.Screen, x, y int, tape *turingo.Tape[F], style, headStyle, emptyStyle *tcell.Style, tapeOffset, tapeLen turingo.CellIndex, cellSize int) {
 	cellWidth := cellSize + 1 /* 3 = len("[] ") */
 	// tapeLen = number of visible cells
 	for i := tapeOffset; i < tapeOffset+tapeLen; i++ {
@@ -166,7 +166,7 @@ func (t *TermState[F]) renderScreen() {
 
 	// Determine tape width based on terminal width
 	cellWidth := t.cellSize + 1 // "x "
-	maxCells := turing.CellIndex((w - 20) / cellWidth)
+	maxCells := turingo.CellIndex((w - 20) / cellWidth)
 	if maxCells < 8 {
 		maxCells = 8
 	}
@@ -193,7 +193,7 @@ func (t *TermState[F]) renderScreen() {
 
 // Create a new terminal-bound Turing Machine simulation.
 // cellSize: maximum number of characters per tape cell printed to terminal
-func TermRunTuringMachine[F turing.CellValue](tm *turing.TuringMachine[F], cellSize int, parseInputF turing.ValParserFn[F]) {
+func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cellSize int, parseInputF turingo.ValParserFn[F]) {
 	// Init tcell screen
 	screen, err := tcell.NewScreen()
 	if err != nil {
@@ -325,17 +325,17 @@ func TermRunTuringMachine[F turing.CellValue](tm *turing.TuringMachine[F], cellS
 }
 
 // FileStateLogger is a StateLogger that logs state transitions to a given file
-type TermStateLogger[F turing.CellValue] struct {
+type TermStateLogger[F turingo.CellValue] struct {
 	termState *TermState[F]
 }
 
-func NewTermStateLogger[F turing.CellValue](termState *TermState[F]) *TermStateLogger[F] {
+func NewTermStateLogger[F turingo.CellValue](termState *TermState[F]) *TermStateLogger[F] {
 	t := new(TermStateLogger[F])
 	t.termState = termState
 	return t
 }
 
-func (t *TermStateLogger[F]) LogStateChange(currentState *turing.TuringState[F], transition *turing.TuringStateTransition[F]) {
+func (t *TermStateLogger[F]) LogStateChange(currentState *turingo.TuringState[F], transition *turingo.TuringStateTransition[F]) {
 	str := fmt.Sprintf("%s %s\n", currentState.ID(), transition.String())
 
 	drawText(t.termState.screen, t.termState.offsetKey, 4, &t.termState.style, "Transition:")

@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package turing
+package turingo
 
 // CellManager: Interface for accessing cells in a tape. Can use various
 // approaches under its hood (simple array, linked list, buckets, etc.) for

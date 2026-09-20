@@ -26,7 +26,7 @@ import (
 
 	"github.com/abzicht/llog"
 	"github.com/abzicht/turingo/term"
-	"github.com/abzicht/turingo/turing"
+	"github.com/abzicht/turingo/turingo"
 )
 
 type Clargs struct {
@@ -79,7 +79,7 @@ func (p *preprocLogger) LogTapeInit(line string) {
 
 func main_sub(clargs *Clargs) {
 	// Parse program
-	parser := turing.NewParser[turing.CellValueString](turing.ParseCellValueString)
+	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString)
 	if clargs.preprocessOnly {
 		parser.WithExpandedLogger(&preprocLogger{})
 	}
@@ -88,19 +88,19 @@ func main_sub(clargs *Clargs) {
 		return
 	}
 	if _, ok := turingProgram.GetInitialState(); !ok {
-		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", turing.SYM_INITIALSTATE)
+		llog.Panicf("Instruction set is missing the entrypoint (missing state '%s')", turingo.SYM_INITIALSTATE)
 	}
 	// Create turing machine with entrypoint state.
-	tm := turing.NewTuringMachineLList[turing.CellValueString]().LoadProgram(turingProgram)
+	tm := turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(turingProgram)
 	// Fill input tape with values provided by user
 	for _, inputValue := range strings.Fields(clargs.inputTape) {
-		tm.WriteInput(turing.ParseCellValueString(inputValue))
+		tm.WriteInput(turingo.ParseCellValueString(inputValue))
 	}
 
 	if clargs.timeout > 0 || clargs.maxSteps > 0 {
 		// Choose performance test
-		p := turing.NewPerformanceConfig().WithTimeout(clargs.timeout).WithMaxSteps(clargs.maxSteps)
-		results := turing.RunPerformanceTest[turing.CellValueString](tm, p)
+		p := turingo.NewPerformanceConfig().WithTimeout(clargs.timeout).WithMaxSteps(clargs.maxSteps)
+		results := turingo.RunPerformanceTest[turingo.CellValueString](tm, p)
 		llog.Infof("Perf. Results: %s\n", results.String())
 	}
 	if clargs.noUI {
@@ -115,12 +115,12 @@ func main_sub(clargs *Clargs) {
 		}
 	} else {
 		// Use term
-		term.TermRunTuringMachine(tm, 5, turing.ParseCellValueString)
+		term.TermRunTuringMachine(tm, 5, turingo.ParseCellValueString)
 	}
-	//tm = tm.WithStateLogger(turing.NewFileStateLogger[turing.CellValueString,
-	//turing.CellValueString, turing.CellValueString](os.Stdout))
-	//tm.Output.WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
-	//tm.Working[0].WithLogger(turing.NewFileWriteLogger[turing.CellValueString](os.Stdout))
+	//tm = tm.WithStateLogger(turingo.NewFileStateLogger[turingo.CellValueString,
+	//turingo.CellValueString, turingo.CellValueString](os.Stdout))
+	//tm.Output.WithLogger(turingo.NewFileWriteLogger[turingo.CellValueString](os.Stdout))
+	//tm.Working[0].WithLogger(turingo.NewFileWriteLogger[turingo.CellValueString](os.Stdout))
 	llog.Infof("Output Tape: %s\n", tm.GetOutputTape().String())
 }
 

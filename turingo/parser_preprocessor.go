@@ -1,4 +1,4 @@
-package turing
+package turingo
 
 import (
 	"fmt"

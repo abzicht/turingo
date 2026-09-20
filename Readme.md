@@ -1,6 +1,6 @@
 # Turingo
 
-```bash
+```text
 # Hello, World!
 main count:# -> main count:1 out:Hello
 main count:1 -> main count:2 out:World
@@ -95,7 +95,7 @@ evaluated by a preprocessor that is built into `turingo`.
 The following is an example program that demonstrates some of the language's
 features. For a complete documentation, see [the docs](docs/).
 
-```bash
+```text
 # Comments start with "#"
 
 # In Turingo, "main" is always defined as the initial state.

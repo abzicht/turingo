@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-package turing
+package turingo
 
 // FMlist: A cell manager that is based on a linked list
 type FMllist[F CellValue] struct {

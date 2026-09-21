@@ -5,10 +5,12 @@ target=$(builddir)/$(name)
 target_dbg=$(builddir)/$(name)_dbg
 
 go_files=$(wildcard ./*.go ./**/*.go)
-TM_UNITTESTS=$(wildcard ./turing-computer/unittests/*.tm)
 
 BUILDLDFLAGS=-s -w
-TM_UNITTEST_RESULTS_PASS=$(patsubst %.tm,./$(testresultdir)/%.pass,$(notdir $(TM_UNITTESTS)))
+
+TM_UNITTESTS=$(wildcard unittests/*.tm unittests/**/*.tm)
+TM_UNITTEST_INCLUDE_FLAGS= -I ./unittests -I ./turing-computer -I ./turing-programs/turingo
+TM_UNITTEST_RESULTS_PASS=$(patsubst unittests/%.tm,$(testresultdir)/%.pass,$(TM_UNITTESTS))
 TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTEST_RESULTS_PASS))
 
 all: $(target) $(target_dbg)
@@ -28,11 +30,11 @@ $(target): $(builddir) $(go_files)
 $(target_dbg): $(builddir) $(go_files)
 	go build -o $@ main.go
 
-$(TM_UNITTEST_RESULTS_PASS): $(TM_UNITTESTS) $(testresultdir) $(target_dbg)
+$(testresultdir)/%.pass: ./unittests/%.tm $(testresultdir) $(target_dbg)
+	mkdir -p $(dir $@)
 	- rm $(patsubst %.pass,%.fail,$@)
-	cd turing-computer && \
-		../$(target_dbg) -log-level=debug -no-ui --program unittests/$(notdir $(basename $@)).tm > ../$@ 2>&1; \
-		if [ "$$?" != "0" ]; then mv ../$@ ../$(patsubst %.pass,%.fail,$@) && exit 1; fi
+	./$(target_dbg) $(TM_UNITTEST_INCLUDE_FLAGS) -log-level=debug -no-ui --program $< > $@ 2>&1; \
+		if [ "$$?" != "0" ]; then mv $@ $(patsubst %.pass,%.fail,$@) && exit 1; fi
 
 tm_unittest: $(TM_UNITTEST_RESULTS_PASS)
 

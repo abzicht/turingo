@@ -36,6 +36,7 @@ type Clargs struct {
 	timeout        time.Duration
 	maxSteps       int64
 	noUI           bool
+	includeDirs    []string
 }
 
 func (clargs *Clargs) parseArgs() {
@@ -52,7 +53,12 @@ func (clargs *Clargs) parseArgs() {
 	noUI := flag.Bool("no-ui", false, "Disable the UI.")
 	logLevel := flag.String("log-level", llog.LSymInfo, "Log level (fatal, panic, error, warn, info (default), debug).")
 	preprocessOnly := flag.Bool("preprocess-only", false, "Print the preprocessed program instead of running it.")
+	flag.Func("I", "Add path to the list of directories to be searched for included files during preprocessing.", func(path string) error {
+		clargs.includeDirs = append(clargs.includeDirs, path)
+		return nil
+	})
 
+	clargs.includeDirs = make([]string, 0)
 	flag.Parse()
 	clargs.programPath = *programPath
 	clargs.inputTape = *inputTape
@@ -61,6 +67,7 @@ func (clargs *Clargs) parseArgs() {
 	clargs.noUI = *noUI
 	clargs.preprocessOnly = *preprocessOnly
 	llog.SetLevelStr(*logLevel)
+
 }
 
 // preprocLogger is used for command-line-option preprocess-only
@@ -79,7 +86,7 @@ func (p *preprocLogger) LogTapeInit(line string) {
 
 func main_sub(clargs *Clargs) {
 	// Parse program
-	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString)
+	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString).WithIncludeDir(clargs.includeDirs...)
 	if clargs.preprocessOnly {
 		parser.WithExpandedLogger(&preprocLogger{})
 	}

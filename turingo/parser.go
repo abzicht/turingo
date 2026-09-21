@@ -19,6 +19,7 @@ package turingo
 import (
 	"bufio"
 	"os"
+	"path/filepath"
 	"strings"
 	"unicode"
 
@@ -42,6 +43,7 @@ type ParserLogger[F CellValue] interface {
 
 type Parser[F CellValue] struct {
 	includeFilesMap map[string]bool
+	includeDirs     []string // The directories to search in
 	preprocessor    *Preprocessor
 	parseValF       ValParserFn[F]
 	logger          ParserLogger[F]
@@ -50,6 +52,9 @@ type Parser[F CellValue] struct {
 func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
 	p := new(Parser[F])
 	p.includeFilesMap = make(map[string]bool, 0)
+	p.includeDirs = make([]string, 2)
+	p.includeDirs[0] = ""   // Add empty string for searching absolute paths
+	p.includeDirs[1] = "./" // Add current directory
 	p.preprocessor = NewPreprocessor()
 	p.parseValF = parseValF
 	return p
@@ -57,6 +62,11 @@ func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
 
 func (p *Parser[F]) WithExpandedLogger(logger ParserLogger[F]) *Parser[F] {
 	p.logger = logger
+	return p
+}
+
+func (p *Parser[F]) WithIncludeDir(includeDir ...string) *Parser[F] {
+	p.includeDirs = append(p.includeDirs, includeDir...)
 	return p
 }
 
@@ -141,12 +151,13 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 				llog.Panicf("Malformed filepath in include statement '%s'", line)
 			}
 			filePath := fields[1]
+			joinedFilePath := p.findIncludeFile(filePath)
 			llog.Debugf("Preprocessor: Parsing '%s'. Including file '%s'\n", line, filePath)
 			if _, ok := p.includeFilesMap[filePath]; ok {
 				llog.Warnf("Detected include-loop (%s).\n", filePath)
 				continue
 			}
-			f, err := os.Open(filePath)
+			f, err := os.Open(joinedFilePath)
 			if err != nil {
 				llog.Panicf("Failed to read file \"%s\": %s", filePath, err)
 			}
@@ -251,4 +262,22 @@ func readLogicalLine(scanner *bufio.Scanner) (string, bool) {
 	}
 
 	return strings.Join(parts, "\n"), false
+}
+
+// Search includeDirs for a given file and return the joined path
+func (p *Parser[F]) findIncludeFile(filePath string) string {
+	var joinedFilePath string
+	foundFile := false
+	for _, dir := range p.includeDirs {
+		joinedFilePath = filepath.Join(dir, filePath)
+		_, err := os.Stat(joinedFilePath)
+		if !os.IsNotExist(err) {
+			foundFile = true
+			break
+		}
+	}
+	if !foundFile {
+		llog.Panicf("Could not find file %s in include directories\n", filePath)
+	}
+	return joinedFilePath
 }

@@ -1,3 +1,5 @@
+define ipsum dolor
+
 # Preprocessor magic: a "define" can hold another define.
 define foo(a, b) \
     define state_a(c) a -> c \
@@ -6,4 +8,4 @@ define foo(a, b) \
 
 foo(lorem, ipsum)
 main -> lorem
-ipsum
+dolor

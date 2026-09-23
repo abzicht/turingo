@@ -7,6 +7,7 @@
 include bus.tm
 include tapes.tm
 include program.tm
+include ram.tm
 include cpu_register.tm
 include alu.tm
 include jmp.tm

@@ -9,6 +9,8 @@ cpu cpu_s:alu_add -> alu alu_s:add
 cpu cpu_s:alu_sub -> alu alu_s:sub
 cpu cpu_s:alu_eq -> alu alu_s:eq
 cpu cpu_s:alu_cmp -> alu alu_s:cmp
+cpu cpu_s:alu_inc -> alu alu_s:inc
+cpu cpu_s:alu_dec -> alu alu_s:dec
 # Return:
 alu alu_s:alu_finished -> cpu cpu_s:#:L alu_s:#
 
@@ -141,7 +143,7 @@ alu_cmp alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 
 # alu alu_s:inc {
 # Increment: alu_a += 1
-# Exits with state alu_revert.
+# Exits with state alu_a_revert.
 alu alu_s:inc -> alu_inc reg_cond:# alu_s:alu_finished:R
 
 alu_inc alu_a:0 -> alu_a_revert alu_a:1
@@ -153,4 +155,22 @@ alu_inc_carry alu_a:# -> alu_inc_finish alu_a:1:R
 alu_inc_carry alu_a:1 -> alu_inc_carry alu_a:0:R
 
 alu_inc_finish -> alu_a_revert  alu_a:#:L
+# }
+
+# alu alu_s:dec {
+# Decrement: alu_a -= 1
+# Exits with state alu_a_revert.
+alu alu_s:dec -> alu_dec reg_cond:# alu_s:alu_finished:R
+
+alu_dec alu_a:1 -> alu_dec_finish alu_a:0:R
+alu_dec alu_a:# -> alu_a_revert  alu_a::L
+alu_dec alu_a:0 -> alu_dec alu_a:1:R
+
+alu_dec_finish alu_a:0 -> alu_a_revert
+alu_dec_finish alu_a:1 -> alu_a_revert
+alu_dec_finish alu_a:# -> alu_dec_finish2 alu_a::L
+alu_dec_finish2 alu_a:0 -> alu_dec_finish2 alu_a:#:L
+alu_dec_finish2 alu_a:# -> alu_dec_finish3 alu_a::R
+alu_dec_finish3 -> alu alu_s:#:L alu_a:0
+alu_dec_finish2 alu_a:1 -> alu_a_revert
 # }

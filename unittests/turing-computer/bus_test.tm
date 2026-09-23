@@ -1,5 +1,5 @@
 # Test: copy 10101 from reg_a to reg_b via bus.tm
-include bus.tm
+include cpu.tm
 
 #Entrypoint
 main -> main2 cpu_s:return:R bus_param:reg_b:L

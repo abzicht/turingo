@@ -5,6 +5,7 @@
 # cpu_ins: Current instruction
 
 include bus.tm
+include tapes.tm
 include program.tm
 include cpu_register.tm
 include alu.tm

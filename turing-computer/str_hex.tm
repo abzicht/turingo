@@ -11,15 +11,15 @@
 # str_a: # f e 1 2 # -> str_b: # 1 1 1 1  0 1 1 1  1 0 0 0  0 1 0 0 #
 
 # Entrypoint:
-cpu cpu_s:str_hex2bin -> str_hex2bin str_s:str_finished:R str_c:#
+cpu cpu_s:str_hex2bin -> str_hex2bin str_s:str_finished:R count:#
 # Return
 str_hex2bin str_a:# -> str_revert str_a::L str_b::L
 
 define macro_hex2bin(from_hex, bin1, bin2, bin3, bin4) \
-    str_hex2bin str_a:from_hex str_c:# -> str_hex2bin str_b:bin1:R str_c:1 \
-    str_hex2bin str_a:from_hex str_c:1 -> str_hex2bin str_b:bin2:R str_c:2 \
-    str_hex2bin str_a:from_hex str_c:2 -> str_hex2bin str_b:bin3:R str_c:3 \
-    str_hex2bin str_a:from_hex str_c:3 -> str_hex2bin str_b:bin4:R str_c:# str_a::R
+    str_hex2bin str_a:from_hex count:# -> str_hex2bin str_b:bin1:R count:1 \
+    str_hex2bin str_a:from_hex count:1 -> str_hex2bin str_b:bin2:R count:2 \
+    str_hex2bin str_a:from_hex count:2 -> str_hex2bin str_b:bin3:R count:3 \
+    str_hex2bin str_a:from_hex count:3 -> str_hex2bin str_b:bin4:R count:# str_a::R
 
 macro_hex2bin(0, 0, 0, 0, 0)
 macro_hex2bin(1, 1, 0, 0, 0)

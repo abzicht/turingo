@@ -9,8 +9,8 @@ main count:4 -> main str_a:H   str_b:H   count:5
 main count:5 -> cpu cpu_s:str_match count:#
 cpu cpu_s:term_match -> main count:6
 
-# Verify match (str_c = 1)
-main count:6 str_c:1 -> main count:7
+# Verify match (reg_cond = 1)
+main count:6 reg_cond:1 -> main count:7 reg_cond:#
 
 # Write HELLOELLO to str_a and HELL0ELLO to str_b (mismatch)
 main count:7  -> main str_a:O:L str_b:0:L count:8 cpu_s:term_mismatch:R
@@ -22,8 +22,8 @@ main count:11 -> main str_a:H   str_b:H   count:12
 main count:12 -> cpu cpu_s:str_match count:#
 cpu cpu_s:term_mismatch -> main count:13
 
-# Verify mismatch (str_c = 0)
-main count:13 str_c:0 -> term
+# Verify mismatch (reg_cond = 0)
+main count:13 reg_cond:0 -> term
 
 
 term

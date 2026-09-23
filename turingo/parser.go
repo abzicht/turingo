@@ -106,25 +106,6 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 		if nil != p.logger {
 			p.logger.LogLine(line)
 		}
-		{
-			// Before any parsing is done, expand the current line.
-			expandedLine, didExpansion := p.preprocessor.Expand(line)
-			if didExpansion {
-				// Line could be expanded. Then parse the expansion instead of
-				// current "line".
-				// Yes, this means that one can define a macro within another
-				// macro. Ain't that scary?
-				llog.Debugf("Preprocessor: Expanded '%s' to '%s'\n", line, expandedLine)
-				expandedScanner := bufio.NewScanner(strings.NewReader(expandedLine))
-				expandedInstructions, expandedTapeInits := p.parseSub(expandedScanner)
-				tapeInit.Join(expandedTapeInits)
-				instructions = append(instructions, expandedInstructions...)
-				continue
-			}
-		}
-		if nil != p.logger {
-			p.logger.LogExpandedLine(line)
-		}
 		if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
 			// Line starts with comment prefix. It is being ignored
 			continue
@@ -143,6 +124,25 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 			llog.Debugf("Preprocessor: Parsing '%s'. Undefining macro '%s'\n", line, fields[1])
 			p.preprocessor.Undef(fields[1])
 			continue
+		}
+		{
+			// Before any parsing is done, expand the current line.
+			expandedLine, didExpansion := p.preprocessor.Expand(line)
+			if didExpansion {
+				// Line could be expanded. Then parse the expansion instead of
+				// current "line".
+				// Yes, this means that one can define a macro within another
+				// macro. Ain't that scary?
+				llog.Debugf("Preprocessor: Expanded '%s' to '%s'\n", line, expandedLine)
+				expandedScanner := bufio.NewScanner(strings.NewReader(expandedLine))
+				expandedInstructions, expandedTapeInits := p.parseSub(expandedScanner)
+				tapeInit.Join(expandedTapeInits)
+				instructions = append(instructions, expandedInstructions...)
+				continue
+			}
+		}
+		if nil != p.logger {
+			p.logger.LogExpandedLine(line)
 		}
 		if strings.HasPrefix(fields[0], SYM_INCLUDE) {
 			// Line starts with include. Let's add the included file's

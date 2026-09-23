@@ -8,6 +8,7 @@
 cpu cpu_s:alu_add -> alu alu_s:add
 cpu cpu_s:alu_sub -> alu alu_s:sub
 cpu cpu_s:alu_eq -> alu alu_s:eq
+cpu cpu_s:alu_cmp -> alu alu_s:cmp
 # Return:
 alu alu_s:alu_finished -> cpu cpu_s:#:L alu_s:#
 
@@ -19,15 +20,24 @@ alu_revert alu_a:0 -> alu_revert alu_a::L
 alu_revert alu_a:1 -> alu_revert alu_a::L
 alu_revert alu_b:0 -> alu_revert alu_b::L
 alu_revert alu_b:1 -> alu_revert alu_b::L
-# alu_add return:
+# Return:
 alu_revert alu_a:# alu_b:# -> alu alu_s:#:L alu_a::R alu_b::R
+# }
+
+# Alu a revert: Revert position of alu_a {
+# "Walks back" alu_a tape to starting position, removes
+# current alu_s state and moves alu_s one to the left, entering state "alu".
+alu_a_revert alu_a:0 -> alu_a_revert alu_a::L
+alu_a_revert alu_a:1 -> alu_a_revert alu_a::L
+# Return:
+alu_a_revert alu_a:# -> alu alu_s:#:L alu_a::R
 # }
 
 
 # alu alu_s:add {
 # Addition: alu_a = alu_a + alu_b
 # Exits with state alu_revert.
-alu alu_s:add -> alu_add
+alu alu_s:add -> alu_add alu_s:alu_finished:R
 alu_add alu_a:0 alu_b:0 -> alu_add alu_a:0:R alu_b::R
 alu_add alu_a:# alu_b:0 -> alu_add alu_a:0:R alu_b::R
 alu_add alu_a:0 alu_b:# -> alu_add alu_a:0:R alu_b::N
@@ -53,15 +63,15 @@ alu_add_carry alu_a:1 alu_b:# -> alu_add_carry alu_a:0:R alu_b::N
 alu_add_carry alu_a:1 alu_b:1 -> alu_add_carry alu_a:1:R alu_b::R
 
 alu_add_carry alu_a:# alu_b:# -> alu_add_carry_finish alu_a:1:R
-alu_add_carry_finish          -> alu_revert alu_s:alu_finished:R alu_a:#:L alu_b::L
-alu_add       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
+alu_add_carry_finish          -> alu_revert alu_a:#:L alu_b::L
+alu_add       alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 
 # }
 
 # alu alu_s:sub {
 # Subtraction: alu_a = alu_a - alu_b
 # Exits with state alu_revert.
-alu alu_s:sub -> alu_sub
+alu alu_s:sub -> alu_sub alu_s:alu_finished:R
 alu_sub alu_a:1 alu_b:1 -> alu_sub alu_a:0:R alu_b::R
 
 alu_sub alu_a:1 alu_b:0 -> alu_sub alu_a:1:R alu_b::R
@@ -89,8 +99,8 @@ alu_sub_carry alu_a:# alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
 alu_sub_carry alu_a:1 alu_b:1 -> alu_sub alu_a:1:R alu_b::R
 
 alu_sub_carry alu_a:# alu_b:# -> alu_sub_carry_finish alu_a:1:R
-alu_sub_carry_finish          -> alu_revert alu_s:alu_finished:R alu_a:#:L alu_b::L
-alu_sub       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L
+alu_sub_carry_finish          -> alu_revert alu_a:#:L alu_b::L
+alu_sub       alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 
 # }
 
@@ -98,14 +108,49 @@ alu_sub       alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b:
 # Equals: reg_cond = (alu_a == alu_b) ? 1 : #
 # reg_cond is set to "1", iff alu_a and alu_b are equal
 # Exits with state alu_revert.
-alu alu_s:eq -> alu_equal reg_cond:#
+alu alu_s:eq -> alu_equal reg_cond:# alu_s:alu_finished:R
 
 alu_equal alu_a:1 alu_b:1 -> alu_equal alu_a::R alu_b::R
 alu_equal alu_a:0 alu_b:0 -> alu_equal alu_a::R alu_b::R
-alu_equal alu_a:1 alu_b:0 -> alu_revert alu_s:alu_finished:R reg_cond:#
-alu_equal alu_a:0 alu_b:1 -> alu_revert alu_s:alu_finished:R reg_cond:#
-alu_equal alu_a:#         -> alu_revert alu_s:alu_finished:R reg_cond:# alu_a::L
-alu_equal alu_b:#         -> alu_revert alu_s:alu_finished:R reg_cond:# alu_b::L
+alu_equal alu_a:1 alu_b:0 -> alu_revert reg_cond:#
+alu_equal alu_a:0 alu_b:1 -> alu_revert reg_cond:#
+alu_equal alu_a:#         -> alu_revert reg_cond:# alu_a::L
+alu_equal alu_b:#         -> alu_revert reg_cond:# alu_b::L
 
-alu_equal alu_a:# alu_b:# -> alu_revert alu_s:alu_finished:R alu_a::L alu_b::L reg_cond:1
+alu_equal alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L reg_cond:1
+# }
+
+# alu alu_s:cmp {
+# Compare: reg_cond = (alu_a == alu_b) ? # : (alu_a > alu_b) ? 1 : -1
+# Exits with state alu_revert.
+alu alu_s:cmp -> alu_cmp reg_cond:# alu_s:alu_finished:R
+
+alu_cmp alu_a:1 alu_b:1 -> alu_cmp alu_a::R alu_b::R
+alu_cmp alu_a:0 alu_b:0 -> alu_cmp alu_a::R alu_b::R
+alu_cmp alu_a:1 alu_b:0 -> alu_cmp alu_a::R alu_b::R reg_cond:1
+alu_cmp alu_a:0 alu_b:1 -> alu_cmp alu_a::R alu_b::R reg_cond:-1
+
+alu_cmp alu_a:# alu_b:1 -> alu_revert reg_cond:-1 alu_a::L
+alu_cmp alu_a:# alu_b:0 -> alu_revert reg_cond:-1 alu_a::L
+
+alu_cmp alu_a:1 alu_b:# -> alu_revert reg_cond:1 alu_b::L
+alu_cmp alu_a:0 alu_b:# -> alu_revert reg_cond:1 alu_b::L
+
+alu_cmp alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
+# }
+
+# alu alu_s:inc {
+# Increment: alu_a += 1
+# Exits with state alu_revert.
+alu alu_s:inc -> alu_inc reg_cond:# alu_s:alu_finished:R
+
+alu_inc alu_a:0 -> alu_a_revert alu_a:1
+alu_inc alu_a:# -> alu_inc_finish  alu_a:0:R
+alu_inc alu_a:1 -> alu_inc_carry alu_a:0:R
+
+alu_inc_carry alu_a:0 -> alu_a_revert alu_a:1
+alu_inc_carry alu_a:# -> alu_inc_finish alu_a:1:R
+alu_inc_carry alu_a:1 -> alu_inc_carry alu_a:0:R
+
+alu_inc_finish -> alu_a_revert  alu_a:#:L
 # }

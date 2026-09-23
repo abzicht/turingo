@@ -17,16 +17,16 @@ str_revert_b str_b:# -> str str_s:#:L str_b::R
 
 # String match {
 # Entrypoint
-cpu cpu_s:str_match -> str_match str_s:str_finished:R str_c:#
+cpu cpu_s:str_match -> str_match str_s:str_finished:R reg_cond:#
 # Return
-# No match (str_c = 0)
-str_match                 -> str_revert                   str_c:0
-# str_a terminates early. No match (str_c = 0)
-str_match str_a:#         -> str_revert str_a::L          str_c:0
-# str_b terminates early. No match (str_c = 0)
-str_match str_b:#         -> str_revert str_b::L          str_c:0
-# str_a and str_b terminated. Match (str_c = 1)!
-str_match str_a:# str_b:# -> str_revert str_a::L str_b::L str_c:1
+# No match (reg_cond = 0)
+str_match                 -> str_revert                   reg_cond:0
+# str_a terminates early. No match (reg_cond = 0)
+str_match str_a:#         -> str_revert str_a::L          reg_cond:0
+# str_b terminates early. No match (reg_cond = 0)
+str_match str_b:#         -> str_revert str_b::L          reg_cond:0
+# str_a and str_b terminated. Match (reg_cond = 1)!
+str_match str_a:# str_b:# -> str_revert str_a::L str_b::L reg_cond:1
 
 define macro_str_match(value) str_match str_a:value str_b:value -> str_match str_a::R str_b::R
 macro_str_match(0)

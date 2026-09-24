@@ -1,5 +1,5 @@
 include cpu.tm
-# Write 0x94EF to str_a
+// Write 0x94EF to str_a
 str_a:F:L
 str_a:E:L
 str_a:4:L
@@ -10,7 +10,7 @@ cpu_s:term:R
 main -> cpu cpu_s:str_hex2bin
 cpu cpu_s:term -> match_bin
 
-# Verify binary result (expected: 1001 0010 0111 1111 #)
+// Verify binary result (expected: 1001 0010 0111 1111 #)
 
 define macro_match_bin(count_from, count_to, value) match_bin count:count_from str_b:value -> match_bin str_b::R count:count_to
 macro_match_bin(#, 1, 1)

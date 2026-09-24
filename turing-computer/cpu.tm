@@ -1,8 +1,9 @@
-# States:
-# cpu: main state. Nearly everything else is a sub state
-# Tapes:
-# cpu_s: Primary sub state. Tape records current CPU state
-# cpu_ins: Current instruction
+/* States:
+ * cpu: main state. Nearly everything else is a sub state
+ * Tapes:
+ * cpu_s: Primary sub state. Tape records current CPU state
+ * cpu_ins: Current instruction
+ */
 
 include bus.tm
 include tapes.tm
@@ -15,9 +16,10 @@ include str.tm
 include str_hex.tm
 
 
-# instruction todos:
-# see LC-3
-# cmp compare
-# le lessequal
-# eq equal
-# add turing-machines as unittests, add to makefile target test
+/* instruction TODO:
+ * see LC-3
+ * cmp compare
+ * le lessequal
+ * eq equal
+ * add turing-machines as unittests, add to makefile target test
+ */

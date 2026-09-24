@@ -1,24 +1,23 @@
-# Tapes:
-# program: Instructions, separated by placeholder ";"
-# Entrypoint: cpu cpu_s:program_read_ins.
-# In case of program having an empty cell, revert to the previous state in
-# cpu_s. This is supposed to terminate the program
+/* Tapes:
+ * program: Instructions, separated by placeholder ";"
+ * Entrypoint: cpu cpu_s:program_read_ins.
+ * In case of program having an empty cell, revert to the previous state in
+ * cpu_s. This is supposed to terminate the program
+ */
 cpu cpu_s:program_read_ins cpu_ins:# program:# -> cpu cpu_s::L
 
-# Skip ";" if no instruction is currently set
+// Skip ";" if no instruction is currently set
 cpu cpu_s:program_read_ins cpu_ins:# program:; -> cpu program::R
 
-# Generic helper: Store program_finish_ins in cpu_s and move tape head to the right
+// Generic helper: Store program_finish_ins in cpu_s and move tape head to the right
 cpu cpu_s:program_exec_ins -> cpu_exec_ins cpu_s:program_finish_ins:R
 cpu_exec_ins cpu_ins:add -> cpu cpu_s:alu_add
 cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
 
-
-
-# Read instruction ADD/SUB {
-# Syntax: "add b a ;" = "a <- b + a"
-#         "sub b a ;" = "a <- a - b"
+// Read instruction ADD/SUB {
+// Syntax: "add b a ;" = "a <- b + a"
+//         "sub b a ;" = "a <- a - b"
 cpu cpu_s:program_read_ins program:add       -> cpu cpu_ins:add cpu_s:program_read_alu_b program::R
 cpu cpu_s:program_read_ins program:sub       -> cpu cpu_ins:sub cpu_s:program_read_alu_b program::R
 
@@ -37,18 +36,18 @@ macro_program_addsub(reg_c)
 undef macro_program_addsub
 
 cpu cpu_s:program_finish_ins_2 -> cpu cpu_s:program_read_ins program::R cpu_ins:#
-# }
+// }
 
-# Read instruction EQ {
-# Syntax: "eq b a ;" = "reg_cond <- (a == b) ? 1 : 0"
+// Read instruction EQ {
+// Syntax: "eq b a ;" = "reg_cond <- (a == b) ? 1 : 0"
 cpu cpu_s:program_read_ins program:eq -> cpu cpu_ins:eq cpu_s:program_read_alu_b program::R
 
 cpu cpu_s:program_finish_ins   cpu_ins:eq -> cpu cpu_s:program_read_ins program::R cpu_ins:#
-# }
+// }
 
-# Read instruction BRlz/BRrz/BRlp/BRrp {
-# Branch left or right (similar to jmp) depending on current value of reg_cond
-# (z: zero(=#), p: positive(=1)).
+// Read instruction BRlz/BRrz/BRlp/BRrp {
+// Branch left or right (similar to jmp) depending on current value of reg_cond
+// (z: zero(=#), p: positive(=1)).
 define macro_cpu_branch_entry(branch_ins, cond_val, cpu_ins_val) \
     cpu cpu_s:program_read_ins program:branch_ins reg_cond:cond_val -> cpu cpu_ins:cpu_ins_val cpu_s:jmp_read_label program::R \
     cpu cpu_s:program_read_ins program:branch_ins                   -> cpu reg_cond:# cpu_ins:skip_label program::R
@@ -57,23 +56,24 @@ macro_cpu_branch_entry(brrp, 1, jmpr)
 macro_cpu_branch_entry(brlz, #, jmpl)
 macro_cpu_branch_entry(brrz, #, jmpr)
 undef macro_cpu_branch_entry
-# }
+// }
 
-# Read label {
-# Syntax: label LABEL ;
-# LABEL may be any string.
-# Labels are actually being ignored within this state. They are only relevant
-# when reading e.g. Call / Jmp instructions.
-# For Call / Jmp to work, dedicated transitions must be defined for all labels.
+/* Read label {
+ * Syntax: label LABEL ;
+ * LABEL may be any string.
+ * Labels are actually being ignored within this state. They are only relevant
+ * when reading e.g. Call / Jmp instructions.
+ * For Call / Jmp to work, dedicated transitions must be defined for all labels.
+ */
 cpu cpu_s:program_read_ins program:label -> cpu cpu_ins:skip_label program::R
-# skip the label value
+// skip the label value
 cpu cpu_s:program_read_ins cpu_ins:skip_label -> cpu cpu_ins:# program::R
-# Expect ";" thereafter
-# }
+// Expect ";" thereafter
+// }
 
-# Read instruction JMP {
-# jump to direction left
+// Read instruction JMP {
+// jump to direction left
 cpu cpu_s:program_read_ins program:jmpl -> cpu cpu_ins:jmpl cpu_s:jmp_read_label program::R
-# jump to direction right
+// jump to direction right
 cpu cpu_s:program_read_ins program:jmpr -> cpu cpu_ins:jmpr cpu_s:jmp_read_label program::R
-# }
+// }

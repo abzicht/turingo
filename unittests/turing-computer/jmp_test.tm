@@ -1,17 +1,18 @@
 include cpu.tm
 
-# Test jmp to labels
-# Program represents a loop that increments reg_a until it matches reg_c and
-# then exits the loop.
+/* Test jmp to labels
+ * Program represents a loop that increments reg_a until it matches reg_c and
+ * then exits the loop.
 
-# Program:
-# add reg_b reg_a;
-# label LABEL_LOOP;
-# add reg_b reg_a;
-# eq reg_a reg_c;
-# brrp LABEL_FINISHED;
-# jmpl LABEL_LOOP;
-# label LABEL_FINISHED;
+ * Program:
+ * add reg_b reg_a;
+ * label LABEL_LOOP;
+ * add reg_b reg_a;
+ * eq reg_a reg_c;
+ * brrp LABEL_FINISHED;
+ * jmpl LABEL_LOOP;
+ * label LABEL_FINISHED;
+ */
 program:;:L
 program:LABEL_FINISHED:L
 program:label:L
@@ -36,6 +37,7 @@ program:;:L
 program:reg_a:L
 program:reg_b:L
 program:add
+
 
 reg_a:0
 reg_b:1

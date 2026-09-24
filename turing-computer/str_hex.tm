@@ -1,18 +1,19 @@
-# Enter state str with command in tape str_s.
-#
-# Enter state "cpu cpu_s:str_hex2bin" for conversion of hex-nibbles(!) (not
-# bytes) to binary.
-# str will exit by removing the current cpu_s state and moving the head of
-# cpu_s one to the left.
+/* Enter state str with command in tape str_s.
+ *
+ * Enter state "cpu cpu_s:str_hex2bin" for conversion of hex-nibbles(!) (not
+ * bytes) to binary.
+ * str will exit by removing the current cpu_s state and moving the head of
+ * cpu_s one to the left.
 
-# Hex 2 Bin {
-# Writes hex vstre in str_a to str_b.
-# Example:
-# str_a: # f e 1 2 # -> str_b: # 1 1 1 1  0 1 1 1  1 0 0 0  0 1 0 0 #
+ * Hex 2 Bin {
+ * Writes hex vstre in str_a to str_b.
+ * Example:
+ * str_a: # f e 1 2 # -> str_b: # 1 1 1 1  0 1 1 1  1 0 0 0  0 1 0 0 #
+ */
 
-# Entrypoint:
+// Entrypoint:
 cpu cpu_s:str_hex2bin -> str_hex2bin str_s:str_finished:R count:#
-# Return
+// Return
 str_hex2bin str_a:# -> str_revert str_a::L str_b::L
 
 define macro_hex2bin(from_hex, bin1, bin2, bin3, bin4) \
@@ -39,4 +40,4 @@ macro_hex2bin(E, 0, 1, 1, 1)
 macro_hex2bin(F, 1, 1, 1, 1)
 undef macro_hex2bin
 
-# }
+// }

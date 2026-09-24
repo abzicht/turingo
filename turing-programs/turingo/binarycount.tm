@@ -1,22 +1,25 @@
-# Binary Count
-# ------------
-# Increments number in working tape "b" without terminating.
-# Entrypoint: State "countbinary"
+/* Binary Count
+ * ------------
+ * Increments number in working tape "b" without terminating.
+ * Entrypoint: State "countbinary"
+ */
 
 countbinary -> increment
 
-# Add 1 to the front of the number
+// Add 1 to the front of the number
 increment b:# -> propagate b:1:L
-# Increment 0 to 1 and set all previous bits to 0
+// Increment 0 to 1 and set all previous bits to 0
 increment b:0 -> propagate b:1:L
-# Skip over a bit with value 1
+// Skip over a bit with value 1
 increment b:1 -> increment b::R
-# Set all previous bits to 0
+// Set all previous bits to 0
 propagate b:1 -> propagate b:0:L
-# Reached end of the number. Switch back to incrementing
+// Reached end of the number. Switch back to incrementing
 propagate b:# -> increment b::R
-# ------------
-# Binary Count
+/*
+ * ------------
+ * Binary Count
+*/
 
-# Program entry
+// Program entry
 main -> countbinary

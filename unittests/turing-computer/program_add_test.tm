@@ -1,8 +1,9 @@
-# Test: Run instruction "add reg_b reg_a" on reg_b=110, reg_a=1101 and verify
-# that result is reg_a=0111 (all little-endian).
+/* Test: Run instruction "add reg_b reg_a" on reg_b=110, reg_a=1101 and verify
+ * that result is reg_a=0111 (all little-endian).
+ */
 include cpu.tm
 
-# program: (head) add reg_b reg_a ;
+// program: (head) add reg_b reg_a ;
 program:;:L
 program:reg_a:L
 program:reg_b:L
@@ -20,10 +21,10 @@ reg_b:1
 cpu_s:return:R
 cpu_s:program_read_ins
 
-# Entrypoint
+// Entrypoint
 main -> cpu count:#
 
-# Verification
+// Verification
 cpu cpu_s:return -> assert_reg_a
 assert_reg_a count:# reg_a:0 -> assert_reg_a count:1 reg_a::R
 assert_reg_a count:1 reg_a:1 -> assert_reg_a count:2 reg_a::R

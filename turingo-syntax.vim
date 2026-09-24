@@ -31,7 +31,16 @@ syntax match turingoSpecial /:\zs[LRN]\ze\%(\s\|$\)/
 syntax match turingoOperator /->/
 
 " Lines beginning with #, optionally preceded by whitespace
-syntax match turingoComment /^\s*#.*/
+syntax match turingoComment /\/\/.*$/
+" Block comments
+syntax region turingoBlockComment
+      \ start=/\/\*/
+      \ end=/\*\//
+      \ keepend
+      \ contains=turingoTodo
+
+" TODO and FIXME highlighting inside comments
+syntax keyword turingoTodo TODO FIXME contained
 
 " Include directive:
 "   include file.tm
@@ -45,8 +54,10 @@ highlight default link turingoString     String
 highlight default link turingoSpecial    Special
 highlight default link turingoOperator   Operator
 highlight default link turingoComment    Comment
+highlight default link turingoBlockComment    Comment
 highlight default link turingoIncludeKeyword Include
 highlight default link turingoIncludeFile    String
+highlight default link turingoTodo Todo
 
 
 let b:current_syntax = "turingo"

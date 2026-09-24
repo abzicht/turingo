@@ -271,7 +271,7 @@ func readLogicalLine(scanner *bufio.Scanner) (string, bool) {
 			continue
 		}
 
-		parts = append(parts, line)
+		parts = append(parts, trimmed)
 		break
 	}
 

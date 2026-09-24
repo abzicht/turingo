@@ -1,4 +1,4 @@
-# Central macro for registering same functionality for multiple tapes
+// Central macro for registering same functionality for multiple tapes
 
 define macro_tape_register(tape_x) macro_bus_register_tape(tape_x)
 

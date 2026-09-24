@@ -27,11 +27,13 @@ import (
 )
 
 const (
-	SYM_INITIALSTATE   = TuringStateID("main")
-	SYM_COMMENT_PREFIX = "#"
-	SYM_INCLUDE        = "include"
-	SYM_DEFINE         = "define"
-	SYM_UNDEF          = "undef"
+	SYM_INITIALSTATE         = TuringStateID("main")
+	SYM_COMMENT_LINE_PREFIX  = "//"
+	SYM_COMMENT_BLOCK_PREFIX = "/*"
+	SYM_COMMENT_BLOCK_SUFFIX = "*/"
+	SYM_INCLUDE              = "include"
+	SYM_DEFINE               = "define"
+	SYM_UNDEF                = "undef"
 )
 
 type ParserLogger[F CellValue] interface {
@@ -105,10 +107,6 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 		}
 		if nil != p.logger {
 			p.logger.LogLine(line)
-		}
-		if strings.HasPrefix(fields[0], SYM_COMMENT_PREFIX) {
-			// Line starts with comment prefix. It is being ignored
-			continue
 		}
 		if strings.HasPrefix(fields[0], SYM_DEFINE) {
 			// Parse a macro
@@ -241,10 +239,26 @@ func readLogicalLine(scanner *bufio.Scanner) (string, bool) {
 
 	line := scanner.Text()
 	var parts []string
+	var isInBlockComment bool = false
 
 	for {
-		trimmed := strings.TrimRightFunc(line, unicode.IsSpace)
+		// Remove any block comment
+		trimmed := strings.TrimFunc(line, unicode.IsSpace)
+		trimmed, isInBlockComment = removeBlockComments(trimmed, isInBlockComment)
+		if isInBlockComment {
+			// Remove the continuation backslash.
+			parts = append(parts, trimmed)
 
+			if !scanner.Scan() {
+				llog.Panic("unterminated multiline directive")
+			}
+
+			line = scanner.Text()
+			continue
+		}
+
+		// Line suffix that starts with comment prefix is being ignored
+		trimmed = strings.Split(trimmed, SYM_COMMENT_LINE_PREFIX)[0]
 		if strings.HasSuffix(trimmed, `\`) {
 			// Remove the continuation backslash.
 			parts = append(parts, strings.TrimSuffix(trimmed, `\`))
@@ -262,6 +276,39 @@ func readLogicalLine(scanner *bufio.Scanner) (string, bool) {
 	}
 
 	return strings.Join(parts, "\n"), false
+}
+
+// removeBlockComments removes non-nested block comments delimited by /* and */.
+// An unterminated comment is removed through the end of the string.
+func removeBlockComments(s string, isInComment bool) (string, bool) {
+	var result strings.Builder
+	result.Grow(len(s))
+
+	for {
+		if !isInComment {
+			start := strings.Index(s, SYM_COMMENT_BLOCK_PREFIX)
+			if start == -1 {
+				result.WriteString(s)
+				break
+			}
+			// Keep the text before the comment.
+			result.WriteString(s[:start])
+			// Remove everything through the closing delimiter.
+			s = s[start+2:]
+			isInComment = true
+		}
+
+		if isInComment {
+			end := strings.Index(s, SYM_COMMENT_BLOCK_SUFFIX)
+			if end == -1 {
+				break
+			}
+			s = s[end+2:]
+			isInComment = false
+		}
+	}
+
+	return result.String(), isInComment
 }
 
 // Search includeDirs for a given file and return the joined path

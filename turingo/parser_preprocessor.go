@@ -5,6 +5,12 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+
+	"github.com/abzicht/llog"
+)
+
+const (
+	MaxExpandRecursion = 100
 )
 
 type Macro struct {
@@ -73,8 +79,13 @@ func (p *Preprocessor) Undef(name string) {
 // happened.
 func (p *Preprocessor) Expand(text string) (string, bool) {
 	didExpand := false // tracks, if we did any expansion at all.
+	recursionCount := 0
 	for {
 		changed := false
+		if recursionCount >= MaxExpandRecursion {
+			llog.Panicf("Preprocessor hit max. recursion limit for macro expansion (%d) while trying to expand text: %s", MaxExpandRecursion, text)
+		}
+		recursionCount++
 		var result strings.Builder
 
 		for i := 0; i < len(text); {

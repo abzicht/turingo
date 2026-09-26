@@ -11,6 +11,11 @@ cpu cpu_s:jmp_search_label -> jmp_search jmp_s:#
 
 jmp_search cpu_ins:jmpl -> jmp_search program::L
 jmp_search cpu_ins:jmpr -> jmp_search program::R
+
+jmp_search cpu_ins:jmpl program:; -> cpu_pc_dec cpu_s:jmp_pc_return:R program::L
+jmp_search cpu_ins:jmpr program:; -> cpu_pc_inc cpu_s:jmp_pc_return:R program::R
+cpu cpu_s:jmp_pc_return -> jmp_search
+
 // jmp_s:skip: Skips whatever value is in program. Useful for skipping matches
 // that turn out as not being a valid label instruction.
 jmp_search cpu_ins:jmpl jmp_s:skip -> jmp_search program::L jmp_s:#
@@ -31,7 +36,7 @@ jmp_is_ins jmp_s:#         program:label -> jmp_is_ins program::R jmp_s:skip_lab
 jmp_is_ins jmp_s:skip_label -> jmp_finish program::R jmp_s:#
 
 // Return
-jmp_finish program:;     -> cpu cpu_s:program_read_ins cpu_ins:# jmp_label:# jmp_s:# program::R
+jmp_finish program:;     -> cpu_pc_inc cpu_s:program_read_ins:R cpu_ins:# jmp_label:# jmp_s:# reg_cond:# program::R
 // }
 
 /* Preproc {

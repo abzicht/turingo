@@ -23,16 +23,32 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/abzicht/turingo/turingo"
 	"github.com/gdamore/tcell/v2"
 )
 
+const (
+	SYM_TERM_CMD_BREAK   = "break"
+	SYM_TERM_CMD_UNBREAK = "unbreak"
+	SYM_TERM_CMD_TAPE    = "tape"
+	SYM_TERM_CMD_INPUT   = "in"
+	SYM_TERM_CMD_HELP    = "help"
+	TERM_HELP_MSG        = `Use ":" with the following commands:
+:break {state}           Register breakpoint for the given Turing state
+:unbreak {state}         Remove breakpoint
+:in {value}...           Append Write one or multiple values to the "in" tape without moving its head
+:tape {name}             Report the current cell value of the tape with the given name
+:tape {name} {value}     Write the value to the current cell of the tape with the given name`
+)
+
 type TermState[F turingo.CellValue] struct {
 	screen         tcell.Screen
 	stepInterval   time.Duration
 	tm             *turingo.TuringMachine[F]
+	parseInputF    turingo.ValParserFn[F]
 	style          tcell.Style
 	styleHighlight tcell.Style
 	styleEmpty     tcell.Style
@@ -43,20 +59,23 @@ type TermState[F turingo.CellValue] struct {
 	isManual       bool
 	terminated     bool
 	illegalState   bool
+	breakpoints    map[turingo.TuringStateID]bool
 }
 
-func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int) *TermState[F] {
+func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int, parseInputF turingo.ValParserFn[F]) *TermState[F] {
 	t := new(TermState[F])
 	t.screen = screen
 	t.stepInterval = stepInterval
 	t.tm = tm
 	t.cellSize = cellSize
+	t.parseInputF = parseInputF
 	t.style = tcell.StyleDefault.Foreground(tcell.ColorWhite)
 	t.styleHighlight = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorYellow)
 	t.styleEmpty = tcell.StyleDefault.Foreground(tcell.ColorGray)
 	t.offsetKey = 0
 	t.offsetValue = 22
 	t.isManual = true
+	t.breakpoints = make(map[turingo.TuringStateID]bool, 0)
 	return t
 }
 
@@ -138,10 +157,10 @@ func (t *TermState[F]) renderScreen() {
 		}
 		drawTexts(t.screen, t.offsetKey, termLine,
 			textStyled{text: "Turing Machine Viewer (Space=", style: &t.style},
-			textStyled{text: "manual", style: styleManual},
-			textStyled{text: ", A=", style: &t.style},
-			textStyled{text: "automatic", style: styleAutomatic},
-			textStyled{text: ", +/-=increase/decrease speed, :{string}<ENTER>=Write string to input tape, Esc/Q/Ctrl-C=quit)", style: &t.style},
+			textStyled{text: "step", style: styleManual},
+			textStyled{text: ", C=", style: &t.style},
+			textStyled{text: "continue", style: styleAutomatic},
+			textStyled{text: ", +/-=increase/decrease speed, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
 		)
 	}
 	termLine += 2
@@ -186,9 +205,61 @@ func (t *TermState[F]) renderScreen() {
 	termLine += 2
 
 	// Footer
-	drawText(t.screen, t.offsetKey, termLine, &t.style, t.footer)
+	for line := range strings.Lines(t.footer) {
+		drawText(t.screen, t.offsetKey, termLine, &t.style, line)
+		termLine += 1
+	}
 
 	t.screen.Show()
+}
+
+func (t *TermState[F]) registerBreakpoint(b turingo.TuringStateID) {
+	t.breakpoints[b] = true
+	t.footer = fmt.Sprintf("Registered breakpoint %s.", b)
+}
+
+func (t *TermState[F]) removeBreakpoint(b turingo.TuringStateID) {
+	if _, ok := t.breakpoints[b]; !ok {
+		t.footer = fmt.Sprintf("Breakpoint %s not found.", b)
+		return
+	}
+	delete(t.breakpoints, b)
+	t.footer = fmt.Sprintf("Removed breakpoint %s.", b)
+}
+
+func (t *TermState[F]) handleCommand(cmd string) {
+	fields := strings.Fields(cmd)
+	if strings.HasPrefix(fields[0], SYM_TERM_CMD_BREAK) {
+		t.registerBreakpoint(turingo.TuringStateID(fields[1]))
+	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_UNBREAK) {
+		t.removeBreakpoint(turingo.TuringStateID(fields[1]))
+	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_INPUT) {
+		for _, value := range fields[1:] {
+			t.tm.WriteInput(t.parseInputF(value))
+		}
+	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_TAPE) {
+		if len(fields) < 2 {
+			t.footer = fmt.Sprint("Tape command is missing tape name.")
+		}
+		tape := t.tm.GetTape(turingo.TapeID(fields[1]))
+		if len(fields) >= 3 {
+			// Value is provided -> write it
+			tape.WriteValue(t.parseInputF(fields[2]))
+		} else {
+			// No value is provided -> report current value
+			t.footer = fmt.Sprintf("Tape %s: %s", fields[1], tape.Read().String())
+		}
+	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_HELP) {
+		t.footer = fmt.Sprint(TERM_HELP_MSG)
+	} else {
+		t.footer = fmt.Sprintf("Unknown command: %s.", cmd)
+	}
+}
+func (t *TermState[F]) handleTuringState(state *turingo.TuringState[F]) {
+	if _, ok := t.breakpoints[state.ID()]; ok {
+		t.footer = fmt.Sprintf("Hit breakpoint in state %s.", state.ID())
+		t.isManual = true
+	}
 }
 
 // Create a new terminal-bound Turing Machine simulation.
@@ -203,7 +274,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 		panic(fmt.Sprintf("Failed to init screen: %v", err))
 	}
 	defer screen.Fini()
-	termState := NewTermState[F](screen, 200*time.Millisecond, tm, cellSize)
+	termState := NewTermState[F](screen, 200*time.Millisecond, tm, cellSize, parseInputF)
 
 	tm.WithStateLogger(NewTermStateLogger[F](termState))
 
@@ -240,6 +311,9 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 			// In case of program stop, switch to manual
 			termState.isManual = true
 		}
+		if stdinStateIsCmd {
+			termState.footer = ""
+		}
 		select {
 		case ev := <-evtCh:
 			switch tev := ev.(type) {
@@ -254,7 +328,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 				case tcell.KeyEnter:
 					if !stdinStateIsCmd {
 						termState.footer = ""
-						tm.WriteInput(parseInputF(stdinString))
+						termState.handleCommand(stdinString)
 						stdinStateIsCmd = true
 						termState.prepareScreen()
 						termState.renderScreen()
@@ -284,7 +358,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 							ticker.Reset(termState.stepInterval)
 							termState.prepareScreen()
 							termState.renderScreen()
-						case 'a', 'A':
+						case 'c', 'C':
 							termState.isManual = false
 						case 'q', 'Q':
 							screen.Fini()
@@ -301,7 +375,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 							termState.renderScreen()
 						case ':':
 							stdinString = ""
-							termState.footer += ": "
+							termState.footer += ":"
 							stdinStateIsCmd = false
 							termState.prepareScreen()
 							termState.renderScreen()
@@ -317,7 +391,9 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 			if !termState.isManual {
 				// auto-step if not halted
 				termState.prepareScreen()
-				_, termState.terminated, termState.illegalState = tm.ClockCycle()
+				var currentState *turingo.TuringState[F]
+				currentState, termState.terminated, termState.illegalState = tm.ClockCycle()
+				termState.handleTuringState(currentState)
 				termState.renderScreen()
 			}
 		}

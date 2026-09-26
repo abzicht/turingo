@@ -7,7 +7,7 @@
 cpu cpu_s:program_read_ins cpu_ins:# program:# -> cpu cpu_s::L
 
 // Skip ";" if no instruction is currently set
-cpu cpu_s:program_read_ins cpu_ins:# program:; -> cpu program::R
+cpu cpu_s:program_read_ins cpu_ins:# program:; -> cpu_pc_inc cpu_s::R program::R
 
 // Generic helper: Store program_finish_ins in cpu_s and move tape head to the right
 cpu cpu_s:program_exec_ins -> cpu_exec_ins cpu_s:program_finish_ins:R

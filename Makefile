@@ -9,7 +9,7 @@ go_files=$(wildcard ./*.go ./**/*.go)
 BUILDLDFLAGS=-s -w
 
 TM_UNITTESTS=$(wildcard unittests/*.tm unittests/**/*.tm)
-TM_UNITTEST_INCLUDE_FLAGS= -I ./unittests -I ./turing-computer -I ./turing-programs/turingo
+TM_UNITTEST_INCLUDE_FLAGS= -I ./turing-computer -I ./turing-programs/turingo
 TM_UNITTEST_RESULTS_PASS=$(patsubst unittests/%.tm,$(testresultdir)/%.pass,$(TM_UNITTESTS))
 TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTEST_RESULTS_PASS))
 

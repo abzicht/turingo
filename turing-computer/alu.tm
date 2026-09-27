@@ -8,10 +8,12 @@
 // Entrypoint:
 cpu cpu_s:alu_add -> alu alu_s:add
 cpu cpu_s:alu_sub -> alu alu_s:sub
-cpu cpu_s:alu_eq -> alu alu_s:eq
+cpu cpu_s:alu_eq  -> alu alu_s:eq
 cpu cpu_s:alu_cmp -> alu alu_s:cmp
 cpu cpu_s:alu_inc -> alu alu_s:inc
 cpu cpu_s:alu_dec -> alu alu_s:dec
+cpu cpu_s:alu_not -> alu alu_s:not
+cpu cpu_s:alu_xor -> alu alu_s:xor
 // Return:
 alu alu_s:alu_finished -> cpu cpu_s:#:L alu_s:#
 
@@ -181,4 +183,32 @@ alu_dec_finish2 alu_a:0 -> alu_dec_finish2 alu_a:#:L
 alu_dec_finish2 alu_a:# -> alu_dec_finish3 alu_a::R
 alu_dec_finish3 -> alu alu_s:#:L alu_a:0
 alu_dec_finish2 alu_a:1 -> alu_a_revert
+// }
+
+/* alu alu_s:not {
+ * Invert: alu_a ^= 0b11...1
+ * Exits with state alu_a_revert.
+ */
+alu alu_s:not -> alu_not reg_cond:# alu_s:alu_finished:R
+
+alu_not alu_a:1 -> alu_not alu_a:0:R
+alu_not alu_a:0 -> alu_not alu_a:1:R
+alu_not alu_a:# -> alu_a_revert alu_a::L
+// }
+
+/* alu alu_s:xor {
+ * Invert: alu_a ^= alu_b
+ * Exits with state alu_a_revert.
+ */
+alu alu_s:xor -> alu_xor reg_cond:# alu_s:alu_finished:R
+
+alu_xor alu_a:1 alu_b:1 -> alu_xor alu_a:0:R alu_b::R
+alu_xor alu_a:0 alu_b:0 -> alu_xor alu_a:0:R alu_b::R
+alu_xor alu_a:0 alu_b:1 -> alu_xor alu_a:1:R alu_b::R
+alu_xor alu_a:1 alu_b:0 -> alu_xor alu_a:1:R alu_b::R
+alu_xor alu_a:# alu_b:0 -> alu_xor alu_a:0:R alu_b::R
+alu_xor alu_a:# alu_b:1 -> alu_xor alu_a:1:R alu_b::R
+alu_xor alu_a:0 alu_b:# -> alu_xor alu_a:0:R
+alu_xor alu_a:1 alu_b:# -> alu_xor alu_a:1:R
+alu_xor alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 // }

@@ -1,10 +1,20 @@
-// RAM: a big chunk of memory
+/* RAM: a big chunk of memory
+ * This file holds operations for moving, modifying, and reading RAM.
+ */
+
+/* TODO: READ, WRITE RAM */
 
 // ram_goto: absolute address is present in tape ram_a and requires conversion to relative offset using current ram address.
 cpu cpu_s:ram_goto -> ram_cmp_addr count:# cpu_s:ram_copy_a_finished:R
 // Return:
 ram_finished -> cpu cpu_s:#:L
 
+/* ram_goto
+ * Moves ram_memory tape until address (ram_addr) matches ram_a.
+ * Entered with "ram_cmp_addr count:#".
+ * Returns to state "ram_finished".
+ * {
+ */
 // copy ram_a to alu_b and ram_addr to alu_a
 ram_cmp_addr count:# -> cpu cpu_s:bus_copy bus_from:ram_a bus_to:alu_b
 cpu cpu_s:ram_copy_a_finished -> ram_cmp_addr count:1 cpu_s:ram_copy_addr_finished:R
@@ -30,3 +40,5 @@ ram_search count:1 ram_dir:right -> cpu cpu_s:alu_inc ram_memory::R
 ram_search count:1 ram_dir:left -> cpu cpu_s:alu_dec ram_memory::L
 // afterwards, compare ram_a and ram_addr again
 cpu cpu_s:ram_incdec_finished -> ram_cmp_addr count:2
+
+/* } */

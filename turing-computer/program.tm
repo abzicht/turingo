@@ -9,11 +9,14 @@ cpu cpu_s:program_read_ins cpu_ins:# program:# -> cpu cpu_s::L
 // Skip ";" if no instruction is currently set
 cpu cpu_s:program_read_ins cpu_ins:# program:; -> cpu_pc_inc cpu_s::R program::R
 
-// Generic helper: Store program_finish_ins in cpu_s and move tape head to the right
+// Generic helper: Store program_finish_ins in cpu_s and move tape head to the
+// right. Then run the currently set instruction of cpu_ins
+// Handler should then define a transition for cpu cpu_s:program_finish_ins cpu_ins:...
 cpu cpu_s:program_exec_ins -> cpu_exec_ins cpu_s:program_finish_ins:R
 cpu_exec_ins cpu_ins:add -> cpu cpu_s:alu_add
 cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
+cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
 
 // Read instruction ADD/SUB {
 // Syntax: "add b a ;" = "a <- b + a"
@@ -33,16 +36,18 @@ define macro_program_addsub(tape) \
 macro_program_addsub(reg_a)
 macro_program_addsub(reg_b)
 macro_program_addsub(reg_c)
+macro_program_addsub(reg_pc)
 undef macro_program_addsub
 
-cpu cpu_s:program_finish_ins_2 -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+cpu cpu_s:program_finish_ins_2 cpu_ins:add -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+cpu cpu_s:program_finish_ins_2 cpu_ins:sub -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 
 // Read instruction EQ {
 // Syntax: "eq b a ;" = "reg_cond <- (a == b) ? 1 : 0"
 cpu cpu_s:program_read_ins program:eq -> cpu cpu_ins:eq cpu_s:program_read_alu_b program::R
 
-cpu cpu_s:program_finish_ins   cpu_ins:eq -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+cpu cpu_s:program_finish_ins cpu_ins:eq -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 
 // Read instruction BRlz/BRrz/BRlp/BRrp {
@@ -72,8 +77,27 @@ cpu cpu_s:program_read_ins cpu_ins:skip_label -> cpu cpu_ins:# program::R
 // }
 
 // Read instruction JMP {
-// jump to direction left
+// jmpl: jump to label, searching label in left direction
 cpu cpu_s:program_read_ins program:jmpl -> cpu cpu_ins:jmpl cpu_s:jmp_read_label program::R
-// jump to direction right
+// jmpr: jump to label, searching label in right direction
 cpu cpu_s:program_read_ins program:jmpr -> cpu cpu_ins:jmpr cpu_s:jmp_read_label program::R
+// }
+
+// Read instruction LDV {
+// Syntax: LDV tape_x [01]+ ;
+// Loads binary number into tape "tape_x"
+cpu cpu_s:program_read_ins program:ldv -> cpu cpu_ins:ldv cpu_s:program_read_ldv_reg program::R
+
+define macro_program_load_value(register) \
+    macro_load_ldv_reg(register) \
+    cpu cpu_s:program_read_ldv_reg program:register -> cpu cpu_s:program_exec_ins load_to:register program::R
+
+macro_program_load_value(reg_a)
+macro_program_load_value(reg_b)
+macro_program_load_value(reg_c)
+/* ldv reg_pc ...: should only be used, if you know exactly what you are doing */
+macro_program_load_value(reg_pc)
+undef macro_program_load_value
+
+cpu cpu_s:program_finish_ins cpu_ins:ldv -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
 // }

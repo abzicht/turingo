@@ -36,6 +36,7 @@ define macro_bus_register_tape(tape) \
   macro_bus_copy_to(tape) \
   macro_bus_copy_revert(tape)
 
+// bus_copy {
 // Store source in cache {
 
 define macro_bus_copy_from(tape_from) \
@@ -66,3 +67,5 @@ define macro_bus_copy_revert(tape_x) \
     bus_copy_revert             bus_from:# bus_to:tape_x -> bus_copy_revert bus_cache::L tape_x::L \
     bus_copy_revert bus_cache:# bus_from:# bus_to:tape_x -> bus_copy bus_cache::R tape_x::R
 // }
+
+// } bus_copy

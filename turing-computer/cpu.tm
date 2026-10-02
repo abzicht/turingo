@@ -13,6 +13,7 @@ include jmp.tm
 include load.tm
 include program.tm
 include ram.tm
+include store.tm
 include str.tm
 include str_hex.tm
 include tapes.tm

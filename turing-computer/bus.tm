@@ -3,7 +3,9 @@
  * Enter state "cpu cpu_s:bus_copy" with bus_from and bus_to holding each one tape name
  * (copy source and destination).
  * Then bus will copy the value from source to destination until an empty cell
- * is found in source. Bus will revert the head of both "source" and "destination".
+ * is found in source.
+ * By default, the empty cell is also written to destination. This can be disabled by setting "bus_param:no_trailing_null"
+ * Bus will revert the head of both "source" and "destination".
  * Bus will exit by removing the current cpu_s state and moving the head of
  * cpu_s one to the left.
  
@@ -26,17 +28,18 @@
  *   reg_b: (head)1 0 1 0 #
  */
 
-// Entrypoint:
-cpu cpu_s:bus_copy -> bus_copy bus_s:copy_from bus_cache:#
-// Return:
-bus_copy bus_s:copy_finished -> cpu cpu_s:#:L
-
 define macro_bus_register_tape(tape) \
   macro_bus_copy_from(tape) \
   macro_bus_copy_to(tape) \
   macro_bus_copy_revert(tape)
 
 // bus_copy {
+
+// Entrypoint:
+cpu cpu_s:bus_copy -> bus_copy bus_s:copy_from bus_cache:#
+// Return:
+bus_copy bus_s:copy_finished -> cpu cpu_s:#:L bus_param:#
+
 // Store source in cache {
 
 define macro_bus_copy_from(tape_from) \
@@ -55,6 +58,7 @@ define macro_bus_copy_to(tape_to) \
     bus_copy bus_s:copy_to bus_to:tape_to bus_cache:0 -> bus_copy tape_to:0:R bus_cache::R \
     bus_copy bus_s:copy_to bus_to:tape_to bus_cache:1 -> bus_copy tape_to:1:R bus_cache::R \
     bus_copy bus_s:copy_to bus_to:tape_to bus_cache:# -> bus_copy_revert bus_s:copy_to_finished tape_to:#:L bus_cache::L
+    bus_copy bus_s:copy_to bus_to:tape_to bus_cache:# bus_param:no_trailing_null -> bus_copy_revert bus_s:copy_to_finished tape_to::L bus_cache::L
 
 // Erase param and finish
     bus_copy bus_s:copy_to_finished -> bus_copy bus_s:copy_finished bus_to:#
@@ -67,5 +71,3 @@ define macro_bus_copy_revert(tape_x) \
     bus_copy_revert             bus_from:# bus_to:tape_x -> bus_copy_revert bus_cache::L tape_x::L \
     bus_copy_revert bus_cache:# bus_from:# bus_to:tape_x -> bus_copy bus_cache::R tape_x::R
 // }
-
-// } bus_copy

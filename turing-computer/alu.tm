@@ -156,7 +156,7 @@ alu_cmp alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 alu alu_s:inc -> alu_inc reg_cond:# alu_s:alu_finished:R
 
 alu_inc alu_a:0 -> alu_a_revert alu_a:1
-alu_inc alu_a:# -> alu_inc_finish  alu_a:0:R
+alu_inc alu_a:# -> alu_inc_finish  alu_a:1:R
 alu_inc alu_a:1 -> alu_inc_carry alu_a:0:R
 
 alu_inc_carry alu_a:0 -> alu_a_revert alu_a:1

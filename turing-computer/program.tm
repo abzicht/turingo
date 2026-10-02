@@ -17,6 +17,7 @@ cpu_exec_ins cpu_ins:add -> cpu cpu_s:alu_add
 cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
 cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
+cpu_exec_ins cpu_ins:sti-> cpu cpu_s:sti
 
 // Read instruction ADD/SUB {
 // Syntax: "add b a ;" = "a <- b + a"
@@ -88,16 +89,22 @@ cpu cpu_s:program_read_ins program:jmpr -> cpu cpu_ins:jmpr cpu_s:jmp_read_label
 // Loads binary number into tape "tape_x"
 cpu cpu_s:program_read_ins program:ldv -> cpu cpu_ins:ldv cpu_s:program_read_ldv_reg program::R
 
-define macro_program_load_value(register) \
+define macro_program_ldv(register) \
     macro_load_ldv_reg(register) \
     cpu cpu_s:program_read_ldv_reg program:register -> cpu cpu_s:program_exec_ins load_to:register program::R
 
-macro_program_load_value(reg_a)
-macro_program_load_value(reg_b)
-macro_program_load_value(reg_c)
-/* ldv reg_pc ...: should only be used, if you know exactly what you are doing */
-macro_program_load_value(reg_pc)
-undef macro_program_load_value
-
 cpu cpu_s:program_finish_ins cpu_ins:ldv -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
+// }
+
+// Read instruction STI {
+// Syntax: STI tape_x [01]+ ;
+// Writes binary number from tape "tape_x" to given binary address in RAM
+// (store indirect).
+cpu cpu_s:program_read_ins program:sti -> cpu cpu_ins:sti cpu_s:program_read_sti_reg program::R
+
+define macro_program_sti(register) \
+    macro_store_sti_reg(register) \
+    cpu cpu_s:program_read_sti_reg program:register -> cpu cpu_s:program_exec_ins store_from:register program::R
+
+cpu cpu_s:program_finish_ins cpu_ins:sti -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
 // }

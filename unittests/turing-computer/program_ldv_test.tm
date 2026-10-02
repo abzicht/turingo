@@ -1,4 +1,4 @@
-/* Test: Run instruction "ldv reg_b 1100101;" on reg_b=110 and verify
+/* Test: Run instruction "ldv reg_b 1100101;" on reg_b=010 and verify
  * that result is reg_b=1100101. I.e., the value has been loaded to reg_b.
  */
 include cpu.tm

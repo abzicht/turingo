@@ -23,7 +23,9 @@ include tapes.tm
  * see LC-3
  * program ins cmp compare
  * instruction load ld / set st for writing to ram
- * LDV(?) load value for setting value from program tape to register
  * add "#" to include, define, and undef
- * bus_ncopy, bus_nset
+ * bus_copy_n, bus_nset
+ implement dec and cmp for single register without using alu. To be used by
+ bus_copy_n.tm
+ * Then implement ldr to load n bytes from ram.
  */

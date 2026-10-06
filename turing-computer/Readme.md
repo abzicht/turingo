@@ -1,36 +1,94 @@
 # Turing Computer
 
-This folder holds an ambitious project: the attempt to simulate a full computer
-(CPU, RAM, etc.) in a Turing machine.
+This folder holds an ambitious project: the attempt to simulate a full computer (CPU, RAM, etc.) in a Turing machine.
 
-## Architecture
+## Turing Machine
 
-### Machine
+The Turing Machine that implements the computer is kept modular.
 
-Layer between tapes and CPU.
+The main component, `cpu.tm`, defines a primary state `cpu` and a primary tape
+`cpu_s` that is treated as a stack of sub-states.
 
-### CPU
+Submodules offer interfaces that are typically entered by pushing a
+submodule-related state entry in `cpu_s`.
+Submodules are expected to return to `cpu` with transition `cpu_s:#:L`. I.e.,
+they pop the state stack.
 
-#### ALU
+## CPU
 
-#### Registers
+The CPU defines multiple registers, each having its own tape.
 
-### RAM
+| Register | Name | Description |
+| -------- | ---- | ----------- |
+| `reg_a`, `reg_b`, `reg_c` | General purpose registers | Free to use by program. |
+| `reg_cond` | Condition register | Stores the result of a previous operation. E.g., may be `0` after instruction `eq`. |
+| `reg_pc` | Program counter | Holds the index of the currently executed instruction in the program. |
 
-#### STACK
+## Instruction Set
 
-#### HEAP
+Instructions are written to the _program_ tape.
+All instructions are separated with a cell of value `;`.
+Binary numbers are always assumed to be little endian.
 
-### Language
+### add
 
-#### Call
+Format: `add reg_1 reg_2 ;`.
 
-- Prepares function call
-- Prepares stack frame
+The `add` instruction calculates the sum of two numbers referenced by
+registers and writes back the result.
 
-#### Return
+The result is written to the second argument (`reg_2`): `reg_2 <- reg_2 + reg_1`.
 
-- Restores old stack frame
-- Reverts to previous function
+### sub
 
-#### Error
+Format: `sub reg_1 reg_2 ;`.
+
+The `sub` instruction subtracts two numbers referenced by
+registers and writes back the result.
+
+The result is written to the second argument (`reg_2`): `reg_2 <- reg_2 - reg_1`.
+
+### eq (Equals)
+
+Format: `eq reg_1 reg_2 ;`.
+
+The `eq` instruction tests, if two binary strings are equal and reports the
+result in `reg_cond` with `reg_cond <- reg_2 == reg_1 ? 1 : 0`.
+
+### label
+
+Format: `label name ;`.
+
+The `label` instruction is skipped by the CPU.
+It is used in different instructions such as `jmpl name` to jump to the given
+location of the `label`.
+
+The name of a label (`name`) can be chosen freely.
+All label names must be registered in the turing machine using the macro
+`jmp_register_label(name)`.
+
+### jmpl, jmpr
+
+Format: `jmpl name ;`, `jmpr name ;`.
+
+With `jmpl` and `jmpr`, the program continues execution at the location of the
+referenced label that matches `name`.
+The program counter is updated accordingly.
+
+The CPU searches the program tape for a matching label. To facilitate the
+search, one must choose between `jmpl` and `jmpr` as follows:
+- If the associated `label name` instruction is to the left of the jump
+  instruction, then `jmpl` (jump left) must be used.
+- Else, `jmpr` (jump right) must be used.
+
+### ldv (Load Value)
+
+Format `ldv reg 0 1 0 1 1 ;`.
+
+Load a binary string (`0b11010`) into a register (`reg`): `reg <- 0 1 0 1 1`.
+
+### sti (Store Indirect)
+
+Format `sti reg 0 0 1 1 ;`.
+
+Write the value in a register (`reg`) to RAM at a given binary address (`0b1100`).

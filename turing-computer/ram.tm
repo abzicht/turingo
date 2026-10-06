@@ -2,8 +2,6 @@
  * This file holds operations for moving, modifying, and reading RAM.
  */
 
-/* TODO: READ, WRITE RAM */
-
 // ram_goto: absolute address is present in tape ram_a and requires conversion to relative offset using current ram address.
 cpu cpu_s:ram_goto -> ram_cmp_addr count:# cpu_s:ram_copy_a_finished:R
 // Return:

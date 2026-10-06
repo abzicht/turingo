@@ -57,7 +57,7 @@ define macro_bus_copy_from(tape_from) \
 define macro_bus_copy_to(tape_to) \
     bus_copy bus_s:copy_to bus_to:tape_to bus_cache:0 -> bus_copy tape_to:0:R bus_cache::R \
     bus_copy bus_s:copy_to bus_to:tape_to bus_cache:1 -> bus_copy tape_to:1:R bus_cache::R \
-    bus_copy bus_s:copy_to bus_to:tape_to bus_cache:# bus_param:#                -> bus_copy_revert bus_s:copy_to_finished tape_to:#:L bus_cache::L
+    bus_copy bus_s:copy_to bus_to:tape_to bus_cache:# bus_param:#                -> bus_copy_revert bus_s:copy_to_finished tape_to:#:L bus_cache::L \
     bus_copy bus_s:copy_to bus_to:tape_to bus_cache:# bus_param:no_trailing_null -> bus_copy_revert bus_s:copy_to_finished tape_to::L bus_cache::L
 
 // Erase param and finish

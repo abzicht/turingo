@@ -87,8 +87,8 @@ Format `ldv reg 0 1 0 1 1 ;`.
 
 Load a binary string (`0b11010`) into a register (`reg`): `reg <- 0 1 0 1 1`.
 
-### sti (Store Indirect)
+### sta (Store Address)
 
-Format `sti reg 0 0 1 1 ;`.
+Format `sta reg 0 0 1 1 ;`.
 
 Write the value in a register (`reg`) to RAM at a given binary address (`0b1100`).

@@ -18,7 +18,7 @@ program:;:L
 program:1:L
 program:0:L
 program:reg_b:L
-program:sti
+program:sta
 
 reg_b:0:L
 reg_b:0:L

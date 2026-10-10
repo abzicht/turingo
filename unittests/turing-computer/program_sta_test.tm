@@ -1,6 +1,8 @@
-/* Test: Run instruction "ldi reg_b 1100101;" on reg_b=110 and verify
- * that result is reg_b=1100101. I.e., the value has been loaded to reg_b.
+/* Test: Run instruction "sta reg_b 01;" with reg_b=110111100 and ram_memory=1010101010 and verify
+ * that result is ram_memory=110111100 at ram_addr=01. I.e., the value has been
+ * written to ram_memory at address 0b10.
  */
+
 include cpu.tm
 
 ram_memory:0:L

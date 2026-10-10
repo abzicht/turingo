@@ -28,5 +28,5 @@ include tapes.tm
  * Implement sti such that it loads address from register
  implement dec and cmp for single register without using alu. To be used by
  bus_copy_n.tm
- * Then implement ldr to load n bytes from ram.
+ * Then implement ldn to load n bytes from ram.
  */

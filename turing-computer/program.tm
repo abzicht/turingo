@@ -18,6 +18,7 @@ cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
 cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
 cpu_exec_ins cpu_ins:sta-> cpu cpu_s:sta
+cpu_exec_ins cpu_ins:sti-> cpu cpu_s:sti
 
 // Read instruction ADD/SUB {
 // Syntax: "add b a ;" = "a <- b + a"
@@ -98,13 +99,24 @@ cpu cpu_s:program_finish_ins cpu_ins:ldv -> cpu cpu_s:program_read_ins program::
 
 // Read instruction STA {
 // Syntax: STA tape_x [01]+ ;
-// Writes binary number from tape "tape_x" to given binary address in RAM
-// (store indirect).
+// Writes binary number from tape "tape_x" to given binary address in RAM.
 cpu cpu_s:program_read_ins program:sta -> cpu cpu_ins:sta cpu_s:program_read_sta_reg program::R
 
 define macro_program_sta(register) \
-    macro_store_sta_reg(register) \
     cpu cpu_s:program_read_sta_reg program:register -> cpu cpu_s:program_exec_ins store_from:register program::R
 
 cpu cpu_s:program_finish_ins cpu_ins:sta -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
+// }
+
+// Read instruction STI {
+// Syntax: STI tape_x tape_y ;
+// Writes binary number from tape "tape_x" to RAM at a binary address stored in
+// "tape_y" (store indirect).
+cpu cpu_s:program_read_ins program:sti -> cpu cpu_ins:sti cpu_s:program_read_sti_reg program::R
+
+define macro_program_sti(register) \
+    cpu cpu_s:program_read_sti_reg program:register -> cpu cpu_s:program_read_sti_addr store_from:register program::R \
+    cpu cpu_s:program_read_sti_addr program:register -> cpu cpu_s:program_exec_ins store_addr:register
+
+cpu cpu_s:program_finish_ins cpu_ins:sti -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
 // }

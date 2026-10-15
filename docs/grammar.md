@@ -1,6 +1,4 @@
----
-Created by Codex (AI)
----
+> This file was created by Codex (AI). It was assessed and improved by abzicht.
 # Turingo Grammar
 
 Turingo describes a named, multi-tape Turing machine. A program supplies tape

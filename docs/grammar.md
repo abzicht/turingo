@@ -1,603 +1,162 @@
-# Grammar
-
+---
+Created by Codex (AI)
+---
 # Turingo Grammar
 
-This document defines the formal syntax of the Turingo programming language.
+Turingo describes a named, multi-tape Turing machine. A program supplies tape
+initialization instructions and state transitions; the state named `main` is
+the required entry point. This reference describes the syntax accepted by the
+current parser and the behavior that gives each construct meaning.
 
-The grammar uses an extended Backus–Naur Form (EBNF)-style notation.
+## Notation
 
-## 1. Grammar notation
-
-| Notation | Meaning |
-|---|---|
-| `"text"` | A literal piece of syntax |
-| `name` | A reference to another grammar rule |
-| `[ item ]` | Optional item |
-| `{ item }` | Zero or more repetitions |
-| `( ... ) ` | Grouping |
-| `,` | Concatenation |
-| ` a \| b ` | One of the alternatives |
-| `;` | Ends a grammar rule |
-
-For example:
+The grammar uses a compact EBNF-like notation: quoted text is literal,
+`[ item ]` is optional, `{ item }` repeats zero or more times, and `|` selects
+an alternative. `space` means one or more spaces, tabs, or logical newlines.
 
 ```ebnf
-parameter-list = [ parameter, { ",", parameter } ] ;
+program           = { logical-line } ;
+logical-line      = [ directive | tape-init | instruction ] ;
+directive         = include | define | undef ;
+instruction       = transition | terminating-state ;
+transition        = state, { space, read }, space, "->", space, state,
+                    { space, action } ;
+terminating-state = state ;
+read              = tape, ":", cell-value ;
+action            = tape, ":", [ cell-value ], [ ":", direction ] ;
+tape-init         = tape, ":", cell-value, [ ":", init-direction ] ;
+direction         = "L" | "R" | "N" | "l" | "r" | "n" | "0" ;
+init-direction    = "L" | "R" | "N" ;
 ```
 
-This means that a parameter list may be empty, or contain one or more comma-separated parameters.
+In transition lines, `state`, `tape`, and `cell-value` are whitespace-free
+tokens. A tape token must not contain `:`. Values may be ordinary strings such
+as `0`, `hello`, `reg_a`, or `;`; they cannot contain whitespace or `:`. Tape
+initialization is more restrictive: its tape and value use word characters,
+digits, `#`, and `;` only.
 
-## 2. Source files
+## Source Lines, Whitespace, and Comments
 
-A Turingo source file consists of zero or more declarations followed by the end of the file.
+The parser trims leading and trailing whitespace and ignores blank logical
+lines. Put one instruction on each logical line. A physical line ending in a
+backslash (`\`) is joined to the following line, which is useful for readable
+long transitions and macro bodies.
 
-```ebnf
-source-file = { declaration } ;
-```
-
-A declaration may be a Turing state transition, tape, macro, import, or comment declaration.
-
-```ebnf
-declaration =
-      transition-declaration
-    | tape-declaration
-    | macro-declaration
-    | include-declaration
-    | comment-declaration
-    ;
-```
-
-## 3. Lexical structure
-
-### 3.1 Identifiers
-
-Identifiers name Turing states, tapes, cell values, macros, and other program elements.
-
-```ebnf
-letter = "A" | "B" | "C" | "D" | "E" | "F" | "G"
-       | "H" | "I" | "J" | "K" | "L" | "M" | "N"
-       | "O" | "P" | "Q" | "R" | "S" | "T" | "U"
-       | "V" | "W" | "X" | "Y" | "Z" | "a" | "b"
-       | "c" | "d" | "e" | "f" | "g" | "h" | "i"
-       | "j" | "k" | "l" | "m" | "n" | "o" | "p"
-       | "q" | "r" | "s" | "t" | "u" | "v" | "w"
-       | "x" | "y" | "z" ;
-digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
-symbol = "[" | "]" | "{" | "}" | "(" | ")" | "<" | "_"
-       | "'" | '"' | "=" | "|" | "." | "," | ";" | "-"
-       | "+" | "*" | "?" ;
-
-whitespace = " " | "\t" , { " " | "\t"}
-character = letter | digit | symbol ;
-identifier = { character } ;
-```
-
-Examples:
+`//` starts a line comment; text after it is discarded. Block comments begin
+with `/*` and end with `*/`; they may span lines but do not nest. Comments are
+removed before continuation processing. `#` is **not** a comment marker: it is
+the empty-cell value.
 
 ```turingo
-name
-user_id
-calculate2
+// Move over every 1 bit.
+scan tape:1 -> scan tape::R
+
+/* This comment can
+   span several physical lines. */
 ```
 
+## States and Transitions
 
-### 3.2 Keywords
+A transition begins with the current state, followed by zero or more read
+conditions. The text after `->` starts with the next state, followed by zero
+or more write and movement actions.
 
-The following identifiers are reserved by Turingo:
-
-```text
-in
-out
-main
-->
-:
+```turingo
+state_a work:0 in:x -> state_b work:1:R out:done
 ```
 
-Reserved keywords cannot be used as identifiers.
+In this example, the transition applies only when the head of `work` reads `0` and the input
+tape (`in`) reads `x`. It writes `1` to tape `work`, moves that head right, appends
+`done` to the output tape (`out`), and enters `state_b`.
 
-### 3.3 Tape Directions
+`#` matches or writes an empty cell. `_` is a wildcard/no-op: in a read it does
+not constrain that tape; in an action it leaves the current cell unchanged.
+An omitted value in an action, as in `work::R`, also leaves the cell unchanged
+but moves its head. Omitting an action altogether leaves that tape untouched.
 
-Turing state transitions may define the direction in that a tape head is moved.
-These directions include left (L), none (N), and right (N):
+```turingo
+copy in:_ work:# -> copy work:_:R
+```
+
+Each action must be one `tape:value[:direction]` token; `:` cannot stand alone.
+Repeating a tape within one side is legal syntax but later tokens replace
+earlier ones, so avoid it.
+
+The simulator chooses a matching transition with the greatest number of
+non-wildcard read conditions. If equally specific transitions match, source
+order determines the winner. A state with no matching transition is an illegal
+halt. A line containing only a state name declares a successful terminating
+state:
+
+```turingo
+main -> halt tape:1
+halt
+```
+
+Every target state must also appear as a source state or a terminating-state
+line. `main` must be present; it becomes the initial state.
+
+## Built-in Tapes
+
+All tape names are created on demand. The special `in` tape is normally filled
+from the CLI `--input` option and may be read or moved __but not written__. The
+special `out` tape may be written __but not moved__ explicitly. Each non-ignored
+write to `out` automatically advances its head right, making it an append-only
+output stream. Other names denote working tapes.
+
+## Tape Initialization
+
+Tape initialization runs before execution. Each line writes one cell at the
+current head position; `:L`, `:R`, or `:N` then moves that tape's head. Multiple
+lines for a tape are processed in source order.
+
+```turingo
+bits:1:L
+bits:0:L
+bits:1
+```
+
+This writes `1`, `0`, and `1` while moving left after the first two writes. The
+head remains on the last written cell. Use `#` to explicitly initialize an
+empty cell.
+
+## Includes and Macros
+
+Preprocessing happens before a line is parsed as a transition or tape
+initialization. An include line has exactly one whitespace-separated path:
+
+```turingo
+include library.tm
+```
+
+The parser searches the current directory and paths passed with `-I`. A given
+include path is processed at most once, preventing include loops.
+
+Macros are textual substitutions. A macro name and each parameter must start
+with a letter or `_`, followed only by letters, digits, or `_`.
 
 ```ebnf
-tape-direction = ( "L" | "N" | "R" ) ;
+define = "define", space, macro-name,
+         [ "(", [ parameter, { ",", parameter } ], ")" ], space, body ;
+undef  = "undef", space, macro-name ;
 ```
 
-### 3.4 Comments
-
-Single-line comments begin with `#` and continue to the end of the line.
+An object-like macro has no parameter list; a function-like macro requires a
+parenthesized invocation. Parameter replacement occurs only at whole
+identifier boundaries. Nested parentheses in an invocation are supported.
+Expansion repeats until stable and is limited to 100 passes to catch recursive
+macros.
 
 ```turingo
-# This is a comment
+define move_right(state, tape) state -> state tape::R
+move_right(scan, data)
+undef move_right
 ```
 
-Multiline comments are currently not supported
+Macro bodies may contain continued lines and may expand to multiple logical
+instructions. To inspect a preprocessed program without running it, use the
+flag `--preprocess-only`:
 
-Comments are ignored by the parser.
-
-## 5. Declarations
-
-### 5.1 Transition declarations
-
-Immutable variables use `let`.
-
-```ebnf
-transition-declaration =
-    identifier , { whitespace , identifier ,  ":" , identifier } , whitespace ,"->" , whitespace , identifier , { whitespace , identifier , [ ":" , identifier ] , [ ":" , tape-direction ] } , "\n";
+```bash
+turingo --preprocess-only --program example.tm
 ```
-
-Examples:
-
-```turingo
-main -> main_2
-main tape_a:0 -> main tape_a:1
-main tape_a:1 tape_b:0 -> main tape_a::R tape_b:#:R
-```
-
-### 5.2 Tape declarations
-
-```ebnf
-function-declaration =
-    "fn",
-    identifier,
-    "(",
-    [ parameter-list ],
-    ")",
-    [ "->", type ],
-    block
-    ;
-```
-
-Parameters are declared as a name followed by a type.
-
-```ebnf
-parameter-list = parameter, { ",", parameter } ;
-parameter      = identifier, ":", type ;
-```
-
-Example:
-
-```turingo
-fn add(a: Int, b: Int) -> Int {
-    return a + b
-}
-```
-
-A function without a return type returns `Unit`:
-
-```turingo
-fn log(message: String) {
-    print(message)
-}
-```
-
-### 5.3 Type declarations
-
-```ebnf
-type-declaration =
-    "type",
-    identifier,
-    "=",
-    type-body
-    ;
-
-type-body =
-      struct-body
-    | enum-body
-    ;
-```
-
-A struct contains named fields:
-
-```ebnf
-struct-body =
-    "{",
-    { field-declaration },
-    "}"
-    ;
-
-field-declaration =
-    identifier,
-    ":",
-    type
-    ;
-```
-
-Example:
-
-```turingo
-type User = {
-    name: String
-    age: Int
-}
-```
-
-An enum contains one or more variants:
-
-```ebnf
-enum-body =
-    "|",
-    enum-variant,
-    { "|", enum-variant }
-    ;
-
-enum-variant =
-    identifier,
-    [ "(", [ type-list ], ")" ]
-    ;
-
-type-list = type, { ",", type } ;
-```
-
-Example:
-
-```turingo
-type Result =
-    | Success(Int)
-    | Failure(String)
-```
-
-### 5.4 Import declarations
-
-```ebnf
-import-declaration =
-    "import",
-    module-path,
-    [ "as", identifier ]
-    ;
-
-module-path =
-    identifier,
-    { ".", identifier }
-    ;
-```
-
-Examples:
-
-```turingo
-import math
-import standard.collections as collections
-```
-
-## 6. Statements
-
-```ebnf
-statement =
-      variable-declaration
-    | expression-statement
-    | if-statement
-    | while-statement
-    | return-statement
-    | block
-    ;
-```
-
-### 6.1 Blocks
-
-A block is a sequence of statements enclosed in braces.
-
-```ebnf
-block = "{", { statement }, "}" ;
-```
-
-Example:
-
-```turingo
-{
-    let x = 10
-    print(x)
-}
-```
-
-### 6.2 Expression statements
-
-```ebnf
-expression-statement = expression ;
-```
-
-Example:
-
-```turingo
-print("Hello")
-counter = counter + 1
-```
-
-### 6.3 Conditional statements
-
-```ebnf
-if-statement =
-    "if",
-    expression,
-    block,
-    [ "else", ( if-statement | block ) ]
-    ;
-```
-
-Examples:
-
-```turingo
-if age >= 18 {
-    print("Adult")
-}
-```
-
-```turingo
-if score >= 90 {
-    print("A")
-} else if score >= 80 {
-    print("B")
-} else {
-    print("Other")
-}
-```
-
-### 6.4 While loops
-
-```ebnf
-while-statement =
-    "while",
-    expression,
-    block
-    ;
-```
-
-Example:
-
-```turingo
-while count < 10 {
-    count = count + 1
-}
-```
-
-### 6.5 Return statements
-
-```ebnf
-return-statement =
-    "return",
-    [ expression ]
-    ;
-```
-
-Examples:
-
-```turingo
-return
-```
-
-```turingo
-return total
-```
-
-## 7. Expressions
-
-```ebnf
-expression =
-      assignment-expression
-    | logical-expression
-    ;
-```
-
-### 7.1 Assignment
-
-```ebnf
-assignment-expression =
-    identifier,
-    assignment-operator,
-    expression
-    ;
-
-assignment-operator =
-      "="
-    | "+="
-    | "-="
-    | "*="
-    | "/="
-    ;
-```
-
-Example:
-
-```turingo
-count = 1
-count += 2
-```
-
-### 7.2 Binary expressions
-
-```ebnf
-logical-expression =
-    comparison-expression,
-    { logical-operator, comparison-expression }
-    ;
-
-comparison-expression =
-    additive-expression,
-    [ comparison-operator, additive-expression ]
-    ;
-
-additive-expression =
-    multiplicative-expression,
-    { additive-operator, multiplicative-expression }
-    ;
-
-multiplicative-expression =
-    unary-expression,
-    { multiplicative-operator, unary-expression }
-    ;
-
-unary-expression =
-      [ unary-operator ], primary-expression
-    ;
-
-logical-operator =
-      "&&"
-    | "||"
-    ;
-
-comparison-operator =
-      "=="
-    | "!="
-    | "<"
-    | "<="
-    | ">"
-    | ">="
-    ;
-
-additive-operator =
-      "+"
-    | "-"
-    ;
-
-multiplicative-operator =
-      "*"
-    | "/"
-    | "%"
-    ;
-
-unary-operator =
-      "!"
-    | "-"
-    ;
-```
-
-### 7.3 Primary expressions
-
-```ebnf
-primary-expression =
-      identifier
-    | literal
-    | function-call
-    | array-literal
-    | "(" , expression , ")"
-    ;
-```
-
-### 7.4 Literals
-
-```ebnf
-literal =
-      integer-literal
-    | string-literal
-    | "true"
-    | "false"
-    | "null"
-    ;
-```
-
-### 7.5 Function calls
-
-```ebnf
-function-call =
-    identifier,
-    "(",
-    [ argument-list ],
-    ")"
-    ;
-
-argument-list =
-    expression,
-    { ",", expression }
-    ;
-```
-
-Example:
-
-```turingo
-add(2, 3)
-print("Hello")
-```
-
-### 7.6 Array literals
-
-```ebnf
-array-literal =
-    "[",
-    [ expression, { ",", expression } ],
-    "]"
-    ;
-```
-
-Examples:
-
-```turingo
-[]
-[1, 2, 3]
-["red", "green", "blue"]
-```
-
-## 8. Operator precedence
-
-Operators with higher precedence are evaluated first.
-
-| Precedence | Operators | Associativity |
-|---:|---|---|
-| 7 | Function calls, indexing, grouping | Left |
-| 6 | `!`, unary `-` | Right |
-| 5 | `*`, `/`, `%` | Left |
-| 4 | `+`, `-` | Left |
-| 3 | `<`, `<=`, `>`, `>=` | Left |
-| 2 | `==`, `!=` | Left |
-| 1 | `&&` | Left |
-| 0 | `||` | Left |
-
-For example:
-
-```turingo
-result = 2 + 3 * 4
-```
-
-is interpreted as:
-
-```turingo
-result = 2 + (3 * 4)
-```
-
-Parentheses can be used to override precedence:
-
-```turingo
-result = (2 + 3) * 4
-```
-
-## 9. Complete example
-
-The following program conforms to the grammar defined above:
-
-```turingo
-import math
-
-type User = {
-    name: String
-    age: Int
-}
-
-fn is-adult(user: User) -> Bool {
-    return user.age >= 18
-}
-
-fn main() {
-    let user = User {
-        name: "Ada"
-        age: 36
-    }
-
-    if is-adult(user) {
-        print(user.name + " is an adult")
-    } else {
-        print(user.name + " is not an adult")
-    }
-}
-```
-
-## 10. Syntax versus semantics
-
-This grammar defines the structure of valid Turingo programs. It does not define every rule governing program behavior.
-
-For example, the grammar may allow this expression:
-
-```turingo
-let result = 10 / 0
-```
-
-Whether this produces a compile-time error, a runtime error, or a special value is defined by the semantic rules of the language, not by this grammar.
-

@@ -23,5 +23,3 @@ require (
 )
 
 replace github.com/abzicht/gogenericfunc => ../gogenericfunc
-
-replace github.com/abzicht/llog => ../llog

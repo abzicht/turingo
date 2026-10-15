@@ -25,7 +25,6 @@ include tapes.tm
  * instruction load ld / set st for writing to ram
  * add "#" to include, define, and undef
  * bus_copy_n, bus_nset
- * Implement sti such that it loads address from register
  implement dec and cmp for single register without using alu. To be used by
  bus_copy_n.tm
  * Then implement ldn to load n bytes from ram.

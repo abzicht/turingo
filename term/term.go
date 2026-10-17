@@ -333,9 +333,18 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 						termState.prepareScreen()
 						termState.renderScreen()
 					}
+				case tcell.KeyBackspace:
+					if !stdinStateIsCmd {
+						// Remove last character in command buffer
+						termState.footer = termState.footer[:len(termState.footer)-1]
+						stdinString = stdinString[:len(stdinString)-1]
+						termState.prepareScreen()
+						termState.renderScreen()
+					}
 				case tcell.KeyRune:
 					r_ev := tev.Rune()
 					if !stdinStateIsCmd {
+						// Append character to command buffer
 						termState.footer += string(r_ev)
 						stdinString += string(r_ev)
 						termState.prepareScreen()

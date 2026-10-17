@@ -5,6 +5,14 @@
  * little-endian bit lists: LDI4(R0, 1, 0, 0, 0) loads decimal 1.
  */
 
+/*
+ * Perform finalizing steps on program tape and register transition for
+ * running the program
+ */
+ define asm_start() \
+    program::R \
+    main -> cpu cpu_s:program_read_ins
+
 /* Arithmetic and comparison.
  * asm_add(src, dst) implements dst = dst + src;
  * asm_sub(src, dst) implements dst = dst - src;

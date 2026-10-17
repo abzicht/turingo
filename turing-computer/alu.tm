@@ -41,38 +41,55 @@ alu_a_revert alu_a:1 -> alu_a_revert alu_a::L
 alu_a_revert alu_a:# -> alu alu_s:#:L alu_a::R
 // }
 
+/*alu_empty_it: special state required for cleaning up leftover bits in
+ * alu_a from previous calls.
+ * Consider alu_a: 0 1 # 1 1 #.
+ * Clearly, the user only initialized it with "0 1".
+ * A previous operation left over the bits "1 1".
+ * In case of alu_add, a sufficiently large alu_b will cause alu_a to reach these bits.
+ * The "alu_empty_it" state removes those leftover bits on the fly.
+ */
+define macro_alu_empty_it(state)\
+    alu_empty_it alu_s:state -> state alu_s:# alu_a:#
+
 
 /* alu alu_s:add {
  * Addition: alu_a = alu_a + alu_b
  * Exits with state alu_revert.
  */
+
+macro_alu_empty_it(alu_add)
+macro_alu_empty_it(alu_add_carry)
+
 alu alu_s:add -> alu_add alu_s:alu_finished:R
 alu_add alu_a:0 alu_b:0 -> alu_add alu_a:0:R alu_b::R
-alu_add alu_a:# alu_b:0 -> alu_add alu_a:0:R alu_b::R
-alu_add alu_a:0 alu_b:# -> alu_add alu_a:0:R alu_b::N
+alu_add alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_add alu_a:0:R alu_b::R
+alu_add alu_a:0 alu_b:# -> alu_add alu_a:0:R
 
 alu_add alu_a:0 alu_b:1 -> alu_add alu_a:1:R alu_b::R
-alu_add alu_a:# alu_b:1 -> alu_add alu_a:1:R alu_b::R
+alu_add alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_add alu_a:1:R alu_b::R
 
 alu_add alu_a:1 alu_b:0 -> alu_add alu_a:1:R alu_b::R
-alu_add alu_a:1 alu_b:# -> alu_add alu_a:1:R alu_b::N
+alu_add alu_a:1 alu_b:# -> alu_add alu_a:1:R
 
 alu_add alu_a:1 alu_b:1 -> alu_add_carry alu_a:0:R alu_b::R
 
 alu_add_carry alu_a:0 alu_b:0 -> alu_add alu_a:1:R alu_b::R
-alu_add_carry alu_a:0 alu_b:# -> alu_add alu_a:1:R alu_b::N
-alu_add_carry alu_a:# alu_b:0 -> alu_add alu_a:1:R alu_b::R
+alu_add_carry alu_a:0 alu_b:# -> alu_add alu_a:1:R
+alu_add_carry alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_add alu_a:1:R alu_b::R
 
 alu_add_carry alu_a:0 alu_b:1 -> alu_add_carry alu_a:0:R alu_b::R
-alu_add_carry alu_a:# alu_b:1 -> alu_add_carry alu_a:0:R alu_b::R
+alu_add_carry alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_add_carry alu_a:0:R alu_b::R
 
 alu_add_carry alu_a:1 alu_b:0 -> alu_add_carry alu_a:0:R alu_b::R
-alu_add_carry alu_a:1 alu_b:# -> alu_add_carry alu_a:0:R alu_b::N
+alu_add_carry alu_a:1 alu_b:# -> alu_add_carry alu_a:0:R
 
 alu_add_carry alu_a:1 alu_b:1 -> alu_add_carry alu_a:1:R alu_b::R
 
 alu_add_carry alu_a:# alu_b:# -> alu_add_carry_finish alu_a:1:R
+/* alu_add_carry_finish: write final "#" behind the last bit */
 alu_add_carry_finish          -> alu_revert alu_a:#:L alu_b::L
+
 alu_add       alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 // }
 
@@ -80,6 +97,10 @@ alu_add       alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 * Subtraction: alu_a = alu_a - alu_b
 * Exits with state alu_revert.
 */
+
+macro_alu_empty_it(alu_sub)
+macro_alu_empty_it(alu_sub_carry)
+
 alu alu_s:sub -> alu_sub alu_s:alu_finished:R
 alu_sub alu_a:1 alu_b:1 -> alu_sub alu_a:0:R alu_b::R
 
@@ -90,20 +111,20 @@ alu_sub alu_a:0 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
 alu_sub alu_a:0 alu_b:# -> alu_sub alu_a:0:R alu_b::N
 
 alu_sub alu_a:0 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
-alu_sub alu_a:# alu_b:0 -> alu_sub alu_a:0:R alu_b::R
+alu_sub alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_sub alu_a:0:R alu_b::R
 
 alu_sub alu_a:0 alu_b:1 -> alu_sub_carry alu_a:1:R alu_b::R
-alu_sub alu_a:# alu_b:1 -> alu_sub_carry alu_a:1:R alu_b::R
+alu_sub alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_sub_carry alu_a:1:R alu_b::R
 
 alu_sub_carry alu_a:0 alu_b:0 -> alu_sub alu_a:1:R alu_b::R
-alu_sub_carry alu_a:# alu_b:0 -> alu_sub alu_a:1:R alu_b::R
+alu_sub_carry alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_sub alu_a:1:R alu_b::R
 alu_sub_carry alu_a:0 alu_b:# -> alu_sub alu_a:1:R alu_b::N
 
 alu_sub_carry alu_a:1 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
 alu_sub_carry alu_a:1 alu_b:# -> alu_sub alu_a:0:R alu_b::N
 
 alu_sub_carry alu_a:0 alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
-alu_sub_carry alu_a:# alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
+alu_sub_carry alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_sub_carry alu_a:0:R alu_b::R
 
 alu_sub_carry alu_a:1 alu_b:1 -> alu_sub alu_a:1:R alu_b::R
 
@@ -203,12 +224,14 @@ alu_not alu_a:# -> alu_a_revert alu_a::L
  */
 alu alu_s:xor -> alu_xor reg_cond:# alu_s:alu_finished:R
 
+macro_alu_empty_it(alu_xor)
+
 alu_xor alu_a:1 alu_b:1 -> alu_xor alu_a:0:R alu_b::R
 alu_xor alu_a:0 alu_b:0 -> alu_xor alu_a:0:R alu_b::R
 alu_xor alu_a:0 alu_b:1 -> alu_xor alu_a:1:R alu_b::R
 alu_xor alu_a:1 alu_b:0 -> alu_xor alu_a:1:R alu_b::R
-alu_xor alu_a:# alu_b:0 -> alu_xor alu_a:0:R alu_b::R
-alu_xor alu_a:# alu_b:1 -> alu_xor alu_a:1:R alu_b::R
+alu_xor alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_xor alu_a:0:R alu_b::R
+alu_xor alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_xor alu_a:1:R alu_b::R
 alu_xor alu_a:0 alu_b:# -> alu_xor alu_a:0:R
 alu_xor alu_a:1 alu_b:# -> alu_xor alu_a:1:R
 alu_xor alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
@@ -220,12 +243,14 @@ alu_xor alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
  */
 alu alu_s:and -> alu_and reg_cond:# alu_s:alu_finished:R
 
+macro_alu_empty_it(alu_and)
+
 alu_and alu_a:1 alu_b:1 -> alu_and alu_a:1:R alu_b::R
 alu_and alu_a:0 alu_b:0 -> alu_and alu_a:0:R alu_b::R
 alu_and alu_a:0 alu_b:1 -> alu_and alu_a:0:R alu_b::R
 alu_and alu_a:1 alu_b:0 -> alu_and alu_a:0:R alu_b::R
-alu_and alu_a:# alu_b:0 -> alu_and alu_a:0:R alu_b::R
-alu_and alu_a:# alu_b:1 -> alu_and alu_a:0:R alu_b::R
+alu_and alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_and alu_a:0:R alu_b::R
+alu_and alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_and alu_a:0:R alu_b::R
 alu_and alu_a:0 alu_b:# -> alu_and alu_a:0:R
 alu_and alu_a:1 alu_b:# -> alu_and alu_a:0:R
 alu_and alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L

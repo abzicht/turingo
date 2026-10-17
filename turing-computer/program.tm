@@ -31,8 +31,8 @@ cpu_helper_copy -> cpu cpu_s:bus_copy
 define macro_program_addsub(tape) \
     cpu cpu_s:program_read_alu_b program:tape -> cpu_helper_copy cpu_s:program_read_alu_a:R bus_from:tape bus_to:alu_b program::R \
     cpu cpu_s:program_read_alu_a program:tape -> cpu_helper_copy cpu_s:program_exec_ins:R bus_from:tape bus_to:alu_a \
-    cpu cpu_s:program_finish_ins  cpu_ins:add -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
-    cpu cpu_s:program_finish_ins  cpu_ins:sub -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape
+    cpu cpu_s:program_finish_ins program:tape cpu_ins:add -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
+    cpu cpu_s:program_finish_ins program:tape cpu_ins:sub -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape
 
 
 macro_program_addsub(reg_a)

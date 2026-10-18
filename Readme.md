@@ -9,8 +9,9 @@ term
 ```
 
 Turingo is
-1. a Turing machine simulator and
-2. a dedicated programming language for Turing machines.
+1. a Turing machine simulator,
+2. a dedicated programming language for Turing machines, and
+3. the basis for a Turing machine termed [Turing Computer](turing-computer) that runs assembler code.
 
 Use Turingo to create your own Turing machine and watch it being simulated!
 

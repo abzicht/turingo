@@ -53,15 +53,16 @@ type TermState[F turingo.CellValue] struct {
 	styleHighlight tcell.Style
 	styleEmpty     tcell.Style
 	cellSize       int
-	offsetKey      int
-	offsetValue    int
+	offsetKey      int // X-offset that keys are drawn at
+	offsetValue    int // X-offset that values are drawn at
+	tapeXOffset    int // X-offset that tape contents are drawn at
 	footer         string
 	isManual       bool
 	terminated     bool
 	illegalState   bool
 	breakpoints    map[turingo.TuringStateID]bool
-	tapeListOffset int
-	tapeOffset     turingo.CellIndex
+	tapeListOffset int               // offset that the tape list starts at. For scrolling through tapes
+	tapeOffset     turingo.CellIndex // global offset in all tapes, for manually scroling through their cells.
 }
 
 func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int, parseInputF turingo.ValParserFn[F]) *TermState[F] {
@@ -75,7 +76,8 @@ func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Du
 	t.styleHighlight = tcell.StyleDefault.Foreground(tcell.ColorBlack).Background(tcell.ColorYellow)
 	t.styleEmpty = tcell.StyleDefault.Foreground(tcell.ColorGray)
 	t.offsetKey = 0
-	t.offsetValue = 22
+	t.offsetValue = 12
+	t.tapeXOffset = 0
 	t.isManual = true
 	t.breakpoints = make(map[turingo.TuringStateID]bool, 0)
 	return t
@@ -103,7 +105,7 @@ func drawTexts(s tcell.Screen, x, y int, texts ...textStyled) {
 
 // Render tape. Of each cell, a maximum of cellSize characters are printed
 func drawTape[F turingo.CellValue](s tcell.Screen, x, y int, tape *turingo.Tape[F], style, headStyle, emptyStyle *tcell.Style, tapeOffset, tapeLen turingo.CellIndex, cellSize int) {
-	cellWidth := cellSize + 1 /* 3 = len("[] ") */
+	cellWidth := cellSize + 1
 	// tapeLen = number of visible cells
 	for i := tapeOffset; i < tapeOffset+tapeLen; i++ {
 		cell := tape.ReadAt(i)
@@ -162,7 +164,7 @@ func (t *TermState[F]) renderScreen() {
 			textStyled{text: "step", style: styleManual},
 			textStyled{text: ", C=", style: &t.style},
 			textStyled{text: "continue", style: styleAutomatic},
-			textStyled{text: ", +/-=increase/decrease speed, J/K=scroll down/up, H/L=move left/right, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
+			textStyled{text: ", +/-=increase/decrease speed, J/K=scroll down/up, H/L=move left/right, U/I=larger/smaller cell size, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
 		)
 	}
 	termLine += 2
@@ -208,9 +210,13 @@ func (t *TermState[F]) renderScreen() {
 	for _, tapeID := range tapeIDs {
 		tape := t.tm.GetTape(tapeID)
 		tapeOffset := t.tapeOffset + (tape.Head() - maxCells/2) // - tape.Head()%5
-		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Tape %s (%s):", tapeID, tape.Head().String()))
-		drawTape(t.screen, t.offsetValue, termLine, tape, &t.style, &t.styleHighlight, &t.styleEmpty, tapeOffset, maxCells, t.cellSize)
-		termLine += 2
+		name := fmt.Sprintf("%s (%s):", tapeID, tape.Head().String())
+		if len(name) > t.tapeXOffset {
+			t.tapeXOffset = len(name) + 1
+		}
+		drawText(t.screen, t.offsetKey, termLine, &t.style, name)
+		drawTape(t.screen, t.tapeXOffset, termLine, tape, &t.style, &t.styleHighlight, &t.styleEmpty, tapeOffset, maxCells, t.cellSize)
+		termLine += 1
 	}
 	termLine += 2
 
@@ -391,6 +397,17 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 							termState.renderScreen()
 						case 'l', 'L':
 							termState.tapeOffset--
+							termState.prepareScreen()
+							termState.renderScreen()
+						case 'u', 'U':
+							termState.cellSize++
+							termState.prepareScreen()
+							termState.renderScreen()
+						case 'i', 'I':
+							termState.cellSize--
+							if 1 > termState.cellSize {
+								termState.cellSize = 1
+							}
 							termState.prepareScreen()
 							termState.renderScreen()
 						case 'c', 'C':

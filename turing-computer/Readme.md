@@ -2,6 +2,9 @@
 
 This folder holds an ambitious project: the attempt to simulate a full computer (CPU, RAM, etc.) in a Turing machine.
 
+In the end, your computer simulates a Turing machine that, itself, simulates a computer.
+The logical future step will be to create a Turing machine simulator within the simulated computer itself.
+
 ## Turing Machine
 
 The Turing Machine that implements the computer is kept modular.
@@ -14,15 +17,18 @@ submodule-related state entry in `cpu_s`.
 Submodules are expected to return to `cpu` with transition `cpu_s:#:L`. I.e.,
 they pop the state stack.
 
+`asm.tm` is not a submodule. It provides macros for easier coding of computer
+programs that can be run by the Turing Computer.
+
 ## CPU
 
 The CPU defines multiple registers, each having its own tape.
 
 | Register | Name | Description |
 | -------- | ---- | ----------- |
-| `reg_a`, `reg_b`, `reg_c` | General purpose registers | Free to use by program. |
-| `reg_cond` | Condition register | Stores the result of a previous operation. E.g., may be `0` after instruction `eq`. |
-| `reg_pc` | Program counter | Holds the index of the currently executed instruction in the program. |
+| `reg_a`, `reg_b`, `reg_c`, `reg_d` | General purpose registers | Free to use by program. |
+| `reg_cond` | Condition register | Stores the result of a previous operation. E.g., may be `1` after instruction `eq`. |
+| `reg_pc` | Program counter | Holds the index of the currently executed instruction in the program. First instruction has program counter value `0` |
 
 ## Instruction Set
 
@@ -81,6 +87,13 @@ search, one must choose between `jmpl` and `jmpr` as follows:
   instruction, then `jmpl` (jump left) must be used.
 - Else, `jmpr` (jump right) must be used.
 
+### jmp
+
+Format: `jmp reg ;`.
+
+Jump to any address in the program tape (based on program counter `reg_pc`).
+The address must be stored in a referenced register.
+
 ### ldv (Load Value)
 
 Format `ldv reg 0 1 0 1 1 ;`.
@@ -92,3 +105,9 @@ Load a binary string (`0b11010`) into a register (`reg`): `reg <- 0 1 0 1 1`.
 Format `sta reg 0 0 1 1 ;`.
 
 Write the value in a register (`reg`) to RAM at a given binary address (`0b1100`).
+
+### sti (Store Indirect)
+
+Format `sta reg_x reg_y ;`.
+
+Write the value in register (`reg_x`) to RAM at a given binary address stored in `reg_y`.

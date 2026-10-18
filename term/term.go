@@ -39,7 +39,7 @@ const (
 	TERM_HELP_MSG        = `Use ":" with the following commands:
 :break {state}           Register breakpoint for the given Turing state
 :unbreak {state}         Remove breakpoint
-:in {value}...           Append Write one or multiple values to the "in" tape without moving its head
+:in {value}...           Append one or multiple values to the "in" tape without moving its head
 :tape {name}             Report the current cell value of the tape with the given name
 :tape {name} {value}     Write the value to the current cell of the tape with the given name`
 )
@@ -61,6 +61,7 @@ type TermState[F turingo.CellValue] struct {
 	illegalState   bool
 	breakpoints    map[turingo.TuringStateID]bool
 	tapeListOffset int
+	tapeOffset     turingo.CellIndex
 }
 
 func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int, parseInputF turingo.ValParserFn[F]) *TermState[F] {
@@ -161,7 +162,7 @@ func (t *TermState[F]) renderScreen() {
 			textStyled{text: "step", style: styleManual},
 			textStyled{text: ", C=", style: &t.style},
 			textStyled{text: "continue", style: styleAutomatic},
-			textStyled{text: ", +/-=increase/decrease speed, j/k=scroll down/up, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
+			textStyled{text: ", +/-=increase/decrease speed, J/K=scroll down/up, H/L=move left/right, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
 		)
 	}
 	termLine += 2
@@ -206,7 +207,7 @@ func (t *TermState[F]) renderScreen() {
 	tapeIDs = tapeIDs[t.tapeListOffset:]
 	for _, tapeID := range tapeIDs {
 		tape := t.tm.GetTape(tapeID)
-		tapeOffset := (tape.Head() - maxCells/2) // - tape.Head()%5
+		tapeOffset := t.tapeOffset + (tape.Head() - maxCells/2) // - tape.Head()%5
 		drawText(t.screen, t.offsetKey, termLine, &t.style, fmt.Sprintf("Tape %s (%s):", tapeID, tape.Head().String()))
 		drawTape(t.screen, t.offsetValue, termLine, tape, &t.style, &t.styleHighlight, &t.styleEmpty, tapeOffset, maxCells, t.cellSize)
 		termLine += 2
@@ -384,6 +385,14 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 							termState.tapeListOffset--
 							termState.prepareScreen()
 							termState.renderScreen()
+						case 'h', 'H':
+							termState.tapeOffset++
+							termState.prepareScreen()
+							termState.renderScreen()
+						case 'l', 'L':
+							termState.tapeOffset--
+							termState.prepareScreen()
+							termState.renderScreen()
 						case 'c', 'C':
 							termState.isManual = false
 						case 'q', 'Q':
@@ -419,7 +428,11 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 				termState.prepareScreen()
 				var currentState *turingo.TuringState[F]
 				currentState, termState.terminated, termState.illegalState = tm.ClockCycle()
-				termState.handleTuringState(currentState)
+				if nil != currentState {
+					termState.handleTuringState(currentState)
+				} else if termState.terminated || termState.illegalState {
+					termState.isManual = true
+				}
 				termState.renderScreen()
 			}
 		}

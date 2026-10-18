@@ -60,6 +60,7 @@ type TermState[F turingo.CellValue] struct {
 	terminated     bool
 	illegalState   bool
 	breakpoints    map[turingo.TuringStateID]bool
+	tapeListOffset int
 }
 
 func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int, parseInputF turingo.ValParserFn[F]) *TermState[F] {
@@ -160,7 +161,7 @@ func (t *TermState[F]) renderScreen() {
 			textStyled{text: "step", style: styleManual},
 			textStyled{text: ", C=", style: &t.style},
 			textStyled{text: "continue", style: styleAutomatic},
-			textStyled{text: ", +/-=increase/decrease speed, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
+			textStyled{text: ", +/-=increase/decrease speed, j/k=scroll down/up, :{command}<ENTER>=Run command (see :help), Esc/Q/Ctrl-C=quit)", style: &t.style},
 		)
 	}
 	termLine += 2
@@ -195,6 +196,14 @@ func (t *TermState[F]) renderScreen() {
 	// All tapes
 	tapeIDs := slices.Collect(maps.Keys(t.tm.GetTapes()))
 	slices.Sort(tapeIDs)
+	// Here, we know the number of tapes. A good place to fix out-of-bound
+	// offset values before using them.
+	if 0 > t.tapeListOffset {
+		t.tapeListOffset = 0
+	} else if len(tapeIDs) < t.tapeListOffset {
+		t.tapeListOffset = len(tapeIDs)
+	}
+	tapeIDs = tapeIDs[t.tapeListOffset:]
 	for _, tapeID := range tapeIDs {
 		tape := t.tm.GetTape(tapeID)
 		tapeOffset := (tape.Head() - maxCells/2) // - tape.Head()%5
@@ -365,6 +374,14 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 								termState.stepInterval = 10
 							}
 							ticker.Reset(termState.stepInterval)
+							termState.prepareScreen()
+							termState.renderScreen()
+						case 'j', 'J':
+							termState.tapeListOffset++
+							termState.prepareScreen()
+							termState.renderScreen()
+						case 'k', 'K':
+							termState.tapeListOffset--
 							termState.prepareScreen()
 							termState.renderScreen()
 						case 'c', 'C':

@@ -170,7 +170,6 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 			continue
 		}
 		{
-			// TODO: Implement function below
 			if IsTapeInit(line) {
 				llog.Debugf("Preprocessor: Parsing tape initialization '%s'.\n", line)
 				if nil != p.logger {

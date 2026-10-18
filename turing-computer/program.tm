@@ -34,13 +34,6 @@ define macro_program_addsub(tape) \
     cpu cpu_s:program_finish_ins program:tape cpu_ins:add -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
     cpu cpu_s:program_finish_ins program:tape cpu_ins:sub -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape
 
-
-macro_program_addsub(reg_a)
-macro_program_addsub(reg_b)
-macro_program_addsub(reg_c)
-macro_program_addsub(reg_pc)
-undef macro_program_addsub
-
 cpu cpu_s:program_finish_ins_2 cpu_ins:add -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 cpu cpu_s:program_finish_ins_2 cpu_ins:sub -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
@@ -78,11 +71,21 @@ cpu cpu_s:program_read_ins cpu_ins:skip_label -> cpu cpu_ins:# program::R
 // Expect ";" thereafter
 // }
 
-// Read instruction JMP {
-// jmpl: jump to label, searching label in left direction
+// Read instruction JMP/JMPL/JMPR {
+// jmp: jump to address (program counter) given in register {
+cpu cpu_s:program_read_ins program:jmp -> cpu cpu_ins:jmp cpu_s:program_read_jmp_reg program::R
+
+define macro_program_jmp(tape) \
+    cpu cpu_s:program_read_jmp_reg program:tape -> cpu_helper_copy cpu_s:jmp_to_address:R bus_from:tape bus_to:jmp_address
+
+// }
+
+// jmpl: jump to label, searching label in left direction {
 cpu cpu_s:program_read_ins program:jmpl -> cpu cpu_ins:jmpl cpu_s:jmp_read_label program::R
-// jmpr: jump to label, searching label in right direction
+// }
+// jmpr: jump to label, searching label in right direction {
 cpu cpu_s:program_read_ins program:jmpr -> cpu cpu_ins:jmpr cpu_s:jmp_read_label program::R
+// }
 // }
 
 // Read instruction LDV {

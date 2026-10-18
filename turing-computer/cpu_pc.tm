@@ -4,8 +4,9 @@
  * stepped over to the right (left) in the program tape.
  */
 
-// Initial program counter is 1
-reg_pc:1
+// Initial program counter is 0
+reg_pc:0
+
 
 cpu_pc_inc_finish -> cpu_pc_revert reg_pc:#:L
 

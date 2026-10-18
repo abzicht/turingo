@@ -10,7 +10,7 @@
  * running the program
  */
  define asm_start() \
-    program::R \
+    program:#:R \
     main -> cpu cpu_s:program_read_ins
 
 /* Arithmetic and comparison.
@@ -94,6 +94,10 @@ define asm_label(name) \
     program:name:L \
     program:label:L
 
+define asm_jmp(reg) \
+    program:;:L \
+    program:reg:L \
+    program:jmp:L
 define asm_jmpl(name) \
     program:;:L \
     program:name:L \

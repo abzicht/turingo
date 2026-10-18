@@ -28,4 +28,12 @@ include tapes.tm
  implement dec and cmp for single register without using alu. To be used by
  bus_copy_n.tm
  * Then implement ldn to load n bytes from ram.
+ *
+ * Make negative numbers start with "-"
+ * Implement jmp-based brp, brz branches
+ *
+ * Add graph visualizer?
+ * - should tie together strong / weak states based on their transitions.
+ * Add hierarchical graph (based on prefix):
+ * - should show transitions on a high level (from cpu to alu, from ram to alu, etc.)
  */

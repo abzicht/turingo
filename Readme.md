@@ -8,8 +8,8 @@ main count:2 -> term count:#
 term
 ```
 
-Turingo is
-1. a Turing machine simulator,
+__Turingo__ is
+1. a Turing Machine Viewer (terminal and browser),
 2. a dedicated programming language for Turing machines, and
 3. the basis for a Turing machine termed [Turing Computer](turing-computer) that runs assembler code.
 
@@ -47,7 +47,7 @@ Use the keyboard to control the simulation.
 
 ![Video of the turingo program](turingo-viewer-30.avif)
 
-## Background: What is a Turing Machine
+## Background: What is a Turing Machine?
 
 A Turing machine consists of a __state machine__ and __tapes__.
 
@@ -94,7 +94,7 @@ The language has support for __macros__ that are
 evaluated by a preprocessor that is built into `turingo`.
 
 The following is an example program that demonstrates some of the language's
-features. For a complete documentation, see [the docs](docs/).
+features. For complete documentation and [grammar specification](docs/grammar.md), see [the docs](docs/).
 
 ```text
 # Comments start with "#"
@@ -150,16 +150,6 @@ revert(revert_tapeA, tapeA, increment)
 # It is also possible to undefine macros:
 undef revert
 
-```
-
-### Program Syntax
-
-`turingo` expects one instruction per _logical_ line (lines that end with a
-backslash are joined with their s)
-__Example:__ The following is an exemplary Turing program instruction that follows
-`turingo`'s syntax.
-```text
-StateA foo:1 -> StateB bar:1:R
 ```
 
 ## Curing

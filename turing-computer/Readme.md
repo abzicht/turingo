@@ -94,6 +94,29 @@ Format: `jmp reg ;`.
 Jump to any address in the program tape (based on program counter `reg_pc`).
 The address must be stored in a referenced register.
 
+### brlp, brrp, brlz, brrz
+
+Format: `brlp name ;`.
+
+Branch, if the `reg_cond` register is positive (`brlP`) or zero (`brlZ`).
+If the conidition is met, jump to the left (`brLp`) or right (`brRp`).
+The program counter is updated accordingly.
+
+If the condition is not met, the program continues with next instruction.
+
+The CPU searches the program tape for a matching label. To facilitate the
+search, one must choose between `brLp` and `brRp` as follows:
+- If the associated `label name` instruction is to the left of the branch
+  instruction, then `brLp` / `brLz` (jump left) must be used.
+- Else, `brRp` / `brRz` (jump right) must be used.
+
+### brp, brz
+
+Format: `brp reg ;`.
+
+Branch, if the `reg_cond` register is positive (`brp`) or zero (`brz`).
+If the condition is met, jump to the address stoerd in `reg`.
+
 ### ldv (Load Value)
 
 Format `ldv reg 0 1 0 1 1 ;`.

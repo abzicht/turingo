@@ -45,17 +45,31 @@ cpu cpu_s:program_read_ins program:eq -> cpu cpu_ins:eq cpu_s:program_read_alu_b
 cpu cpu_s:program_finish_ins cpu_ins:eq -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 
-// Read instruction BRlz/BRrz/BRlp/BRrp {
-// Branch left or right (similar to jmp) depending on current value of reg_cond
+// Read instruction BRz/BRp {
+// Branch to address (similar to jmp) depending on current value of reg_cond
+// Syntax: "brz reg_b ;"
+// Jumps to program counter value stored in reg_b, if reg_cond is zero.
 // (z: zero(=#), p: positive(=1)).
 define macro_cpu_branch_entry(branch_ins, cond_val, cpu_ins_val) \
+    cpu cpu_s:program_read_ins program:branch_ins reg_cond:cond_val -> cpu cpu_ins:jmp cpu_s:program_read_jmp_reg program::R \
+    cpu cpu_s:program_read_ins program:branch_ins                   -> cpu reg_cond:# cpu_ins:skip_label program::R
+macro_cpu_branch_entry(brp, 1, jmp)
+macro_cpu_branch_entry(brz, #, jmp)
+undef macro_cpu_branch_entry
+// }
+
+// Read instruction BRlz/BRrz/BRlp/BRrp {
+// Syntax: "brlz label ;"
+// Branch left or right (similar to jmp) depending on current value of reg_cond
+// (z: zero(=#), p: positive(=1)).
+define macro_cpu_branch_lr_entry(branch_ins, cond_val, cpu_ins_val) \
     cpu cpu_s:program_read_ins program:branch_ins reg_cond:cond_val -> cpu cpu_ins:cpu_ins_val cpu_s:jmp_read_label program::R \
     cpu cpu_s:program_read_ins program:branch_ins                   -> cpu reg_cond:# cpu_ins:skip_label program::R
-macro_cpu_branch_entry(brlp, 1, jmpl)
-macro_cpu_branch_entry(brrp, 1, jmpr)
-macro_cpu_branch_entry(brlz, #, jmpl)
-macro_cpu_branch_entry(brrz, #, jmpr)
-undef macro_cpu_branch_entry
+macro_cpu_branch_lr_entry(brlp, 1, jmpl)
+macro_cpu_branch_lr_entry(brrp, 1, jmpr)
+macro_cpu_branch_lr_entry(brlz, #, jmpl)
+macro_cpu_branch_lr_entry(brrz, #, jmpr)
+undef macro_cpu_branch_lr_entry
 // }
 
 /* Read label {

@@ -14,28 +14,31 @@ cpu cpu_s:program_read_ins cpu_ins:# program:; -> cpu_pc_inc cpu_s::R program::R
 // Handler should then define a transition for cpu cpu_s:program_finish_ins cpu_ins:...
 cpu cpu_s:program_exec_ins -> cpu_exec_ins cpu_s:program_finish_ins:R
 cpu_exec_ins cpu_ins:add -> cpu cpu_s:alu_add
+cpu_exec_ins cpu_ins:add8 -> cpu cpu_s:alu8_add
 cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
+cpu_exec_ins cpu_ins:sub8 -> cpu cpu_s:alu8_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
 cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
 cpu_exec_ins cpu_ins:sta-> cpu cpu_s:sta
 cpu_exec_ins cpu_ins:sti-> cpu cpu_s:sti
 
+cpu_helper_copy -> cpu cpu_s:bus_copy
+
 // Read instruction ADD/SUB {
 // Syntax: "add b a ;" = "a <- b + a"
 //         "sub b a ;" = "a <- a - b"
-cpu cpu_s:program_read_ins program:add       -> cpu cpu_ins:add cpu_s:program_read_alu_b program::R
-cpu cpu_s:program_read_ins program:sub       -> cpu cpu_ins:sub cpu_s:program_read_alu_b program::R
-
-cpu_helper_copy -> cpu cpu_s:bus_copy
-
-define macro_program_addsub(tape) \
+define macro_program_addsub_ins(instruction, tape) \
+    cpu cpu_s:program_read_ins   program:instruction -> cpu cpu_ins:instruction cpu_s:program_read_alu_b program::R \
     cpu cpu_s:program_read_alu_b program:tape -> cpu_helper_copy cpu_s:program_read_alu_a:R bus_from:tape bus_to:alu_b program::R \
     cpu cpu_s:program_read_alu_a program:tape -> cpu_helper_copy cpu_s:program_exec_ins:R bus_from:tape bus_to:alu_a \
-    cpu cpu_s:program_finish_ins program:tape cpu_ins:add -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
-    cpu cpu_s:program_finish_ins program:tape cpu_ins:sub -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape
+    cpu cpu_s:program_finish_ins program:tape cpu_ins:instruction -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
+    cpu cpu_s:program_finish_ins_2 cpu_ins:instruction -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 
-cpu cpu_s:program_finish_ins_2 cpu_ins:add -> cpu cpu_s:program_read_ins program::R cpu_ins:#
-cpu cpu_s:program_finish_ins_2 cpu_ins:sub -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+define macro_program_addsub(tape) \
+    macro_program_addsub_ins(add, tape) \
+    macro_program_addsub_ins(add8, tape) \
+    macro_program_addsub_ins(sub, tape) \
+    macro_program_addsub_ins(sub8, tape)
 // }
 
 // Read instruction EQ {

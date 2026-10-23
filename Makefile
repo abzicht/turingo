@@ -36,7 +36,7 @@ $(testresultdir)/%.pass: ./unittests/%.tm $(testresultdir) $(target_dbg)
 	./$(target_dbg) $(TM_UNITTEST_INCLUDE_FLAGS) -log-level=debug -no-ui --program $< > $@ 2>&1; \
 		if [ "$$?" != "0" ]; then mv $@ $(patsubst %.pass,%.fail,$@) && exit 1; fi
 
-tm_unittest: $(TM_UNITTEST_RESULTS_PASS)
+unittest: $(TM_UNITTEST_RESULTS_PASS)
 
 # Run a clean build
 run: $(target)
@@ -52,6 +52,6 @@ gdb: $(target_dbg)
 
 # Remove temporary files
 clean: $(builddir)
-	-rm $(builddir)/* $(testresultdir)/*
+	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS)
 
 .PHONY:install run clean gdb dbg tm_unittest

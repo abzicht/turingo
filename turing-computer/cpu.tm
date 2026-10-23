@@ -6,6 +6,7 @@
  */
 
 include alu.tm
+include alu8.tm
 include bus.tm
 include cpu_pc.tm
 include cpu_register.tm
@@ -31,6 +32,10 @@ include tapes.tm
  *
  * Make negative numbers start with "-"
  * Implement jmp-based brp, brz branches
+ *
+ * To fix sub: remove it for n-bit.
+ * Add add/sub for 8 / 16 / 32 bit.
+ * Add ldv8/16/32 for loading corresponding number of bits?
  *
  * Add graph visualizer?
  * - should tie together strong / weak states based on their transitions.

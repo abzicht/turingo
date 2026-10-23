@@ -95,6 +95,7 @@ alu_add       alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
 
 /* alu alu_s:sub {
 * Subtraction: alu_a = alu_a - alu_b
+* Sets reg_cond=1, if alu_a became negative
 * Exits with state alu_revert.
 */
 
@@ -113,15 +114,15 @@ alu_sub alu_a:0 alu_b:# -> alu_sub alu_a:0:R alu_b::N
 alu_sub alu_a:0 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
 alu_sub alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_sub alu_a:0:R alu_b::R
 
-alu_sub alu_a:0 alu_b:1 -> alu_sub_carry alu_a:1:R alu_b::R
-alu_sub alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_sub_carry alu_a:1:R alu_b::R
+alu_sub alu_a:0 alu_b:1 -> alu_sub_carry alu_a:1:R alu_b::R reg_cond:1
+alu_sub alu_a:# alu_b:1 -> alu_empty_it  alu_a:1:R alu_b::R reg_cond:1 alu_s:alu_sub_carry
 
 alu_sub_carry alu_a:0 alu_b:0 -> alu_sub alu_a:1:R alu_b::R
 alu_sub_carry alu_a:# alu_b:0 -> alu_empty_it alu_s:alu_sub alu_a:1:R alu_b::R
 alu_sub_carry alu_a:0 alu_b:# -> alu_sub alu_a:1:R alu_b::N
 
-alu_sub_carry alu_a:1 alu_b:0 -> alu_sub alu_a:0:R alu_b::R
-alu_sub_carry alu_a:1 alu_b:# -> alu_sub alu_a:0:R alu_b::N
+alu_sub_carry alu_a:1 alu_b:0 -> alu_sub alu_a:0:R alu_b::R reg_cond:#
+alu_sub_carry alu_a:1 alu_b:# -> alu_sub alu_a:0:R alu_b::N reg_cond:#
 
 alu_sub_carry alu_a:0 alu_b:1 -> alu_sub_carry alu_a:0:R alu_b::R
 alu_sub_carry alu_a:# alu_b:1 -> alu_empty_it alu_s:alu_sub_carry alu_a:0:R alu_b::R
@@ -130,7 +131,10 @@ alu_sub_carry alu_a:1 alu_b:1 -> alu_sub alu_a:1:R alu_b::R
 
 alu_sub_carry alu_a:# alu_b:# -> alu_sub_carry_finish alu_a:1:R
 alu_sub_carry_finish          -> alu_revert alu_a:#:L alu_b::L
-alu_sub       alu_a:# alu_b:# -> alu_revert alu_a::L alu_b::L
+alu_sub       alu_a:# alu_b:# -> alu_sub_cleanup_a alu_a::L alu_b::L
+/* remove leading zeros */
+alu_sub_cleanup_a alu_a:0 -> alu_sub_cleanup_a alu_a:#:L
+alu_sub_cleanup_a -> alu_revert
 
 // }
 

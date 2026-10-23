@@ -1,4 +1,4 @@
-/* RAM: a big chunk of memory
+/* RAM: a big chunk of memory. Unit: bit! I.e., each bit has an address.
  * This file holds operations for moving, modifying, and reading RAM.
  */
 

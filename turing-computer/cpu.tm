@@ -8,6 +8,7 @@
 include alu.tm
 include alu8.tm
 include bus.tm
+include bus_copy_n.tm
 include cpu_pc.tm
 include cpu_register.tm
 include jmp.tm
@@ -25,13 +26,7 @@ include tapes.tm
  * program ins cmp compare
  * instruction load ld / set st for writing to ram
  * add "#" to include, define, and undef
- * bus_copy_n, bus_nset
- implement dec and cmp for single register without using alu. To be used by
- bus_copy_n.tm
- * Then implement ldn to load n bytes from ram.
- *
- * Make negative numbers start with "-"
- * Implement jmp-based brp, brz branches
+* Implement ldn to load n bytes from ram using bus_copy_n.
  *
  * To fix sub: remove it for n-bit.
  * Add add/sub for 8 / 16 / 32 bit.

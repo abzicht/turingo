@@ -65,6 +65,14 @@ define asm_ldv8(destination, b0, b1, b2, b3, b4, b5, b6, b7) \
     program:destination:L \
     program:ldv:L
 
+// Indirect load of a given number of bits from a RAM address.
+define asm_ldi(ram_addr, length, destination) \
+    program:;:L \
+    program:destination:L \
+    program:length:L \
+    program:ram_addr:L \
+    program:ldi:L
+
 /* asm_sta stores a register at a literal binary address.
  * asm_sti stores it at the address held in another register.
  * Address bits are least significant first.

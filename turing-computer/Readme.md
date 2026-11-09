@@ -45,6 +45,19 @@ registers and writes back the result.
 
 The result is written to the second argument (`reg_2`): `reg_2 <- reg_2 + reg_1`.
 
+### add8
+
+Format: `add8 reg_1 reg_2 ;`.
+
+The `add8` instruction calculates the sum of two 8-bit numbers referenced by
+registers and writes back the 8-bit result.
+
+If empty cells are encountered in input registers, they are being read any further and
+remaining bits are assumed to be `0`.
+
+The 8-bit result is written to the second argument (`reg_2`): `reg_2 <- (reg_2 + reg_1) mod 256`.
+In case of integer overflow, `reg_cond` is set to value `1` (`#` else).
+
 ### sub
 
 Format: `sub reg_1 reg_2 ;`.
@@ -53,6 +66,24 @@ The `sub` instruction subtracts two numbers referenced by
 registers and writes back the result.
 
 The result is written to the second argument (`reg_2`): `reg_2 <- reg_2 - reg_1`.
+
+Note that integer underflow cannot be detected with this instruction and may
+lead to unexpected results.
+
+Use finite numbers (e.g., `sub8`), if detection is desired.
+
+### sub8
+
+Format: `sub8 reg_1 reg_2 ;`.
+
+The `sub8` instruction subtracts two 8-bit numbers referenced by
+registers and writes back the 8-bit result.
+
+If empty cells are encountered in input registers, they are being read any further and
+remaining bits are assumed to be `0`.
+
+The 8-bit result is written to the second argument (`reg_2`): `reg_2 <- (reg_2 - reg_1) mod 256`.
+In case of integer underflow, `reg_cond` is set to value `1` (`#` else).
 
 ### eq (Equals)
 
@@ -121,7 +152,14 @@ If the condition is met, jump to the address stoerd in `reg`.
 
 Format `ldv reg 0 1 0 1 1 ;`.
 
-Load a binary string (`0b11010`) into a register (`reg`): `reg <- 0 1 0 1 1`.
+Load a binary string (`0b11010`) of variable length into a register (`reg`): `reg <- 0 1 0 1 1`.
+
+### ldi (Load Indirect)
+
+Format `ldi reg_x reg_y reg_z;`.
+
+Go to RAM address specified by register `reg_x` and copy `reg_y` bits to
+register `reg_z`.
 
 ### sta (Store Address)
 

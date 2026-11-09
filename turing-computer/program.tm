@@ -19,6 +19,7 @@ cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:sub8 -> cpu cpu_s:alu8_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
 cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
+cpu_exec_ins cpu_ins:ldi-> cpu cpu_s:ldi
 cpu_exec_ins cpu_ins:sta-> cpu cpu_s:sta
 cpu_exec_ins cpu_ins:sti-> cpu cpu_s:sti
 
@@ -115,6 +116,16 @@ define macro_program_ldv(register) \
     cpu cpu_s:program_read_ldv_reg program:register -> cpu cpu_s:program_exec_ins load_to:register program::R
 
 cpu cpu_s:program_finish_ins cpu_ins:ldv -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
+// }
+
+// Read instruction LDI {
+// Syntax: LDI reg_ram_addr reg_length reg_dst;
+// Loads binary "reg_length" bits from RAM to reg_dst.
+cpu cpu_s:program_read_ins program:ldi -> cpu cpu_ins:ldi cpu_s:program_exec_ins program::R
+define macro_program_ldi(register) \
+    macro_load_ldi_reg(register)
+
+cpu cpu_s:program_finish_ins cpu_ins:ldi -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
 // }
 
 // Read instruction STA {

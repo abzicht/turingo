@@ -9,7 +9,7 @@
  * Perform finalizing steps on program tape and register transition for
  * running the program
  */
- define asm_start() \
+define asm_start() \
     program:#:R \
     main -> cpu cpu_s:program_read_ins
 
@@ -23,6 +23,11 @@ define asm_add(source, destination) \
     program:destination:L \
     program:source:L \
     program:add:L
+define asm_add8(source, destination) \
+    program:;:L \
+    program:destination:L \
+    program:source:L \
+    program:add8:L
 
 define asm_sub(source, destination) \
     program:;:L \
@@ -30,15 +35,42 @@ define asm_sub(source, destination) \
     program:source:L \
     program:sub:L
 
+define asm_sub8(source, destination) \
+    program:;:L \
+    program:destination:L \
+    program:source:L \
+    program:sub8:L
+
 define asm_eq(left, right) \
     program:;:L \
     program:right:L \
     program:left:L \
     program:eq:L
 
+define asm_cmp(left, right) \
+    program:;:L \
+    program:right:L \
+    program:left:L \
+    program:cmp:L
+
 // Immediate loads. Bits are listed least significant first.
 define asm_ldv1(destination, b0) \
     program:;:L \
+    program:b0:L \
+    program:destination:L \
+    program:ldv:L
+
+define asm_ldv2(destination, b0, b1) \
+    program:;:L \
+    program:b1:L \
+    program:b0:L \
+    program:destination:L \
+    program:ldv:L
+
+define asm_ldv3(destination, b0, b1, b2) \
+    program:;:L \
+    program:b2:L \
+    program:b1:L \
     program:b0:L \
     program:destination:L \
     program:ldv:L
@@ -77,6 +109,13 @@ define asm_ldi(ram_addr, length, destination) \
  * asm_sti stores it at the address held in another register.
  * Address bits are least significant first.
  */
+define asm_sta2(source, a0, a1) \
+    program:;:L \
+    program:a1:L \
+    program:a0:L \
+    program:source:L \
+    program:sta:L
+
 define asm_sta4(source, a0, a1, a2, a3) \
     program:;:L \
     program:a3:L \

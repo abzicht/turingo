@@ -31,6 +31,7 @@ alu alu_s:add8 -> alu8_add reg_cond:# count:# alu_s:alu_finished:R
 /* reg_cond:# -> no carry bit */
 alu8_add alu_a:0 alu_b:0 reg_cond:# -> alu8_count alu_s:alu8_add alu_a:0:R alu_b::R
 alu8_add alu_a:0 alu_b:# reg_cond:# -> alu8_count alu_s:alu8_add alu_a:0:R alu_b::N
+alu8_add alu_a:# alu_b:# reg_cond:# -> alu8_count alu_s:alu8_add alu_a:0:R alu_b::N
 alu8_add alu_a:# alu_b:0 reg_cond:# -> alu8_count alu_s:alu8_add alu_a:0:R alu_b::R
 
 alu8_add alu_a:0 alu_b:1 reg_cond:# -> alu8_count alu_s:alu8_add alu_a:1:R alu_b::R

@@ -18,6 +18,7 @@ cpu_exec_ins cpu_ins:add8 -> cpu cpu_s:alu8_add
 cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:sub8 -> cpu cpu_s:alu8_sub
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
+cpu_exec_ins cpu_ins:cmp -> cpu cpu_s:alu_cmp
 cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
 cpu_exec_ins cpu_ins:ldi-> cpu cpu_s:ldi
 cpu_exec_ins cpu_ins:sta-> cpu cpu_s:sta
@@ -47,6 +48,13 @@ define macro_program_addsub(tape) \
 cpu cpu_s:program_read_ins program:eq -> cpu cpu_ins:eq cpu_s:program_read_alu_b program::R
 
 cpu cpu_s:program_finish_ins cpu_ins:eq -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+// }
+
+// Read instruction CMP {
+// Syntax: "cmp b a ;" = "reg_cond <- (a == b) ? 0 : (a > b) ? 1 : -1"
+cpu cpu_s:program_read_ins program:cmp -> cpu cpu_ins:cmp cpu_s:program_read_alu_b program::R
+
+cpu cpu_s:program_finish_ins cpu_ins:cmp -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 
 // Read instruction BRz/BRp {

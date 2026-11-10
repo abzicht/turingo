@@ -92,6 +92,17 @@ Format: `eq reg_1 reg_2 ;`.
 The `eq` instruction tests, if two binary strings are equal and reports the
 result in `reg_cond` with `reg_cond <- reg_2 == reg_1 ? 1 : 0`.
 
+Not compatible with leading zeroes.
+
+### cmp (Compare)
+
+Format: `cmp reg_1 reg_2 ;`.
+
+The `cmp` instruction compares two binary strings and reports the
+result in `reg_cond` with `reg_cond <- (reg_1 == reg_2) ? 0 : (reg_1 < reg_2) ? 1 : -1 `.
+
+Not compatible with leading zeroes.
+
 ### label
 
 Format: `label name ;`.

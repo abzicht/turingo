@@ -175,6 +175,24 @@ Format: `brp reg ;`.
 Branch, if the `reg_cond` register is positive (`brp`) or zero (`brz`).
 If the condition is met, jump to the address stoerd in `reg`.
 
+### jsrr
+
+Format: `jsrr reg ;`.
+
+Equal to `jmp` instruction. In addition, the current value of `reg_pc` is
+pushed to a stack (tape `pc_stack`) before the jump is performed.
+
+Use `jsrr` to jump to sub-routines.
+
+### ret
+
+Format: `ret ;`.
+
+Counterpart of `jsrr`. Pops an address from `pc_stack` and jumps to it using
+`jmp`.
+
+Use `ret` to return from sub-routines.
+
 ### ldv (Load Value)
 
 Format `ldv reg 0 1 0 1 1 ;`.

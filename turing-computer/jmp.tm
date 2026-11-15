@@ -91,5 +91,5 @@ cpu cpu_s:jmp_pc_incdec_finished -> jmp_pc_cmp count:2
 
 /* We found the instruction that matches the program counter. Go to start of instruction */
 jmp_pc_finished -> jmp_pc_finished program::L
-jmp_pc_finished program:; -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+jmp_pc_finished program:; -> cpu cpu_s:#:L program::R cpu_ins:#
 // }

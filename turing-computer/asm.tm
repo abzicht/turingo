@@ -9,7 +9,7 @@
  * Perform finalizing steps on program tape and register transition for
  * running the program
  */
-define asm_start() \
+define asm_start \
     program:#:R \
     main -> cpu cpu_s:program_read_ins
 
@@ -184,3 +184,13 @@ define asm_brrz(name) \
     program:;:L \
     program:name:L \
     program:brrz:L
+
+define asm_jsrr(name) \
+    program:;:L \
+    program:name:L \
+    program:jsrr:L
+
+define asm_ret \
+    program:;:L \
+    program:ret:L
+

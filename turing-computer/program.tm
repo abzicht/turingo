@@ -2,32 +2,34 @@
  * program: Instructions, separated by placeholder ";"
  * Entrypoint: cpu cpu_s:program_read_ins.
  * In case of program having an empty cell, revert to the previous state in
- * cpu_s. This is supposed to terminate the program
+ * cpu_s.
  */
 cpu cpu_s:program_read_ins cpu_ins:# program:# -> cpu cpu_s::L
 
 // Skip ";" if no instruction is currently set
 cpu cpu_s:program_read_ins cpu_ins:# program:; -> cpu_pc_inc cpu_s::R program::R
 
-// Generic helper: Store program_finish_ins in cpu_s and move tape head to the
-// right. Then run the currently set instruction of cpu_ins
-// Handler should then define a transition for cpu cpu_s:program_finish_ins cpu_ins:...
+/* Generic helper: Store program_finish_ins in cpu_s and move tape head to the
+ * right. Then run the currently set instruction of cpu_ins
+ * Handler should then define a transition for cpu cpu_s:program_finish_ins cpu_ins:...
+ */
 cpu cpu_s:program_exec_ins -> cpu_exec_ins cpu_s:program_finish_ins:R
-cpu_exec_ins cpu_ins:add -> cpu cpu_s:alu_add
+cpu_exec_ins cpu_ins:add  -> cpu cpu_s:alu_add
 cpu_exec_ins cpu_ins:add8 -> cpu cpu_s:alu8_add
-cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
+cpu_exec_ins cpu_ins:sub  -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:sub8 -> cpu cpu_s:alu8_sub
-cpu_exec_ins cpu_ins:xor -> cpu cpu_s:alu_xor
-cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
-cpu_exec_ins cpu_ins:cmp -> cpu cpu_s:alu_cmp
-cpu_exec_ins cpu_ins:not -> cpu cpu_s:alu_not
-cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
-cpu_exec_ins cpu_ins:ldi-> cpu cpu_s:ldi
-cpu_exec_ins cpu_ins:sta-> cpu cpu_s:sta
-cpu_exec_ins cpu_ins:sti-> cpu cpu_s:sti
+cpu_exec_ins cpu_ins:xor  -> cpu cpu_s:alu_xor
+cpu_exec_ins cpu_ins:eq   -> cpu cpu_s:alu_eq
+cpu_exec_ins cpu_ins:cmp  -> cpu cpu_s:alu_cmp
+cpu_exec_ins cpu_ins:not  -> cpu cpu_s:alu_not
+cpu_exec_ins cpu_ins:ldv  -> cpu cpu_s:ldv
+cpu_exec_ins cpu_ins:ldi  -> cpu cpu_s:ldi
+cpu_exec_ins cpu_ins:sta  -> cpu cpu_s:sta
+cpu_exec_ins cpu_ins:sti  -> cpu cpu_s:sti
 
 cpu_helper_copy -> cpu cpu_s:bus_copy
 
+/* ALU { { { */
 /* macro for instructions that write values to alu_b and alu_a and write back
  * from alu_a */
 define macro_program_ins_alu_b_alu_a(instruction, tape) \
@@ -81,18 +83,77 @@ cpu cpu_s:program_read_ins program:cmp -> cpu cpu_ins:cmp cpu_s:program_read_alu
 cpu cpu_s:program_finish_ins cpu_ins:cmp -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 
+/* } } } ALU */
+
+/* Branch { { { */
+
+/* Address-based jumps { */
+
 // Read instruction BRz/BRp {
 // Branch to address (similar to jmp) depending on current value of reg_cond
 // Syntax: "brz reg_b ;"
 // Jumps to program counter value stored in reg_b, if reg_cond is zero.
 // (z: zero(=#), p: positive(=1)).
 define macro_cpu_branch_entry(branch_ins, cond_val, cpu_ins_val) \
-    cpu cpu_s:program_read_ins program:branch_ins reg_cond:cond_val -> cpu cpu_ins:jmp cpu_s:program_read_jmp_reg program::R \
+    cpu cpu_s:program_read_ins program:branch_ins reg_cond:cond_val -> cpu_jmp_read_reg cpu_ins:jmp cpu_s::R program::R \
     cpu cpu_s:program_read_ins program:branch_ins                   -> cpu reg_cond:# cpu_ins:skip_label program::R
 macro_cpu_branch_entry(brp, 1, jmp)
 macro_cpu_branch_entry(brz, #, jmp)
 undef macro_cpu_branch_entry
 // }
+
+/* Read instruction JMP {
+ * Syntax: "jmp reg_a ;"
+ * Jump to address (program counter) given in register.
+ */
+cpu cpu_s:program_read_ins program:jmp -> cpu_jmp_read_reg cpu_ins:jmp cpu_s::R program::R
+
+define macro_program_jmp(tape) \
+    cpu_jmp_read_reg program:tape -> cpu_helper_copy cpu_s:jmp_to_address:R bus_from:tape bus_to:jmp_address
+// }
+
+/* Read instruction JSRR {
+ * Syntax: "jsrr reg_a ;"
+ * Store current program counter (reg_pc) internally in tape pc_stack and jump to address given
+ * in register.
+ * Use RET to retrieve previously stored program counter and jump "back" to it.
+ * May be used recursively as reg_pc is treated as a stack.
+ */
+cpu cpu_s:program_read_ins program:jsrr -> cpu_pc_stack_cleanup cpu_ins:jsrr program::R
+cpu_pc_stack_cleanup pc_stack:0 -> cpu_pc_stack_cleanup pc_stack::R
+cpu_pc_stack_cleanup pc_stack:1 -> cpu_pc_stack_cleanup pc_stack::R
+cpu_pc_stack_cleanup pc_stack:# -> cpu_helper_copy pc_stack::R cpu_s:jsrr_pc_stored:R bus_from:reg_pc bus_to:pc_stack
+/* reuse transitions from JMP  */
+cpu cpu_s:jsrr_pc_stored cpu_ins:jsrr -> cpu_jmp_read_reg cpu_s:program_read_ins:R
+/* } */
+
+/* Read instruction RET {
+ * Syntax: "RET ;"
+ * Restore current program counter (reg_pc) from tape pc_stack.
+ * Code execution is continued with the instruction that immediately follows the given
+ * program counter.
+ */
+/* copy value in pc_stack */
+cpu cpu_s:program_read_ins program:ret -> cpu_helper_copy cpu_ins:ret cpu_s:ret_jmp_addr_stored:R bus_from:pc_stack bus_to:jmp_address
+/* go to previous value in pc_stack */
+cpu cpu_ins:ret cpu_s:ret_jmp_addr_stored -> cpu_pc_stack_revert_pre cpu_s:ret_finish:R pc_stack::L
+/* going left once means pc_stack cell MUST be empty. HALT, if this is not the
+ * case */
+cpu_pc_stack_revert_pre pc_stack:# -> cpu_pc_stack_revert pc_stack::L
+/* go left, until another empty cell is reached. Then, we are done and can
+ * perform the jump */
+cpu_pc_stack_revert pc_stack:0 -> cpu_pc_stack_revert pc_stack::L
+cpu_pc_stack_revert pc_stack:1 -> cpu_pc_stack_revert pc_stack::L
+cpu_pc_stack_revert pc_stack:# -> cpu cpu_s:jmp_to_address
+
+/* jmp is finished. go to instruction AFTER program counter*/
+cpu cpu_s:ret_finish -> cpu program::R
+cpu cpu_s:ret_finish program:; -> cpu cpu_s:program_read_ins cpu_ins:#
+/* } */
+
+/* } Address-based jumps */
+
+/* Label-based jumps { */
 
 // Read instruction BRlz/BRrz/BRlp/BRrp {
 // Syntax: "brlz label ;"
@@ -108,6 +169,13 @@ macro_cpu_branch_lr_entry(brrz, #, jmpr)
 undef macro_cpu_branch_lr_entry
 // }
 
+// jmpl: jump to label, searching label in left direction {
+cpu cpu_s:program_read_ins program:jmpl -> cpu cpu_ins:jmpl cpu_s:jmp_read_label program::R
+// }
+// jmpr: jump to label, searching label in right direction {
+cpu cpu_s:program_read_ins program:jmpr -> cpu cpu_ins:jmpr cpu_s:jmp_read_label program::R
+// }
+
 /* Read label {
  * Syntax: label LABEL ;
  * LABEL may be any string.
@@ -121,23 +189,11 @@ cpu cpu_s:program_read_ins cpu_ins:skip_label -> cpu cpu_ins:# program::R
 // Expect ";" thereafter
 // }
 
-// Read instruction JMP/JMPL/JMPR {
-// jmp: jump to address (program counter) given in register {
-cpu cpu_s:program_read_ins program:jmp -> cpu cpu_ins:jmp cpu_s:program_read_jmp_reg program::R
+/* } Label-based jumps */
 
-define macro_program_jmp(tape) \
-    cpu cpu_s:program_read_jmp_reg program:tape -> cpu_helper_copy cpu_s:jmp_to_address:R bus_from:tape bus_to:jmp_address
+/* } } } Branch */
 
-// }
-
-// jmpl: jump to label, searching label in left direction {
-cpu cpu_s:program_read_ins program:jmpl -> cpu cpu_ins:jmpl cpu_s:jmp_read_label program::R
-// }
-// jmpr: jump to label, searching label in right direction {
-cpu cpu_s:program_read_ins program:jmpr -> cpu cpu_ins:jmpr cpu_s:jmp_read_label program::R
-// }
-// }
-
+/* RAM { { { */
 // Read instruction LDV {
 // Syntax: LDV tape_x [01]+ ;
 // Loads binary number into tape "tape_x"
@@ -183,3 +239,5 @@ define macro_program_sti(register) \
 
 cpu cpu_s:program_finish_ins cpu_ins:sti -> cpu cpu_s:program_read_ins program::R cpu_ins:# reg_cond:#
 // }
+
+/* } } } RAM */

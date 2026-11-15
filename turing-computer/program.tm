@@ -17,8 +17,10 @@ cpu_exec_ins cpu_ins:add -> cpu cpu_s:alu_add
 cpu_exec_ins cpu_ins:add8 -> cpu cpu_s:alu8_add
 cpu_exec_ins cpu_ins:sub -> cpu cpu_s:alu_sub
 cpu_exec_ins cpu_ins:sub8 -> cpu cpu_s:alu8_sub
+cpu_exec_ins cpu_ins:xor -> cpu cpu_s:alu_xor
 cpu_exec_ins cpu_ins:eq -> cpu cpu_s:alu_eq
 cpu_exec_ins cpu_ins:cmp -> cpu cpu_s:alu_cmp
+cpu_exec_ins cpu_ins:not -> cpu cpu_s:alu_not
 cpu_exec_ins cpu_ins:ldv-> cpu cpu_s:ldv
 cpu_exec_ins cpu_ins:ldi-> cpu cpu_s:ldi
 cpu_exec_ins cpu_ins:sta-> cpu cpu_s:sta
@@ -26,34 +28,56 @@ cpu_exec_ins cpu_ins:sti-> cpu cpu_s:sti
 
 cpu_helper_copy -> cpu cpu_s:bus_copy
 
-// Read instruction ADD/SUB {
-// Syntax: "add b a ;" = "a <- b + a"
-//         "sub b a ;" = "a <- a - b"
-define macro_program_addsub_ins(instruction, tape) \
+/* macro for instructions that write values to alu_b and alu_a and write back
+ * from alu_a */
+define macro_program_ins_alu_b_alu_a(instruction, tape) \
     cpu cpu_s:program_read_ins   program:instruction -> cpu cpu_ins:instruction cpu_s:program_read_alu_b program::R \
     cpu cpu_s:program_read_alu_b program:tape -> cpu_helper_copy cpu_s:program_read_alu_a:R bus_from:tape bus_to:alu_b program::R \
     cpu cpu_s:program_read_alu_a program:tape -> cpu_helper_copy cpu_s:program_exec_ins:R bus_from:tape bus_to:alu_a \
     cpu cpu_s:program_finish_ins program:tape cpu_ins:instruction -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
     cpu cpu_s:program_finish_ins_2 cpu_ins:instruction -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 
-define macro_program_addsub(tape) \
-    macro_program_addsub_ins(add, tape) \
-    macro_program_addsub_ins(add8, tape) \
-    macro_program_addsub_ins(sub, tape) \
-    macro_program_addsub_ins(sub8, tape)
+/* macro for instructions that write a to alu_a and write back from alu_a */
+define macro_program_ins_alu_a(instruction, tape) \
+    cpu cpu_s:program_read_ins   program:instruction -> cpu cpu_ins:instruction cpu_s:program_read_alu_a program::R \
+    cpu cpu_s:program_read_alu_a program:tape -> cpu_helper_copy cpu_s:program_exec_ins:R bus_from:tape bus_to:alu_a \
+    cpu cpu_s:program_finish_ins program:tape cpu_ins:instruction -> cpu_helper_copy cpu_s:program_finish_ins_2:R bus_from:alu_a bus_to:tape \
+    cpu cpu_s:program_finish_ins_2 cpu_ins:instruction -> cpu cpu_s:program_read_ins program::R cpu_ins:#
+
+// Read instruction ADD/SUB/XOR {
+// Syntax: "add b a ;" = "a <- b + a"
+//         "sub b a ;" = "a <- a - b"
+//         "xor b a ;" = "a <- a ^ b"
+
+define macro_program_addsubxor(tape) \
+    macro_program_ins_alu_b_alu_a(add, tape) \
+    macro_program_ins_alu_b_alu_a(add8, tape) \
+    macro_program_ins_alu_b_alu_a(sub, tape) \
+    macro_program_ins_alu_b_alu_a(sub8, tape) \
+    macro_program_ins_alu_b_alu_a(xor, tape)
+// }
+
+// Read instruction NOT {
+// Syntax: "not a ;" = "a <- !a "
+cpu cpu_s:program_read_ins program:not -> cpu cpu_ins:not cpu_s:program_read_alu_a program::R
+define macro_program_not(tape) \
+    macro_program_ins_alu_a(not, tape)
+// }
+
+// Read instruction XOR {
+// Syntax: "xor b a ;" = "a <- (a ^ b)"
+cpu cpu_s:program_read_ins program:xor -> cpu cpu_ins:xor cpu_s:program_read_alu_b program::R
 // }
 
 // Read instruction EQ {
 // Syntax: "eq b a ;" = "reg_cond <- (a == b) ? 1 : 0"
 cpu cpu_s:program_read_ins program:eq -> cpu cpu_ins:eq cpu_s:program_read_alu_b program::R
-
 cpu cpu_s:program_finish_ins cpu_ins:eq -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 
 // Read instruction CMP {
 // Syntax: "cmp b a ;" = "reg_cond <- (a == b) ? 0 : (a > b) ? 1 : -1"
 cpu cpu_s:program_read_ins program:cmp -> cpu cpu_ins:cmp cpu_s:program_read_alu_b program::R
-
 cpu cpu_s:program_finish_ins cpu_ins:cmp -> cpu cpu_s:program_read_ins program::R cpu_ins:#
 // }
 

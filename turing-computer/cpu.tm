@@ -23,16 +23,17 @@ include tapes.tm
 
 /* instruction TODO:
  * see LC-3
- * program ins cmp compare
- * instruction load ld / set st for writing to ram
  * add "#" to include, define, and undef
-* Implement ldn to load n bytes from ram using bus_copy_n.
+ *
+ * add ins JSR (store PC in reg) and RET (load PC from reg).
  *
  * To fix sub: remove it for n-bit.
- * Add add/sub for 8 / 16 / 32 bit.
+ * Add add/sub for 16 / 32 bit.
  * Add ldv8/16/32 for loading corresponding number of bits?
+ * - nah, write 8/16/32 to reg and use ldi.
  *
- * Add graph visualizer?
+ *
+ * Add web-based graph visualizer?
  * - should tie together strong / weak states based on their transitions.
  * Add hierarchical graph (based on prefix):
  * - should show transitions on a high level (from cpu to alu, from ram to alu, etc.)

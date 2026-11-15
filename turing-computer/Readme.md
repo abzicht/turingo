@@ -85,6 +85,22 @@ remaining bits are assumed to be `0`.
 The 8-bit result is written to the second argument (`reg_2`): `reg_2 <- (reg_2 - reg_1) mod 256`.
 In case of integer underflow, `reg_cond` is set to value `1` (`#` else).
 
+### xor
+
+Format: `xor reg_1 reg_2 ;`.
+
+The `xor` instruction performs a logical exclusive OR on two numbers referenced by
+registers and writes back the result.
+
+The result is written to the second argument (`reg_2`): `reg_2 <- reg_2 ^ reg_1`.
+
+### not
+
+Format: `not reg_1 ;`.
+
+The `not` instruction inverts the bits of a single number referenced by
+a register and writes back the result: `reg_1 <- ! reg_1`.
+
 ### eq (Equals)
 
 Format: `eq reg_1 reg_2 ;`.

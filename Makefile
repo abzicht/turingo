@@ -54,4 +54,4 @@ gdb: $(target_dbg)
 clean: $(builddir)
 	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS)
 
-.PHONY:install run clean gdb dbg tm_unittest
+.PHONY:install run clean gdb dbg unittest

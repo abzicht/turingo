@@ -41,6 +41,17 @@ define asm_sub8(source, destination) \
     program:source:L \
     program:sub8:L
 
+define asm_xor(source, destination) \
+    program:;:L \
+    program:destination:L \
+    program:source:L \
+    program:xor:L
+
+define asm_not(source) \
+    program:;:L \
+    program:source:L \
+    program:not:L
+
 define asm_eq(left, right) \
     program:;:L \
     program:right:L \

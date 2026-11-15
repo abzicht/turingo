@@ -4,7 +4,8 @@ define macro_tape_bus_register(tape_x) \
     macro_bus_register_tape(tape_x) \
     macro_bus_copy_n_register_tape(tape_x)
 define macro_tape_ram_register(tape_x) \
-    macro_program_addsub(tape_x) \
+    macro_program_addsubxor(tape_x) \
+    macro_program_not(tape_x) \
     macro_program_ldv(tape_x) \
     macro_program_ldi(tape_x) \
     macro_program_sta(tape_x) \

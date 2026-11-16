@@ -11,7 +11,7 @@ term
 __Turingo__ is
 1. a Turing Machine Viewer (terminal and browser),
 2. a dedicated programming language for Turing machines, and
-3. the basis for a Turing machine termed [Turing Computer](turing-computer) that runs assembler code.
+3. the basis for a Turing machine termed [Turing computer](#turing-computer) that runs assembler code.
 
 Use Turingo to create your own Turing machine and watch it being simulated!
 
@@ -20,12 +20,12 @@ the architecture of Turing machines!
 
 ## Outline
 
-* [Installation](#Installation)
-* [Usage](#Usage)
-* [Turing Machine Viewer](#Turing Machine Viewer)
-* [Turingo Language](#Turingo Language)
-* [Turing Computer](#Turing Computer)
-* [Curing](#Curing)
+* [Installation](#installation)
+* [Usage](#usage)
+* [Turing Machine Viewer](#turing-machine-viewer)
+* [Turingo Language](#turingo-language)
+* [Turing Computer](#turing-computer)
+* [Curing](#curing)
 
 ## Installation
 
@@ -125,14 +125,14 @@ undef revert
 
 Having a language for writing Turing machines and a corresponding tool for
 simulating these machines is cool.
-But we can take it one step further: With [turing-computer](turing-computer),
+However, we can take it one step further: With [turing-computer](turing-computer),
 this project hosts a Turing machine library
 that simulates a complete computer on tapes.
 This includes a CPU, ALU, RAM, and BUS.
 
 The computer runs assembly programs that are stored in a corresponding tape.
 With the Turing computer, programmers can feed custom assembly programs into a
-Turing machine and, using `turingo`, watch its simulation.
+Turing machine and, using `turingo`, watch it the assembly code being executed.
 
 For more information, see [turing-computer](turing-computer).
 

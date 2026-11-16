@@ -1,6 +1,7 @@
 " Vim/Neovim syntax file
 " Highlights according to turingo syntax.
-" For neovim, place in ~/.config/nvim/syntax/.
+" For neovim, place in ~/.config/nvim/syntax/turingo.vim.
+" For vim, place in ~/.vim/syntax/turingo.vim.
 " Syntax: turingo
 "
 

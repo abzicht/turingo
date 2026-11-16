@@ -1,7 +1,7 @@
 # Turingo
 
 ```text
-# Hello, World!
+/* Turingo program that prints "Hello World" */
 main count:# -> main count:1 out:Hello
 main count:1 -> main count:2 out:World
 main count:2 -> term count:#
@@ -14,6 +14,18 @@ __Turingo__ is
 3. the basis for a Turing machine termed [Turing Computer](turing-computer) that runs assembler code.
 
 Use Turingo to create your own Turing machine and watch it being simulated!
+
+Check out the [docs](docs/turing-machine-101.md), for a quick revisit of
+the architecture of Turing machines!
+
+## Outline
+
+* [Installation](#Installation)
+* [Usage](#Usage)
+* [Turing Machine Viewer](#Turing Machine Viewer)
+* [Turingo Language](#Turingo Language)
+* [Turing Computer](#Turing Computer)
+* [Curing](#Curing)
 
 ## Installation
 
@@ -40,49 +52,7 @@ The command listed above invokes a terminal screen that displays the current Tur
 
 Use the keyboard to control the simulation.
 
-* Press `SPACE` to step through the Turing program.
-* Press `A` for continuous simulation (pause with `SPACE`).
-* Press `+` or `-` to increase or decrease simulation speed.
-* Press `Q` to quit the screen.
-
 ![Video of the turingo program](turingo-viewer-30.avif)
-
-## Background: What is a Turing Machine?
-
-A Turing machine consists of a __state machine__ and __tapes__.
-
-Tapes hold (infinite) cells that can be written to and read from. The Turing
-machine controls a __tape head__ that, at any time, has access to a single cell
-that it can read and/or write.
-
-By default, cells are considered __empty__. The values that cells can be filled
-with must be chosen from a predefined __set of symbols__.
-
-During each transition in the state machine, the Turing machine can move the
-tape head to one of the current cell's two neighboring cells.
-
-The state machine defines __states__ and __transitions__ (from one state to
-another).
-
-During every step of the Turing machine, a matching transition for the current
-state is searched. If there is a matching one, then it is being applied. Else,
-the machine halts.
-
-Transitions define _preconditions_ that decide, if the transition is a match.
-This includes
-
-* the current Turing machine state and
-* the cell values of selected tapes (optional).
-
-In addition, Transitions define the following _postconditions_ that must be
-met, if they are applied:
-
-* The next state of the Turing machine,
-* the symbols that are being written to selected tapes (optional), and
-* the directions in that the head of selected tapes is moved (optional).
-
-In order to be able to run a Turing machine, a given state must be chosen as __initial
-state__. Optionally, tapes may be preinitialized with data.
 
 ## Turingo Language
 
@@ -94,7 +64,7 @@ The language has support for __macros__ that are
 evaluated by a preprocessor that is built into `turingo`.
 
 The following is an example program that demonstrates some of the language's
-features. For complete documentation and [grammar specification](docs/grammar.md), see [the docs](docs/).
+features. For complete documentation and [grammar specification](docs/language-grammar.md), see [the docs](docs/).
 
 ```text
 # Comments start with "#"
@@ -151,13 +121,27 @@ revert(revert_tapeA, tapeA, increment)
 undef revert
 
 ```
+## Turing Computer
+
+Having a language for writing Turing machines and a corresponding tool for
+simulating these machines is cool.
+But we can take it one step further: With [turing-computer](turing-computer),
+this project hosts a Turing machine library
+that simulates a complete computer on tapes.
+This includes a CPU, ALU, RAM, and BUS.
+
+The computer runs assembly programs that are stored in a corresponding tape.
+With the Turing computer, programmers can feed custom assembly programs into a
+Turing machine and, using `turingo`, watch its simulation.
+
+For more information, see [turing-computer](turing-computer).
 
 ## Curing
 
-Who would think that one Turing Machine implementation is enough? Right!
-In addition to `turingo`, the [curing](curing) folder holds a C-implementation
+Who would think that one Turing machine implementation is enough? Right!
+In addition to `turingo`, the folder [curing](curing) holds a C-implementation
 that sheds off all the go-induced overhead and, hence, may speed up the
 simulation. At least, that's the idea. Note, however, that `curing`'s has its
-own program syntax.
+own program syntax that is not as rich as that of `turingo`.
 
 See the [Readme](curing/Readme.md) for more information.

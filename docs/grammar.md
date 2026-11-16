@@ -1,4 +1,5 @@
 > This file was created by Codex (AI). It was assessed and improved by abzicht.
+
 # Turingo Grammar
 
 Turingo describes a named, multi-tape Turing machine. A program supplies tape
@@ -152,7 +153,17 @@ undef move_right
 ```
 
 Macro bodies may contain continued lines and may expand to multiple logical
-instructions. To inspect a preprocessed program without running it, use the
+instructions:
+```turingo
+define invert(tape) \
+    foo tape:0 -> foo tape:1:R \
+    foo tape:1 -> foo tape:0:R \
+    foo tape:# -> bar tape::L
+
+invert(data)
+```
+
+To inspect a preprocessed (i.e., macro expanded) program without running it, use the
 flag `--preprocess-only`:
 
 ```bash

@@ -23,10 +23,12 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/abzicht/turingo/turingo"
+	"github.com/abzicht/turingo/turingo_plugins"
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -37,32 +39,33 @@ const (
 	SYM_TERM_CMD_INPUT   = "in"
 	SYM_TERM_CMD_HELP    = "help"
 	TERM_HELP_MSG        = `Use ":" with the following commands:
-:break {state}           Register breakpoint for the given Turing state
-:unbreak {state}         Remove breakpoint
+:break [{state}] [{tape}:{value}] Register breakpoint for the given Turing state and / or tape values. Returns ID of newly registered breakpoint
+:unbreak {id}            Remove breakpoint with the given ID
 :in {value}...           Append one or multiple values to the "in" tape without moving its head
 :tape {name}             Report the current cell value of the tape with the given name
 :tape {name} {value}     Write the value to the current cell of the tape with the given name`
 )
 
 type TermState[F turingo.CellValue] struct {
-	screen         tcell.Screen
-	stepInterval   time.Duration
-	tm             *turingo.TuringMachine[F]
-	parseInputF    turingo.ValParserFn[F]
-	style          tcell.Style
-	styleHighlight tcell.Style
-	styleEmpty     tcell.Style
-	cellSize       int
-	offsetKey      int // X-offset that keys are drawn at
-	offsetValue    int // X-offset that values are drawn at
-	tapeXOffset    int // X-offset that tape contents are drawn at
-	footer         string
-	isManual       bool
-	terminated     bool
-	illegalState   bool
-	breakpoints    map[turingo.TuringStateID]bool
-	tapeListOffset int               // offset that the tape list starts at. For scrolling through tapes
-	tapeOffset     turingo.CellIndex // global offset in all tapes, for manually scroling through their cells.
+	screen          tcell.Screen
+	stepInterval    time.Duration
+	tm              *turingo.TuringMachine[F]
+	parseInputF     turingo.ValParserFn[F]
+	style           tcell.Style
+	styleHighlight  tcell.Style
+	styleEmpty      tcell.Style
+	cellSize        int
+	offsetKey       int // X-offset that keys are drawn at
+	offsetValue     int // X-offset that values are drawn at
+	tapeXOffset     int // X-offset that tape contents are drawn at
+	footer          string
+	isManual        bool
+	terminated      bool
+	illegalState    bool
+	maxBreakpointId turingo_plugins.TuringoBreakpointID
+	breakpoints     map[turingo_plugins.TuringoBreakpointID]*turingo_plugins.TuringoBreakpoint[F]
+	tapeListOffset  int               // offset that the tape list starts at. For scrolling through tapes
+	tapeOffset      turingo.CellIndex // global offset in all tapes, for manually scroling through their cells.
 }
 
 func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Duration, tm *turingo.TuringMachine[F], cellSize int, parseInputF turingo.ValParserFn[F]) *TermState[F] {
@@ -79,7 +82,7 @@ func NewTermState[F turingo.CellValue](screen tcell.Screen, stepInterval time.Du
 	t.offsetValue = 12
 	t.tapeXOffset = 0
 	t.isManual = true
-	t.breakpoints = make(map[turingo.TuringStateID]bool, 0)
+	t.breakpoints = make(map[turingo_plugins.TuringoBreakpointID]*turingo_plugins.TuringoBreakpoint[F], 0)
 	return t
 }
 
@@ -229,31 +232,68 @@ func (t *TermState[F]) renderScreen() {
 	t.screen.Show()
 }
 
-func (t *TermState[F]) registerBreakpoint(b turingo.TuringStateID) {
-	t.breakpoints[b] = true
-	t.footer = fmt.Sprintf("Registered breakpoint %s.", b)
+// Parse a breakpoint instruction
+func (t *TermState[F]) registerBreakpoint(conditions string) {
+	t.maxBreakpointId++
+	breakpoint := turingo_plugins.NewTuringoBreakpoint[F](t.maxBreakpointId)
+	{
+		fields := strings.Fields(conditions)
+		if len(fields) < 1 {
+			t.footer = fmt.Sprintf("Cannot register breakpoint: no conditions provided.")
+			return
+		}
+		if !strings.Contains(fields[0], turingo.SYM_INSTRUCTION_TAPE_SEP) {
+			breakpoint.WithState(turingo.TuringStateID(fields[0]))
+			fields = fields[1:]
+		}
+		tapeValues := make(map[turingo.TapeID]*turingo.CellTransition[F], len(fields))
+		for _, val := range fields {
+			tapeToks := strings.Split(val, turingo.SYM_INSTRUCTION_TAPE_SEP)
+			if len(tapeToks) != 2 {
+				t.footer = fmt.Sprintf("Cannot register breakpoint: tape condition (\"%s\") must contain exactly two fields separated by ':'.", val)
+				return
+			}
+			tapeValues[turingo.TapeID(tapeToks[0])] = turingo.CellTransitionParse[F](tapeToks[1], t.parseInputF)
+		}
+		if len(tapeValues) > 0 {
+			precondition := turingo.NewTransitionPrecondition[F](tapeValues)
+			breakpoint.WithPrecondition(precondition)
+		}
+	}
+	t.breakpoints[t.maxBreakpointId] = breakpoint
+	t.footer = fmt.Sprintf("Registered breakpoint %s", breakpoint)
 }
 
-func (t *TermState[F]) removeBreakpoint(b turingo.TuringStateID) {
-	if _, ok := t.breakpoints[b]; !ok {
-		t.footer = fmt.Sprintf("Breakpoint %s not found.", b)
+// Remove a potentially registered breakpoint of the given ID
+func (t *TermState[F]) removeBreakpoint(id_str string) {
+	var id turingo_plugins.TuringoBreakpointID
+	id_uint64, err := strconv.ParseUint(id_str, 10, 64)
+	id = turingo_plugins.TuringoBreakpointID(id_uint64)
+	if err != nil {
+		t.footer = fmt.Sprintf("Invalid Breakpoint ID \"%s\": %s", id_str, err)
 		return
 	}
-	delete(t.breakpoints, b)
-	t.footer = fmt.Sprintf("Removed breakpoint %s.", b)
+	breakpoint, ok := t.breakpoints[id]
+	if !ok {
+		t.footer = fmt.Sprintf("Breakpoint %s not found.", id)
+		return
+	}
+	delete(t.breakpoints, id)
+	t.footer = fmt.Sprintf("Removed breakpoint %s.", breakpoint)
 }
 
+// Handle commands (passed via ":")
 func (t *TermState[F]) handleCommand(cmd string) {
 	fields := strings.Fields(cmd)
-	if strings.HasPrefix(fields[0], SYM_TERM_CMD_BREAK) {
-		t.registerBreakpoint(turingo.TuringStateID(fields[1]))
-	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_UNBREAK) {
-		t.removeBreakpoint(turingo.TuringStateID(fields[1]))
-	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_INPUT) {
+	if suffix, found := strings.CutPrefix(cmd, SYM_TERM_CMD_BREAK); found {
+		t.registerBreakpoint(suffix)
+	} else if fields[0] == SYM_TERM_CMD_UNBREAK {
+		t.removeBreakpoint(fields[1])
+	} else if fields[0] == SYM_TERM_CMD_INPUT {
 		for _, value := range fields[1:] {
 			t.tm.WriteInput(t.parseInputF(value))
 		}
-	} else if strings.HasPrefix(fields[0], SYM_TERM_CMD_TAPE) {
+	} else if fields[0] == SYM_TERM_CMD_TAPE {
 		if len(fields) < 2 {
 			t.footer = fmt.Sprint("Tape command is missing tape name.")
 		}
@@ -271,10 +311,15 @@ func (t *TermState[F]) handleCommand(cmd string) {
 		t.footer = fmt.Sprintf("Unknown command: %s.", cmd)
 	}
 }
-func (t *TermState[F]) handleTuringState(state *turingo.TuringState[F]) {
-	if _, ok := t.breakpoints[state.ID()]; ok {
-		t.footer = fmt.Sprintf("Hit breakpoint in state %s.", state.ID())
-		t.isManual = true
+
+// Look for breakpoints that match the given (tape) states and perform a break,
+// if a match is found.
+func (t *TermState[F]) handleBreakpoints(stateID turingo.TuringStateID, tm turingo.TapeManager[F]) {
+	for breakpoint := range maps.Values(t.breakpoints) {
+		if breakpoint.Match(stateID, tm) {
+			t.footer = fmt.Sprintf("Hit breakpoint %s in state %s.", breakpoint.ID, stateID)
+			t.isManual = true
+		}
 	}
 }
 
@@ -446,7 +491,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 				var currentState *turingo.TuringState[F]
 				currentState, termState.terminated, termState.illegalState = tm.ClockCycle()
 				if nil != currentState {
-					termState.handleTuringState(currentState)
+					termState.handleBreakpoints(currentState.ID(), tm)
 				} else if termState.terminated || termState.illegalState {
 					termState.isManual = true
 				}

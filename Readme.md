@@ -67,57 +67,71 @@ The following is an example program that demonstrates some of the language's
 features. For complete documentation and [grammar specification](docs/language-grammar.md), see [the docs](docs/).
 
 ```text
-# Comments start with "#"
+// Line comments start with "//"
+/* 
+ * Block comments may span
+ * multiple lines.
+ */
 
-# In Turingo, "main" is always defined as the initial state.
-# The following defines a transition from state "main" to state "revert_tapeA".
+/* 
+ * In Turingo, "main" is always defined as the initial state. This state serves
+ * as entrypoint.
+ * The following defines a transition from state "main" to state "revert_tapeA"
+ */
 main -> revert_tapeA
 
-# Simple program that increments the binary value on tapeA.
-# Note: this program never halts.
-# {
+/* Simple program that increments the binary value on tapeA.
+ * Note: this program never halts.
+ * { { {
+ */
 
-# The following transition defines the precondition "tapeA:#". "#" is a special
-# character that marks empty cells.
-# I.e., the cell under tapeA's head must be empty.
-# After the transition finishes, 
-# - the machine is in state "propagate",
-# - the current cell of tapeA was filled with symbol "1"
-# - after writing to tapeA, its head was moved to the cell's left ("L") neighbor.
+/*
+ * The following transition defines the precondition "tapeA:#". "#" is a special
+ * character that marks empty cells.
+ * I.e., the cell under tapeA's head must be empty.
+ * After the transition finishes, 
+ * - the machine is in state "propagate",
+ * - the current cell of tapeA was filled with symbol "1"
+ * - after writing to tapeA, its head was moved to the cell's left ("L") neighbor.
+ */
 increment tapeA:# -> propagate tapeA:1:L
 
-# Increment from 0 to 1 and set all previous bits to 0 via propagate
+/* Increment from 0 to 1 and set all previous bits to 0 via propagate */
 increment tapeA:0 -> propagate tapeA:1:L
-# Skip over a bit with value 1
+/* Skip over a bit with value 1 */
 increment tapeA:1 -> increment tapeA::R
 
-# Set all previous bits to 0
+/* Set all previous bits to 0 */
 propagate tapeA:1 -> propagate tapeA:0:L
 
-# Reached start of number. Switch back to incrementing
+/* Reached start of number. Switch back to incrementing */
 propagate tapeA:# -> increment tapeA::R
-# }
+/* } } }*/
 
-# Tapes can be preinitialized before the Turing machine is started.
-# The following initializes tape "tapeA" with (1, 1, (head)1).
+/* Tapes can be preinitialized before the Turing machine is started.
+ * The following initializes tape "tapeA" with (1, 1, (head)1).
+*/
 tapeA:1:R
 tapeA:1:R
 tapeA:1
 
-# Macros are a powerful tool. Turingo supports multiline macros.
-# The following macro "revert" moves a given tape head to the left until it
-# finds an empty cell.
-# Upon the empty cell, it enters an exit state and moves the tape head to the
-# last cell that was not yet empty.
+/* Macros are a powerful tool. Turingo supports multiline macros.
+ * The following macro "revert" moves a given tape head to the left until it
+ * finds an empty cell.
+ * Upon the empty cell, it enters an exit state and moves the tape head to the
+ * last cell that was not yet empty.
+ */
 define revert(state, tape, exit_state) \
     state        -> state tape::L \
     state tape:# -> exit_state tape::R
 
-# The following uses the macro to revert the head of tapeA and exit with state
-# "increment", a state that starts the program above.
+/*
+ * The following uses the macro to revert the head of tapeA and exit with state
+ * "increment", a state that starts the program above.
+ */
 revert(revert_tapeA, tapeA, increment)
 
-# It is also possible to undefine macros:
+/* It is also possible to undefine macros: */
 undef revert
 
 ```

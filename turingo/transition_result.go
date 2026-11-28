@@ -25,23 +25,23 @@ import (
 
 // TransitionResult holds all tape operations and a subsequent state.
 type TransitionResult[F CellValue] struct {
-	tapeValues     map[TapeID]*CellTransition[F]
-	tapeDirections map[TapeID]TapeDirection // tapeDirections must hold the directions for both all working tapes and the input tape! len(tapeDirections) = 1 +len(working)
-	state          *TuringState[F]
+	TapeValues     map[TapeID]*CellTransition[F]
+	TapeDirections map[TapeID]TapeDirection // TapeDirections must hold the directions for both all working tapes and the input tape! len(TapeDirections) = 1 +len(working)
+	State          *TuringState[F]
 }
 
 func NewTransitionResult[F CellValue](tapeValues map[TapeID]*CellTransition[F], tapeDirections map[TapeID]TapeDirection, state *TuringState[F]) *TransitionResult[F] {
 	t := new(TransitionResult[F])
-	t.tapeValues = tapeValues
-	t.tapeDirections = tapeDirections
-	t.state = state
+	t.TapeValues = tapeValues
+	t.TapeDirections = tapeDirections
+	t.State = state
 	return t
 }
 
 func (t *TransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
 	// Write/Clear tapes
-	for tapeID := range maps.Keys(t.tapeValues) {
-		tapeValue := t.tapeValues[tapeID]
+	for tapeID := range maps.Keys(t.TapeValues) {
+		tapeValue := t.TapeValues[tapeID]
 		if !tapeValue.IsIgnored() {
 			if SYM_INPUT_TAPE == tapeID {
 				llog.Panic("illegal attempt to write to input tape")
@@ -50,8 +50,8 @@ func (t *TransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
 		}
 	}
 	// Move tapes
-	for tapeID := range maps.Keys(t.tapeDirections) {
-		tapeDirection := t.tapeDirections[tapeID]
+	for tapeID := range maps.Keys(t.TapeDirections) {
+		tapeDirection := t.TapeDirections[tapeID]
 		if SYM_OUTPUT_TAPE == tapeID {
 			llog.Panic("illegal attempt to move head of output tape")
 		}
@@ -59,23 +59,23 @@ func (t *TransitionResult[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
 		tm.GetTape(tapeID).Move(tapeDirection)
 	}
 	// Move output tape
-	if tapeValue, ok := t.tapeValues[SYM_OUTPUT_TAPE]; ok {
+	if tapeValue, ok := t.TapeValues[SYM_OUTPUT_TAPE]; ok {
 		if !tapeValue.IsIgnored() {
 			tm.GetOutputTape().Move(TapeMoveRight)
 		}
 	}
 	// Report the resulting state.
-	state = t.state
+	state = t.State
 	return
 }
 
 func (t *TransitionResult[F]) String() string {
-	str := string(t.state.ID())
-	tapeIDs := slices.Collect(maps.Keys(t.tapeValues))
+	str := string(t.State.ID())
+	tapeIDs := slices.Collect(maps.Keys(t.TapeValues))
 	slices.Sort(tapeIDs)
 	for _, tapeID := range tapeIDs {
-		str += " " + string(tapeID) + ":" + t.tapeValues[tapeID].String()
-		dir, ok := t.tapeDirections[tapeID]
+		str += " " + string(tapeID) + ":" + t.TapeValues[tapeID].String()
+		dir, ok := t.TapeDirections[tapeID]
 		if ok {
 			str += ":" + dir.String()
 		}

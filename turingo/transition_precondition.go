@@ -23,19 +23,19 @@ import (
 
 // TransitionPrecondition holds all preconditions of a state transition.
 type TransitionPrecondition[F CellValue] struct {
-	tapeValues map[TapeID]*CellTransition[F]
+	TapeValues map[TapeID]*CellTransition[F]
 }
 
 func NewTransitionPrecondition[F CellValue](tapeValues map[TapeID]*CellTransition[F]) *TransitionPrecondition[F] {
 	t := new(TransitionPrecondition[F])
-	t.tapeValues = tapeValues
+	t.TapeValues = tapeValues
 	return t
 }
 
 func (t *TransitionPrecondition[F]) Match(tm TapeManager[F]) *TransitionMatch {
 	var score TransitionMatchScore = 0
-	for tapeID := range maps.Keys(t.tapeValues) {
-		tapeValue := t.tapeValues[tapeID]
+	for tapeID := range maps.Keys(t.TapeValues) {
+		tapeValue := t.TapeValues[tapeID]
 		if !tapeValue.IsIgnored() {
 			if !tm.GetTape(tapeID).Read().Equals(tapeValue.Cell()) {
 				return NewTransitionMismatch()
@@ -48,10 +48,10 @@ func (t *TransitionPrecondition[F]) Match(tm TapeManager[F]) *TransitionMatch {
 
 func (t *TransitionPrecondition[F]) String() string {
 	str := ""
-	tapeIDs := slices.Collect(maps.Keys(t.tapeValues))
+	tapeIDs := slices.Collect(maps.Keys(t.TapeValues))
 	slices.Sort(tapeIDs)
 	for _, tapeID := range tapeIDs {
-		str += string(tapeID) + ":" + t.tapeValues[tapeID].String() + " "
+		str += string(tapeID) + ":" + t.TapeValues[tapeID].String() + " "
 	}
 	return str
 }

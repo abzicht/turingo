@@ -23,25 +23,25 @@ const (
 // TuringStateTransition defines precondition and result of a transition from
 // one state to another.
 type TuringStateTransition[F CellValue] struct {
-	precondition *TransitionPrecondition[F] // Precondition for this transition
-	result       *TransitionResult[F]       // Next state to be entered
+	Precondition *TransitionPrecondition[F] // Precondition for this transition
+	Result       *TransitionResult[F]       // Next state to be entered
 }
 
 func NewTuringStateTransition[F CellValue](precondition *TransitionPrecondition[F], result *TransitionResult[F]) *TuringStateTransition[F] {
 	t := new(TuringStateTransition[F])
-	t.precondition = precondition
-	t.result = result
+	t.Precondition = precondition
+	t.Result = result
 	return t
 }
 
 func (t *TuringStateTransition[F]) Match(tm TapeManager[F]) *TransitionMatch {
-	return t.precondition.Match(tm)
+	return t.Precondition.Match(tm)
 }
 
 func (t *TuringStateTransition[F]) Apply(tm TapeManager[F]) (state *TuringState[F]) {
-	return t.result.Apply(tm)
+	return t.Result.Apply(tm)
 }
 
 func (t *TuringStateTransition[F]) String() string {
-	return t.precondition.String() + " " + SYM_TRANSITION + " " + t.result.String()
+	return t.Precondition.String() + " " + SYM_TRANSITION + " " + t.Result.String()
 }

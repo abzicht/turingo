@@ -4,6 +4,70 @@ const limit = document.querySelector('#limit');
 const runButton = document.querySelector('#run');
 const message = document.querySelector('#message');
 const tapes = document.querySelector('#tapes');
+const fileTabs = document.querySelector('#file-tabs');
+const addFileButton = document.querySelector('#add-file');
+const entryFile = document.querySelector('#entry-file');
+
+const files = new Map([['main.tm', program.value]]);
+let activeFile = 'main.tm';
+
+function saveActiveFile() {
+  files.set(activeFile, program.value);
+}
+
+function showFile(name) {
+  saveActiveFile();
+  activeFile = name;
+  program.value = files.get(name);
+  renderFiles();
+  program.focus();
+}
+
+function renderFiles() {
+  const selectedEntry = entryFile.value;
+  fileTabs.innerHTML = [...files.keys()].map((name) => {
+    const selected = name === activeFile;
+    const remove = files.size > 1 ? `<button class="remove-file" type="button" data-remove="${escapeHTML(name)}" aria-label="Remove ${escapeHTML(name)}">×</button>` : '';
+    return `<div class="file-tab${selected ? ' active' : ''}"><button type="button" role="tab" aria-selected="${selected}" data-file="${escapeHTML(name)}">${escapeHTML(name)}</button>${remove}</div>`;
+  }).join('');
+  entryFile.innerHTML = [...files.keys()].map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
+  entryFile.value = files.has(selectedEntry) ? selectedEntry : activeFile;
+}
+
+function addFile() {
+  const name = window.prompt('Name for the new file (for example, helpers.tm):', 'helpers.tm');
+  if (name === null) return;
+  const fileName = name.trim();
+  if (!fileName) return;
+  if (files.has(fileName)) {
+    message.textContent = `A file named ${fileName} already exists.`;
+    message.dataset.status = 'error';
+    return;
+  }
+  saveActiveFile();
+  files.set(fileName, '');
+  activeFile = fileName;
+  renderFiles();
+  program.value = '';
+  program.focus();
+}
+
+fileTabs.addEventListener('click', (event) => {
+  const removeName = event.target.dataset.remove;
+  if (removeName) {
+    const wasEntry = entryFile.value === removeName;
+    files.delete(removeName);
+    if (activeFile === removeName) activeFile = files.keys().next().value;
+    if (wasEntry) entryFile.value = activeFile;
+    program.value = files.get(activeFile);
+    renderFiles();
+    return;
+  }
+  const name = event.target.dataset.file;
+  if (name && name !== activeFile) showFile(name);
+});
+
+addFileButton.addEventListener('click', addFile);
 
 function escapeHTML(value) {
   const element = document.createElement('span');
@@ -27,7 +91,8 @@ function render(result) {
 
 function execute() {
   try {
-    render(JSON.parse(window.turingoRun(program.value, input.value, Number(limit.value))));
+    saveActiveFile();
+    render(JSON.parse(window.turingoRun(Object.fromEntries(files), entryFile.value, input.value, Number(limit.value))));
   } catch (error) {
     render({ status: 'error', error: error.message });
   }
@@ -43,6 +108,8 @@ runButton.addEventListener('click', execute);
 program.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') execute();
 });
+
+renderFiles();
 
 const go = new Go();
 WebAssembly.instantiateStreaming(fetch('build/turingo.wasm'), go.importObject)

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall/js"
 
+	"github.com/abzicht/llog"
 	"github.com/abzicht/turingo/turingo"
 	"github.com/abzicht/turingo/turingo_plugins"
 )
@@ -56,7 +57,7 @@ func snapshot(machine *turingo.TuringMachine[turingo.CellValueString]) []tapeSna
 	return tapes
 }
 
-func run(source string, input string, maxSteps int) (out result) {
+func run(files js.Value, mainFile string, input string, maxSteps int) (out result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			out = result{Status: "error", Error: fmt.Sprint(recovered)}
@@ -64,9 +65,19 @@ func run(source string, input string, maxSteps int) (out result) {
 	}()
 
 	parserFileReader := turingo_plugins.NewFileReaderWeb()
-	parserFileReader.SetFile(NAME_MAINFILE, source)
+	fileNames := js.Global().Get("Object").Call("keys", files)
+	if fileNames.Length() == 0 {
+		return result{Status: "error", Error: "Add at least one program file."}
+	}
+	for index := 0; index < fileNames.Length(); index++ {
+		name := fileNames.Index(index).String()
+		parserFileReader.SetFile(name, files.Get(name).String())
+	}
+	if mainFile == "" {
+		mainFile = NAME_MAINFILE
+	}
 	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString, parserFileReader)
-	program := parser.ParseFile(NAME_MAINFILE)
+	program := parser.ParseFile(mainFile)
 	if _, ok := program.GetInitialState(); !ok {
 		return result{Status: "error", Error: "The program needs a main state."}
 	}
@@ -94,18 +105,22 @@ func run(source string, input string, maxSteps int) (out result) {
 }
 
 func main() {
+	llog.SetPrefix("Turingo ")
 	js.Global().Set("turingoRun", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) == 0 {
-			return `{"status":"error","error":"Missing program source."}`
+			return `{"status":"error","error":"Missing program files."}`
 		}
-		input, maxSteps := "", defaultMaxSteps
+		mainFile, input, maxSteps := NAME_MAINFILE, "", defaultMaxSteps
 		if len(args) > 1 {
-			input = args[1].String()
+			mainFile = args[1].String()
 		}
 		if len(args) > 2 {
-			maxSteps = args[2].Int()
+			input = args[2].String()
 		}
-		payload, err := json.Marshal(run(args[0].String(), input, maxSteps))
+		if len(args) > 3 {
+			maxSteps = args[3].Int()
+		}
+		payload, err := json.Marshal(run(args[0], mainFile, input, maxSteps))
 		if err != nil {
 			return `{"status":"error","error":"Failed to encode result."}`
 		}

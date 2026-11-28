@@ -22,7 +22,7 @@ TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTEST_RESULTS_PASS))
 all: $(target) $(target_dbg)
 
 $(testresultdir) $(builddir) $(webbuilddir):
-	mkdir $@
+	- mkdir $@
 
 # Pure turingo and terminal stuff { { {
 

@@ -86,7 +86,8 @@ func (p *preprocLogger) LogTapeInit(line string) {
 
 func main_sub(clargs *Clargs) {
 	// Parse program
-	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString).WithIncludeDir(clargs.includeDirs...)
+	fileReader := turingo.FileReaderOs{} // Program files are read from OS
+	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString, &fileReader).WithIncludeDir(clargs.includeDirs...)
 	if clargs.preprocessOnly {
 		parser.WithExpandedLogger(&preprocLogger{})
 	}

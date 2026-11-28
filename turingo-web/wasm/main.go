@@ -4,7 +4,6 @@
 package main
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -12,9 +11,13 @@ import (
 	"syscall/js"
 
 	"github.com/abzicht/turingo/turingo"
+	"github.com/abzicht/turingo/turingo_plugins"
 )
 
-const defaultMaxSteps = 100_000
+const (
+	NAME_MAINFILE   = "main.tm"
+	defaultMaxSteps = 100_000
+)
 
 type tapeSnapshot struct {
 	Name  string   `json:"name"`
@@ -60,8 +63,10 @@ func run(source string, input string, maxSteps int) (out result) {
 		}
 	}()
 
-	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString)
-	program := parser.Parse(bufio.NewScanner(strings.NewReader(source)))
+	parserFileReader := turingo_plugins.NewFileReaderWeb()
+	parserFileReader.SetFile(NAME_MAINFILE, source)
+	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString, parserFileReader)
+	program := parser.ParseFile(NAME_MAINFILE)
 	if _, ok := program.GetInitialState(); !ok {
 		return result{Status: "error", Error: "The program needs a main state."}
 	}

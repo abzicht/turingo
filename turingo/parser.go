@@ -18,8 +18,7 @@ package turingo
 
 import (
 	"bufio"
-	"os"
-	"path/filepath"
+	"io"
 	"strings"
 	"unicode"
 
@@ -36,6 +35,18 @@ const (
 	SYM_UNDEF                = "undef"
 )
 
+// File reading { { {
+// ParserFileReader abstracts the reading of files.
+// Required for systems that do not read files from OS.
+type ParserFileReader interface {
+	Open(string) (io.Reader, error)
+	Close(io.Reader) error
+	// Search includeDirs for a given file and return the joined path
+	FindIncludeFile(filePath string, includeDirectories ...string) string
+}
+
+// } } }
+
 type ParserLogger[F CellValue] interface {
 	LogLine(string)
 	LogExpandedLine(string)
@@ -43,21 +54,24 @@ type ParserLogger[F CellValue] interface {
 	LogTapeInit(string)
 }
 
+// Parser { { {
 type Parser[F CellValue] struct {
 	includeFilesMap map[string]bool
 	includeDirs     []string // The directories to search in
 	preprocessor    *Preprocessor
 	parseValF       ValParserFn[F]
+	fileReader      ParserFileReader
 	logger          ParserLogger[F]
 }
 
-func NewParser[F CellValue](parseValF ValParserFn[F]) *Parser[F] {
+func NewParser[F CellValue](parseValF ValParserFn[F], fileReader ParserFileReader) *Parser[F] {
 	p := new(Parser[F])
 	p.includeFilesMap = make(map[string]bool, 0)
 	p.includeDirs = make([]string, 2)
 	p.includeDirs[0] = ""   // Add empty string for searching absolute paths
 	p.includeDirs[1] = "./" // Add current directory
 	p.preprocessor = NewPreprocessor()
+	p.fileReader = fileReader
 	p.parseValF = parseValF
 	return p
 }
@@ -73,11 +87,11 @@ func (p *Parser[F]) WithIncludeDir(includeDir ...string) *Parser[F] {
 }
 
 func (p *Parser[F]) ParseFile(filePath string) *TuringProgram[F] {
-	f, err := os.Open(filePath)
+	f, err := p.fileReader.Open(filePath)
 	if err != nil {
 		llog.Panicf("Failed to read file \"%s\": %s", filePath, err)
 	}
-	defer f.Close()
+	defer p.fileReader.Close(f)
 	scanner := bufio.NewScanner(f)
 	p.includeFilesMap[filePath] = true
 	return p.Parse(scanner)
@@ -149,17 +163,17 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 				llog.Panicf("Malformed filepath in include statement '%s'", line)
 			}
 			filePath := fields[1]
-			joinedFilePath := p.findIncludeFile(filePath)
+			joinedFilePath := p.fileReader.FindIncludeFile(filePath, p.includeDirs...)
 			llog.Debugf("Preprocessor: Parsing '%s'. Including file '%s'\n", line, filePath)
 			if _, ok := p.includeFilesMap[filePath]; ok {
 				llog.Warnf("Detected include-loop (%s).\n", filePath)
 				continue
 			}
-			f, err := os.Open(joinedFilePath)
+			f, err := p.fileReader.Open(joinedFilePath)
 			if err != nil {
 				llog.Panicf("Failed to read file \"%s\": %s", filePath, err)
 			}
-			defer f.Close()
+			defer p.fileReader.Close(f)
 			scannerIncludeFile := bufio.NewScanner(f)
 			// Register new include file
 			p.includeFilesMap[filePath] = true
@@ -189,6 +203,8 @@ func (p *Parser[F]) parseSub(scanner *bufio.Scanner) (instructions []*Instructio
 	}
 	return instructions, tapeInit
 }
+
+// } } }
 
 // Load states (and state transitions) from a set of instructions. Returns a
 // TuringProgram that holds all states (and the initial state, if there is
@@ -308,22 +324,4 @@ func removeBlockComments(s string, isInComment bool) (string, bool) {
 	}
 
 	return result.String(), isInComment
-}
-
-// Search includeDirs for a given file and return the joined path
-func (p *Parser[F]) findIncludeFile(filePath string) string {
-	var joinedFilePath string
-	foundFile := false
-	for _, dir := range p.includeDirs {
-		joinedFilePath = filepath.Join(dir, filePath)
-		_, err := os.Stat(joinedFilePath)
-		if !os.IsNotExist(err) {
-			foundFile = true
-			break
-		}
-	}
-	if !foundFile {
-		llog.Panicf("Could not find file %s in include directories\n", filePath)
-	}
-	return joinedFilePath
 }

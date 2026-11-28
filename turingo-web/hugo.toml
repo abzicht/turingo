@@ -1,0 +1,7 @@
+baseURL = "/"
+locale = "en"
+title = "Turingo Web"
+
+[markup]
+  [markup.highlight]
+    style = "monokai"

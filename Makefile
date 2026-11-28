@@ -6,9 +6,12 @@ target_dbg=$(builddir)/$(name)-dbg
 
 webname=turingo.wasm
 webdir=$(name)-web
-webbuilddir=$(webdir)/build
-targetweb=$(webbuilddir)/$(webname)
-wasmjs=$(webdir)/js/wasm_exec.js
+webstaticdir=$(webdir)/static
+webbuilddir=$(webstaticdir)/build
+hugobuilddir=$(webdir)/public
+targetwasm=$(webbuilddir)/$(webname)
+targetweb=$(hugobuilddir)
+wasmjs=$(webstaticdir)/js/wasm_exec.js
 
 go_files=$(wildcard ./*.go ./**/*.go)
 
@@ -62,18 +65,23 @@ gdb: $(target_dbg)
 # Website and WASM stuff { { {
 
 $(wasmjs):
+	- mkdir -p $(dir $@)
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $@
 
-$(targetweb): $(webbuilddir) $(go_files) $(wasmjs)
+$(targetwasm): $(webbuilddir) $(go_files) $(wasmjs)
 	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
 
+$(targetweb): $(targetwasm)
+	hugo --source $(webdir)
+
 web: $(targetweb)
-	cd $(webdir); python -m http.server
+	cd $(hugobuilddir); python -m http.server
 
 # } } }
 
 # Remove temporary files
 clean: $(builddir)
-	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS) $(targetweb) $(wasmjs)
+	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS) $(targetwasm) $(wasmjs)
+	-rm -rf $(hugobuilddir)
 
 .PHONY:install run clean gdb dbg unittest web

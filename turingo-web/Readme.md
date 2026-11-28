@@ -15,9 +15,10 @@ make web
 
 Then open `http://localhost:8000`. A web server is needed because browsers do not allow a WebAssembly module to be fetched from `file://`.
 
-`make web` creates `build/turingo.wasm`, copies the matching Go runtime helper to `js/wasm_exec.js`, and starts a local server. Re-run it after modifying the Go bridge or the Turingo package.
+`make web` creates `static/build/turingo.wasm`, copies the matching Go runtime helper to `static/js/wasm_exec.js`, builds the Hugo site, and starts a local server. Re-run it after modifying the Go bridge or the Turingo package.
 
 ## Notes
 
 - Add files using **+ File** and choose their names, or use **Upload files** to add several local program files at once. Uploads retain their file names and skip existing tabs. All open files are registered as virtual files, so an entry file can use standard `include filename.tm` directives.
 - Programs stop after 100,000 steps by default, which can be adjusted in the interface.
+- Pages in `content/examples/` are rendered with the same Hugo base template as the editor. Add a Markdown file there to publish another example.

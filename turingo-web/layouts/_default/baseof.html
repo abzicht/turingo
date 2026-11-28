@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>{{ if .IsHome }}Turingo Web{{ else }}{{ .Title }} · Turingo Web{{ end }}</title>
+    <link rel="stylesheet" href="{{ "style.css" | relURL }}">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">GO + WEBASSEMBLY</p>
+        <h1><a href="{{ "/" | relURL }}">Turingo <span>Web</span></a></h1>
+        <p>Write a Turingo program and run the Go simulator in your browser.</p>
+        <nav aria-label="Main navigation"><a href="{{ "/" | relURL }}">Editor</a><a href="{{ "/examples/" | relURL }}">Examples</a></nav>
+      </header>
+      {{ block "main" . }}{{ end }}
+    </main>
+    {{ block "scripts" . }}{{ end }}
+  </body>
+</html>

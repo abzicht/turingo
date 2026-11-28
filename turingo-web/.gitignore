@@ -1,2 +1,5 @@
-turingo.wasm
-wasm_exec.js
+public/
+resources/
+.hugo_build.lock
+static/build/turingo.wasm
+static/js/wasm_exec.js

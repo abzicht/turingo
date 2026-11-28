@@ -6,6 +6,8 @@ const message = document.querySelector('#message');
 const tapes = document.querySelector('#tapes');
 const fileTabs = document.querySelector('#file-tabs');
 const addFileButton = document.querySelector('#add-file');
+const uploadFilesButton = document.querySelector('#upload-files');
+const fileUploadInput = document.querySelector('#file-upload-input');
 const entryFile = document.querySelector('#entry-file');
 
 const files = new Map([['main.tm', program.value]]);
@@ -68,6 +70,43 @@ fileTabs.addEventListener('click', (event) => {
 });
 
 addFileButton.addEventListener('click', addFile);
+
+uploadFilesButton.addEventListener('click', () => fileUploadInput.click());
+fileUploadInput.addEventListener('change', async () => {
+  const uploadedFiles = [...fileUploadInput.files];
+  fileUploadInput.value = '';
+  if (!uploadedFiles.length) return;
+
+  try {
+    saveActiveFile();
+    const contents = await Promise.all(uploadedFiles.map(async (file) => ({
+      name: file.name,
+      content: await file.text(),
+    })));
+    const added = [];
+    const skipped = [];
+    for (const file of contents) {
+      if (!file.name || files.has(file.name)) {
+        skipped.push(file.name || 'unnamed file');
+        continue;
+      }
+      files.set(file.name, file.content);
+      added.push(file.name);
+    }
+    if (added.length) {
+      activeFile = added[0];
+      program.value = files.get(activeFile);
+      renderFiles();
+      program.focus();
+    }
+    const skippedMessage = skipped.length ? ` Skipped existing file${skipped.length === 1 ? '' : 's'}: ${skipped.join(', ')}.` : '';
+    message.textContent = `Added ${added.length} file${added.length === 1 ? '' : 's'}.${skippedMessage}`;
+    message.dataset.status = skipped.length ? 'error' : '';
+  } catch (error) {
+    message.textContent = `Could not read selected files: ${error.message}`;
+    message.dataset.status = 'error';
+  }
+});
 
 function escapeHTML(value) {
   const element = document.createElement('span');

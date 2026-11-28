@@ -17,7 +17,11 @@
       <section class="editor" aria-label="Turingo program files">
         <div class="file-bar">
           <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Program files"></div>
-          <button id="add-file" class="secondary" type="button">+ File</button>
+          <div class="file-actions">
+            <button id="upload-files" class="secondary" type="button">Upload files</button>
+            <button id="add-file" class="secondary" type="button">+ File</button>
+            <input id="file-upload-input" type="file" accept=".tm,text/plain" multiple hidden>
+          </div>
         </div>
         <textarea id="program" spellcheck="false">// Copy the input tape to the output tape.
 main in:# -> done

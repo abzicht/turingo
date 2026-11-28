@@ -14,6 +14,7 @@ targetweb=$(hugobuilddir)
 wasmjs=$(webstaticdir)/js/wasm_exec.js
 
 go_files=$(wildcard ./*.go ./**/*.go)
+web_files=$(wildcard ./turingo-web/static/* ./turingo-web/static/**/* ./turingo-web/content/* ./turingo-web/content/**/* ./turingo-web/layouts/* ./turingo-web/layouts/**/* )
 
 BUILDLDFLAGS=-s -w
 
@@ -71,7 +72,7 @@ $(wasmjs):
 $(targetwasm): $(webbuilddir) $(go_files) $(wasmjs)
 	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
 
-$(targetweb): $(targetwasm)
+$(targetweb): $(targetwasm) $(web_files)
 	hugo --source $(webdir)
 
 web: $(targetweb)

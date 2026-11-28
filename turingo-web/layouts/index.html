@@ -1,34 +1,7 @@
 {{ define "main" }}
-  <section class="editor" aria-label="Turingo program files">
-    <div class="file-bar">
-      <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Program files"></div>
-      <div class="file-actions">
-        <button id="upload-files" class="secondary" type="button">Upload files</button>
-        <button id="add-file" class="secondary" type="button">+ File</button>
-        <input id="file-upload-input" type="file" accept=".tm,text/plain" multiple hidden>
-      </div>
-    </div>
-    <textarea id="program" spellcheck="false">// Copy the input tape to the output tape.
-main in:# -&gt; done
-main in:0 -&gt; main in::R out:0
-main in:1 -&gt; main in::R out:1
-done</textarea>
-  </section>
-  <div class="controls">
-    <label>Entry file <select id="entry-file" aria-label="Entry file"></select></label>
-    <label>Input tape <input id="input" value="1 0 1 1" aria-label="Input tape values"></label>
-    <label>Step limit <input id="limit" type="number" min="1" value="100000" aria-label="Step limit"></label>
-    <button id="run" disabled>Loading WebAssembly…</button>
-  </div>
-  <p id="message" class="message" role="status">Starting the Go runtime…</p>
-  <section id="tapes" class="tapes" aria-live="polite"></section>
-  <details>
-    <summary>About this demo</summary>
-    <p>Each named tab is registered as a virtual file before the selected entry file is parsed and executed by the <code>github.com/abzicht/turingo/turingo</code> Go package compiled to WebAssembly. Use <code>include filename.tm</code> to use another tab. Nothing is sent to a server.</p>
-  </details>
+  {{ partial "editor.html" (dict "files" (dict "main.tm" "// Copy the input tape to the output tape.\nmain in:# -> done\nmain in:0 -> main in::R out:0\nmain in:1 -> main in::R out:1\ndone") "entryFile" "main.tm" "input" "1 0 1 1") }}
 {{ end }}
 
 {{ define "scripts" }}
-  <script src="{{ "js/wasm_exec.js" | relURL }}"></script>
-  <script src="{{ "app.js" | relURL }}"></script>
+  {{ partial "editor-scripts.html" . }}
 {{ end }}

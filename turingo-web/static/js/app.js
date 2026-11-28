@@ -9,9 +9,12 @@ const addFileButton = document.querySelector('#add-file');
 const uploadFilesButton = document.querySelector('#upload-files');
 const fileUploadInput = document.querySelector('#file-upload-input');
 const entryFile = document.querySelector('#entry-file');
+const initialFilesElement = document.querySelector('#initial-files');
 
-const files = new Map([['main.tm', program.value]]);
-let activeFile = 'main.tm';
+const files = new Map(Object.entries(JSON.parse(initialFilesElement.textContent)));
+let activeFile = initialFilesElement.dataset.entryFile;
+if (!files.has(activeFile)) activeFile = files.keys().next().value;
+program.value = files.get(activeFile);
 
 function saveActiveFile() {
   files.set(activeFile, program.value);
@@ -151,11 +154,11 @@ program.addEventListener('keydown', (event) => {
 renderFiles();
 
 const go = new Go();
-WebAssembly.instantiateStreaming(fetch('build/turingo.wasm'), go.importObject)
+WebAssembly.instantiateStreaming(fetch('/build/turingo.wasm'), go.importObject)
   .then(({ instance }) => go.run(instance))
   .catch(async () => {
     // Helpful for static hosts that serve wasm with a generic MIME type.
-    const response = await fetch('build/turingo.wasm');
+    const response = await fetch('/build/turingo.wasm');
     const bytes = await response.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
     go.run(instance);

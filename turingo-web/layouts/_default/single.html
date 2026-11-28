@@ -3,6 +3,10 @@
     <p class="eyebrow">EXAMPLE PROGRAM</p>
     <h2>{{ .Title }}</h2>
     {{ .Content }}
-    <p><a class="secondary-link" href="{{ "/" | relURL }}">Open the editor</a></p>
   </article>
+  {{ partial "editor.html" (dict "files" .Params.files "entryFile" .Params.entryFile "input" .Params.input "maxSteps" .Params.maxSteps) }}
+{{ end }}
+
+{{ define "scripts" }}
+  {{ partial "editor-scripts.html" . }}
 {{ end }}

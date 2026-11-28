@@ -501,7 +501,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 	}
 }
 
-// FileStateLogger is a StateLogger that logs state transitions to a given file
+// FileStateLogger is a StateLogger that logs state transitions to the terminal
 type TermStateLogger[F turingo.CellValue] struct {
 	termState *TermState[F]
 }

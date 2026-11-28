@@ -74,9 +74,10 @@ $(targetwasm): $(webbuilddir) $(go_files) $(wasmjs)
 
 $(targetweb): $(targetwasm) $(web_files)
 	hugo --source $(webdir)
-
 web: $(targetweb)
-	cd $(hugobuilddir); python -m http.server
+
+run_web: $(targetweb)
+	hugo --source $(webdir) server
 
 # } } }
 
@@ -85,4 +86,4 @@ clean: $(builddir)
 	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS) $(targetwasm) $(wasmjs)
 	-rm -rf $(hugobuilddir)
 
-.PHONY:install run clean gdb dbg unittest web
+.PHONY:install run clean gdb dbg unittest web run_web

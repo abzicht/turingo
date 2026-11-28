@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Turingo Web</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">GO + WEBASSEMBLY</p>
+        <h1>Turingo <span>Web</span></h1>
+        <p>Write a Turingo program and run the Go simulator in your browser.</p>
+      </header>
+      <section class="editor" aria-label="Turingo program">
+        <label for="program">Program</label>
+        <textarea id="program" spellcheck="false">// Copy the input tape to the output tape.
+main in:# -> done
+main in:0 -> main in::R out:0:R
+main in:1 -> main in::R out:1:R
+done</textarea>
+      </section>
+      <div class="controls">
+        <label>Input tape <input id="input" value="1 0 1 1" aria-label="Input tape values"></label>
+        <label>Step limit <input id="limit" type="number" min="1" value="100000" aria-label="Step limit"></label>
+        <button id="run" disabled>Loading WebAssembly…</button>
+      </div>
+      <p id="message" class="message" role="status">Starting the Go runtime…</p>
+      <section id="tapes" class="tapes" aria-live="polite"></section>
+      <details>
+        <summary>About this demo</summary>
+        <p>The program is parsed and executed by the <code>github.com/abzicht/turingo/turingo</code> Go package compiled to WebAssembly. Nothing is sent to a server.</p>
+      </details>
+    </main>
+    <script src="wasm_exec.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

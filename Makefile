@@ -2,7 +2,13 @@ name=turingo
 builddir=build
 testresultdir=test-results
 target=$(builddir)/$(name)
-target_dbg=$(builddir)/$(name)_dbg
+target_dbg=$(builddir)/$(name)-dbg
+
+webname=turingo.wasm
+webdir=$(name)-web
+webbuilddir=$(webdir)/build
+targetweb=$(webbuilddir)/$(webname)
+wasmjs=$(webdir)/js/wasm_exec.js
 
 go_files=$(wildcard ./*.go ./**/*.go)
 
@@ -15,9 +21,10 @@ TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTEST_RESULTS_PASS))
 
 all: $(target) $(target_dbg)
 
-
-$(testresultdir) $(builddir):
+$(testresultdir) $(builddir) $(webbuilddir):
 	mkdir $@
+
+# Pure turingo and terminal stuff { { {
 
 install: $(build)
 	go install -ldflags="$(BUILDLDFLAGS)" .
@@ -50,8 +57,23 @@ dbg: $(target_dbg)
 gdb: $(target_dbg)
 	DEBUG=TRUE gdb $(target_dbg)
 
+# } } }
+
+# Website and WASM stuff { { {
+
+$(wasmjs):
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $@
+
+$(targetweb): $(webbuilddir) $(go_files) $(wasmjs)
+	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
+
+web: $(targetweb)
+	cd $(webdir); python -m http.server
+
+# } } }
+
 # Remove temporary files
 clean: $(builddir)
-	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS)
+	-rm $(target) $(target_dbg) $(TM_UNITTEST_RESULTS_PASS) $(targetweb) $(wasmjs)
 
-.PHONY:install run clean gdb dbg unittest
+.PHONY:install run clean gdb dbg unittest web

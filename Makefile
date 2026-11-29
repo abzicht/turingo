@@ -14,6 +14,7 @@ targetweb=$(hugobuilddir)
 wasmjs=$(webstaticdir)/js/wasm_exec.js
 
 go_files=$(wildcard ./*.go ./**/*.go)
+wasm_files=$(wildcard ./turingo-web/wasm/*.go ./turingo-web/wasm/**/*.go)
 web_files=$(wildcard ./turingo-web/static/* ./turingo-web/static/**/* ./turingo-web/content/* ./turingo-web/content/**/* ./turingo-web/layouts/* ./turingo-web/layouts/**/* )
 
 BUILDLDFLAGS=-s -w
@@ -69,7 +70,7 @@ $(wasmjs):
 	- mkdir -p $(dir $@)
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $@
 
-$(targetwasm): $(webbuilddir) $(go_files) $(wasmjs)
+$(targetwasm): $(webbuilddir) $(go_files) $(wasm_files) $(wasmjs)
 	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
 
 $(targetweb): $(targetwasm) $(web_files)

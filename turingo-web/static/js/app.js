@@ -131,7 +131,7 @@ function render(result) {
   }).join('');
 }
 
-function execute() {
+function runTuringMachine() {
   try {
     saveActiveFile();
     render(JSON.parse(window.turingoRun(Object.fromEntries(files), entryFile.value, input.value, Number(limit.value))));
@@ -140,15 +140,15 @@ function execute() {
   }
 }
 
-window.turingoReady = () => {
+window.turingoWasmReady = () => {
   runButton.disabled = false;
   runButton.textContent = 'Run program';
   message.textContent = 'Ready to simulate locally.';
 };
 
-runButton.addEventListener('click', execute);
+runButton.addEventListener('click', runTuringMachine);
 program.addEventListener('keydown', (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') execute();
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') runTuringMachine();
 });
 
 renderFiles();

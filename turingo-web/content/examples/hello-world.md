@@ -3,6 +3,7 @@ title: Hello World
 description: Write two symbols to the output tape and halt.
 input: ""
 entryFile: main.tm
+isReadonly: true
 files:
   main.tm: |
     main -> write out:Hello

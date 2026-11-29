@@ -4,7 +4,7 @@
     <h2>{{ .Title }}</h2>
     {{ .Content }}
   </article>
-  {{ partial "editor.html" (dict "files" .Params.files "entryFile" .Params.entryFile "input" .Params.input "maxSteps" .Params.maxSteps) }}
+  {{ partial "editor.html" (dict "files" .Params.files "entryFile" .Params.entryFile "input" .Params.input "maxSteps" .Params.maxSteps "isReadonly" .Params.isReadonly ) }}
 {{ end }}
 
 {{ define "scripts" }}

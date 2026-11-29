@@ -4,6 +4,7 @@ description: Increment a binary counter represented by a single tape.
 maxSteps: "1004"
 input: ""
 entryFile: main.tm
+isReadonly: true
 files:
   main.tm: |
     /* Binary Count

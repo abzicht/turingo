@@ -11,9 +11,12 @@ import (
 )
 
 const (
-	NAME_MAINFILE   = "main.tm"
-	defaultMaxSteps = 100_000
+	NAME_MAINFILE     = "main.tm"
+	DEFAULT_MAX_STEPS = 100_000
 )
+
+type TuringMachineID string
+type TuringMachineManager[F turingo.CellValue] map[TuringMachineID]*turingo.TuringMachine[F]
 
 type result struct {
 	Status string         `json:"status"`
@@ -23,12 +26,18 @@ type result struct {
 	Tapes  []TapeSnapshot `json:"tapes,omitempty"`
 }
 
-func run(files js.Value, mainFile string, input string, maxSteps int) (out result) {
+var turingMachines TuringMachineManager[turingo.CellValueString]
+
+func compile(files js.Value, mainFile string) (out result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			out = result{Status: "error", Error: fmt.Sprint(recovered)}
 		}
 	}()
+
+	if nil == turingMachines {
+		turingMachines = make(TuringMachineManager[turingo.CellValueString], 1)
+	}
 
 	parserFileReader := turingo_plugins.NewFileReaderWeb()
 	fileNames := js.Global().Get("Object").Call("keys", files)
@@ -47,47 +56,76 @@ func run(files js.Value, mainFile string, input string, maxSteps int) (out resul
 	if _, ok := program.GetInitialState(); !ok {
 		return result{Status: "error", Error: "The program needs a main state."}
 	}
-	machine := turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
+	turingMachines["main-machine"] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
+	return result{Status: "compiled"}
+}
+
+func run(input string, maxSteps uint64) (out result) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			out = result{Status: "error", Error: fmt.Sprint(recovered)}
+		}
+	}()
+
+	var turingMachineID TuringMachineID = "main-machine"
+	machine, ok := turingMachines[turingMachineID]
+	if !ok {
+		return result{Status: "error", Error: fmt.Sprint("Could not find turing machine with ID \"%s\"", turingMachineID)}
+	}
+	// Write new stuff to input tape
 	for _, value := range strings.Fields(input) {
 		machine.WriteInput(turingo.ParseCellValueString(value))
 	}
 	if maxSteps < 1 {
-		maxSteps = defaultMaxSteps
+		maxSteps = DEFAULT_MAX_STEPS
+		// TODO: if zero, no maximum should be applied
 	}
 
-	for steps := 0; steps < maxSteps; steps++ {
+	for steps := uint64(0); steps < maxSteps; steps++ {
 		_, terminated, illegal := machine.ClockCycle()
 		if terminated {
-			return result{Status: "terminated", Steps: uint64(steps), State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: "terminated", Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 		if illegal {
-			return result{Status: "illegal-state", Steps: uint64(steps), State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: "illegal-state", Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
 		}
 		if machine.GetState().IsTerminating() {
-			return result{Status: "terminated", Steps: uint64(steps + 1), State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: "terminated", Steps: machine.StepCounter + 1, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 	}
-	return result{Status: "step-limit", Steps: uint64(maxSteps), State: string(machine.GetState().ID()), Error: "Step limit reached.", Tapes: TapeSnapshotCreate(machine)}
+	return result{Status: "step-limit", Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "Step limit reached.", Tapes: TapeSnapshotCreate(machine)}
 }
 
-// Function that is to be registered in global JavaScript.
+// Functions that are to be registered in global JavaScript { { {
 func TuringoRun(_ js.Value, args []js.Value) any {
-	if len(args) == 0 {
-		return `{"status":"error","error":"Missing program files."}`
+	input, maxSteps := "", DEFAULT_MAX_STEPS
+	if len(args) > 0 {
+		input = args[0].String()
 	}
-	entrypointFile, input, maxSteps := NAME_MAINFILE, "", defaultMaxSteps
 	if len(args) > 1 {
-		entrypointFile = args[1].String()
+		maxSteps = args[1].Int()
 	}
-	if len(args) > 2 {
-		input = args[2].String()
-	}
-	if len(args) > 3 {
-		maxSteps = args[3].Int()
-	}
-	payload, err := json.Marshal(run(args[0], entrypointFile, input, maxSteps))
+	payload, err := json.Marshal(run(input, uint64(maxSteps)))
 	if err != nil {
 		return `{"status":"error","error":"Failed to encode result."}`
 	}
 	return string(payload)
 }
+
+// Function that is to be registered in global JavaScript.
+func TuringoCompile(_ js.Value, args []js.Value) any {
+	if len(args) == 0 {
+		return `{"status":"error","error":"Missing program files."}`
+	}
+	entrypointFile := NAME_MAINFILE
+	if len(args) > 1 {
+		entrypointFile = args[1].String()
+	}
+	payload, err := json.Marshal(compile(args[0], entrypointFile))
+	if err != nil {
+		return `{"status":"error","error":"Failed to encode result."}`
+	}
+	return string(payload)
+}
+
+// } } }

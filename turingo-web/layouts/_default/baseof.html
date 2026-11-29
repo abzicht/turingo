@@ -10,10 +10,13 @@
   <body>
     <main>
       <header>
-        <p class="eyebrow">GO + WEBASSEMBLY</p>
+        <p class="eyebrow">TURING MACHINE + GO</p>
         <h1><a href="{{ "/" | relURL }}">Turingo <span>Web</span></a></h1>
-        <p>Write a Turingo program and run the Go simulator in your browser.</p>
-        <nav aria-label="Main navigation"><a href="{{ "/" | relURL }}">Editor</a><a href="{{ "/examples/" | relURL }}">Examples</a></nav>
+        <p>A Turing Machine simulator that runs in your browser.</p>
+        <nav aria-label="Main navigation">
+          <a href="{{ "/" | relURL }}">Editor</a>
+          <a href="{{ "/examples/" | relURL }}">Examples</a>
+        </nav>
       </header>
       {{ block "main" . }}{{ end }}
     </main>

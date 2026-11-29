@@ -13,6 +13,7 @@ import (
 func main() {
 	llog.SetPrefix("Turingo ")
 	js.Global().Set("turingoRun", js.FuncOf(wasm.TuringoRun))
+	js.Global().Set("turingoCompile", js.FuncOf(wasm.TuringoCompile))
 	js.Global().Call("turingoWasmReady") // Tell JS that WASM is loaded
 	select {}
 }

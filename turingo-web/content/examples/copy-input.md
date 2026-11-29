@@ -1,5 +1,6 @@
 ---
 title: Copy input
+type: EXAMPLE PROGRAM
 description: Copy binary symbols from the input tape to the output tape.
 input: 1 0 1 1
 entryFile: main.tm

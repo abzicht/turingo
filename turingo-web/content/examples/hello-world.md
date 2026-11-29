@@ -1,5 +1,6 @@
 ---
 title: Hello World
+type: EXAMPLE PROGRAM
 description: Write two symbols to the output tape and halt.
 input: ""
 entryFile: main.tm

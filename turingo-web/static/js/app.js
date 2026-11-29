@@ -16,10 +16,14 @@ let activeFile = initialFilesElement.dataset.entryFile;
 if (!files.has(activeFile)) activeFile = files.keys().next().value;
 program.value = files.get(activeFile);
 
+let stepCount = 0;
+
+// Store content from editor into selected file
 function saveActiveFile() {
   files.set(activeFile, program.value);
 }
 
+// Put file into foreground (and load its content into editor)
 function showFile(name) {
   saveActiveFile();
   activeFile = name;
@@ -28,6 +32,7 @@ function showFile(name) {
   program.focus();
 }
 
+// 
 function renderFiles() {
   const selectedEntry = entryFile.value;
   fileTabs.innerHTML = [...files.keys()].map((name) => {
@@ -73,7 +78,6 @@ fileTabs.addEventListener('click', (event) => {
 });
 
 addFileButton.addEventListener('click', addFile);
-
 uploadFilesButton.addEventListener('click', () => fileUploadInput.click());
 fileUploadInput.addEventListener('change', async () => {
   const uploadedFiles = [...fileUploadInput.files];
@@ -118,8 +122,10 @@ function escapeHTML(value) {
 }
 
 function render(result) {
+  stepCount = result.steps;
   const detail = result.error ? ` — ${result.error}` : '';
-  message.textContent = `${result.status.replace('-', ' ')} after ${result.steps ?? 0} steps${detail}`;
+  const steps = (stepCount > 0) ? ` after ${stepCount ?? 0} steps` : '';
+  message.textContent = `${result.status.replace('-', ' ')}${steps}${detail}`;
   message.dataset.status = result.status;
   tapes.innerHTML = (result.tapes || []).map((tape) => {
     const cells = tape.cells.map((value, offset) => {
@@ -131,19 +137,32 @@ function render(result) {
   }).join('');
 }
 
-function runTuringMachine() {
+async function runTuringMachine() {
   try {
-    saveActiveFile();
-    render(JSON.parse(window.turingoRun(Object.fromEntries(files), entryFile.value, input.value, Number(limit.value))));
+    if(0 == stepCount) {
+      let compileResult = await compileTuringMachine();
+      if (compileResult.error) {
+        render(compileResult);
+        return;
+      }
+    }
+    render(JSON.parse(await window.turingoRun(input.value, Number(limit.value))));
+   input.value = ""; // Input values were applied
   } catch (error) {
     render({ status: 'error', error: error.message });
   }
 }
 
+// May return an error that should be rendered
+async function compileTuringMachine() {
+  saveActiveFile();
+  return JSON.parse(window.turingoCompile(Object.fromEntries(files), entryFile.value));
+}
+
 window.turingoWasmReady = () => {
   runButton.disabled = false;
   runButton.textContent = 'Run program';
-  message.textContent = 'Ready to simulate locally.';
+  message.textContent = 'Simulation ready.';
 };
 
 runButton.addEventListener('click', runTuringMachine);

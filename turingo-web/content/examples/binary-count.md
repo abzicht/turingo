@@ -2,7 +2,7 @@
 title: Binary Count
 type: EXAMPLE PROGRAM
 description: Increment a binary counter represented by a single tape.
-maxSteps: "1004"
+maxSteps: "4016"
 input: ""
 entryFile: main.tm
 isReadonly: true

@@ -1,7 +1,11 @@
 const program = document.querySelector('#program');
 const input = document.querySelector('#input');
 const limit = document.querySelector('#limit');
-const runButton = document.querySelector('#run');
+const tmRunButton = document.querySelector('#tm-run');
+const tmStepButton = document.querySelector('#tm-step');
+const tmResetButton = document.querySelector('#tm-reset');
+const tmStepCounterMsg = document.querySelector('#step-counter-msg');
+const tmStepCounter = document.querySelector('#step-counter');
 const message = document.querySelector('#message');
 const tapes = document.querySelector('#tapes');
 const fileTabs = document.querySelector('#file-tabs');
@@ -123,9 +127,13 @@ function escapeHTML(value) {
 
 function render(result) {
   stepCount = result.steps;
+  const isError = "error" == result.status;
+  if (!isError) {
+    tmStepCounter.innerHTML = stepCount;
+    tmStepCounterMsg.classList.remove("hidden");
+  }
   const detail = result.error ? ` — ${result.error}` : '';
-  const steps = (stepCount > 0) ? ` after ${stepCount ?? 0} steps` : '';
-  message.textContent = `${result.status.replace('-', ' ')}${steps}${detail}`;
+  message.textContent = `${result.status.replace('-', ' ')}${detail}`;
   message.dataset.status = result.status;
   tapes.innerHTML = (result.tapes || []).map((tape) => {
     const cells = tape.cells.map((value, offset) => {
@@ -137,7 +145,32 @@ function render(result) {
   }).join('');
 }
 
+// When selecting a different entrypoint, then do a reset!
+entryFile.addEventListener('change', (event) => {
+  resetTuringMachine();
+});
+
+// Reset the editor such that it recompiles before next execution
+async function resetTuringMachine() {
+  tmResetButton.disabled = true;
+  tmRunButton.textContent = 'Run';
+  render({"status":"reset", "steps":0})
+}
+
+// Perform a single clock cycle
+async function stepTuringMachine() {
+  render(await runTuringMachineSub(Number(1)));
+}
+
+// Run the turing machine. If "limit" has an integer value, only run as many
+// clock cycles.
 async function runTuringMachine() {
+  render(await runTuringMachineSub(Number(limit.value)));
+}
+
+// If no step was yet performed, compile the turing machine. Then run
+// "numSteps" clock cycles.
+async function runTuringMachineSub(numSteps) {
   try {
     if(0 == stepCount) {
       let compileResult = await compileTuringMachine();
@@ -146,26 +179,34 @@ async function runTuringMachine() {
         return;
       }
     }
-    render(JSON.parse(await window.turingoRun(input.value, Number(limit.value))));
-   input.value = ""; // Input values were applied
+    let result = JSON.parse(await window.turingoRun(entryFile.value, input.value, numSteps));
+    if ("error" != result.status) {
+      tmRunButton.textContent = 'Continue';
+    }
+    input.value = ""; // Input values were applied, clear field so that it isn't applied twice
+    return result;
   } catch (error) {
-    render({ status: 'error', error: error.message });
+    return({ status: 'error', error: error.message });
   }
 }
 
 // May return an error that should be rendered
 async function compileTuringMachine() {
   saveActiveFile();
+  tmResetButton.disabled = false;
   return JSON.parse(window.turingoCompile(Object.fromEntries(files), entryFile.value));
 }
 
 window.turingoWasmReady = () => {
-  runButton.disabled = false;
-  runButton.textContent = 'Run program';
+  tmRunButton.disabled = false;
+  tmRunButton.textContent = 'Run';
+  tmStepButton.disabled = false;
   message.textContent = 'Simulation ready.';
 };
 
-runButton.addEventListener('click', runTuringMachine);
+tmRunButton.addEventListener('click', runTuringMachine);
+tmStepButton.addEventListener('click', stepTuringMachine);
+tmResetButton.addEventListener('click', resetTuringMachine);
 program.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') runTuringMachine();
 });

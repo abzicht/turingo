@@ -17,13 +17,17 @@
 	<textarea id="program" spellcheck="false" {{ if $isReadonly }}disabled{{ end }}></textarea>
 </section>
 <div class="controls">
-  <label>Entry file <select id="entry-file" aria-label="Entry file"></select></label>
-  <label>Input tape <input id="input" value="{{ $input }}" aria-label="Input tape values"></label>
-	<label>Step limit <input id="limit" type="number" min="1" value="{{ $maxSteps }}" aria-label="Step limit"></label>
-  <button id="run" disabled>Loading WebAssembly…</button>
-  <button id="step" disabled>Step</button>
+  <label>Entrypoint <select id="entry-file" aria-label="Entrypoint"></select></label>
+  <label>Input tape (append) <input id="input" value="{{ $input }}" aria-label="Input tape values"></label>
+	<label># Steps <input id="limit" type="number" min="1" value="{{ $maxSteps }}" aria-label="Step limit"></label>
+  <button id="tm-run" disabled>Loading WebAssembly…</button>
+  <button id="tm-step" disabled>Step</button>
+  <button id="tm-reset" disabled>Reset</button>
 </div>
 <p id="message" class="message" role="status">Starting the Go runtime…</p>
+<p id="step-counter-msg" class="hidden">
+  # Step: <span id="step-counter" >0</span>
+</p>
 <section id="tapes" class="tapes" aria-live="polite"></section>
 <details>
   <summary>About Turingo</summary>

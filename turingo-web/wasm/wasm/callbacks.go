@@ -15,11 +15,21 @@ const (
 	DEFAULT_MAX_STEPS = 100_000
 )
 
+type JsonStatus string
+
+const (
+	S_SUCCESS          = JsonStatus("success")
+	S_ERROR            = JsonStatus("error")
+	S_STEP_LIMIT       = JsonStatus("step-limit")
+	S_TM_TERMINATED    = JsonStatus("terminated")
+	S_TM_ILLEGAL_STATE = JsonStatus("illegal-state")
+)
+
 type TuringMachineID string
 type TuringMachineManager[F turingo.CellValue] map[TuringMachineID]*turingo.TuringMachine[F]
 
 type result struct {
-	Status string         `json:"status"`
+	Status JsonStatus     `json:"status"`
 	Steps  uint64         `json:"steps"`
 	State  string         `json:"state,omitempty"`
 	Error  string         `json:"error,omitempty"`
@@ -28,10 +38,12 @@ type result struct {
 
 var turingMachines TuringMachineManager[turingo.CellValueString]
 
+// Compile and register a turing machine. Machine is named after mainFile which
+// is also the file that must hold the machine's entrypoint.
 func compile(files js.Value, mainFile string) (out result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			out = result{Status: "error", Error: fmt.Sprint(recovered)}
+			out = result{Status: S_ERROR, Error: fmt.Sprint(recovered)}
 		}
 	}()
 
@@ -42,7 +54,7 @@ func compile(files js.Value, mainFile string) (out result) {
 	parserFileReader := turingo_plugins.NewFileReaderWeb()
 	fileNames := js.Global().Get("Object").Call("keys", files)
 	if fileNames.Length() == 0 {
-		return result{Status: "error", Error: "Add at least one program file."}
+		return result{Status: S_ERROR, Error: "Add at least one program file."}
 	}
 	for index := 0; index < fileNames.Length(); index++ {
 		name := fileNames.Index(index).String()
@@ -54,23 +66,22 @@ func compile(files js.Value, mainFile string) (out result) {
 	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString, parserFileReader)
 	program := parser.ParseFile(mainFile)
 	if _, ok := program.GetInitialState(); !ok {
-		return result{Status: "error", Error: "The program needs a main state."}
+		return result{Status: S_ERROR, Error: "The program needs a main state."}
 	}
-	turingMachines["main-machine"] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
-	return result{Status: "compiled"}
+	turingMachines[TuringMachineID(mainFile)] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
+	return result{Status: S_SUCCESS}
 }
 
-func run(input string, maxSteps uint64) (out result) {
+func run(machineName TuringMachineID, input string, maxSteps uint64) (out result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			out = result{Status: "error", Error: fmt.Sprint(recovered)}
+			out = result{Status: S_ERROR, Error: fmt.Sprint(recovered)}
 		}
 	}()
 
-	var turingMachineID TuringMachineID = "main-machine"
-	machine, ok := turingMachines[turingMachineID]
+	machine, ok := turingMachines[machineName]
 	if !ok {
-		return result{Status: "error", Error: fmt.Sprint("Could not find turing machine with ID \"%s\"", turingMachineID)}
+		return result{Status: S_ERROR, Error: fmt.Sprintf("Could not find turing machine with ID \"%s\"", machineName)}
 	}
 	// Write new stuff to input tape
 	for _, value := range strings.Fields(input) {
@@ -84,30 +95,37 @@ func run(input string, maxSteps uint64) (out result) {
 	for steps := uint64(0); steps < maxSteps; steps++ {
 		_, terminated, illegal := machine.ClockCycle()
 		if terminated {
-			return result{Status: "terminated", Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 		if illegal {
-			return result{Status: "illegal-state", Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: S_TM_ILLEGAL_STATE, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
 		}
 		if machine.GetState().IsTerminating() {
-			return result{Status: "terminated", Steps: machine.StepCounter + 1, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter + 1, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 	}
-	return result{Status: "step-limit", Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "Step limit reached.", Tapes: TapeSnapshotCreate(machine)}
+	stepErrorMsg := "Step limit reached."
+	if 1 == maxSteps {
+		stepErrorMsg = "Performed one step."
+	}
+	return result{Status: S_STEP_LIMIT, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: stepErrorMsg, Tapes: TapeSnapshotCreate(machine)}
 }
 
 // Functions that are to be registered in global JavaScript { { {
 func TuringoRun(_ js.Value, args []js.Value) any {
-	input, maxSteps := "", DEFAULT_MAX_STEPS
+	machineName, input, maxSteps := TuringMachineID(""), "", DEFAULT_MAX_STEPS
 	if len(args) > 0 {
-		input = args[0].String()
+		machineName = TuringMachineID(args[0].String())
 	}
 	if len(args) > 1 {
-		maxSteps = args[1].Int()
+		input = args[1].String()
 	}
-	payload, err := json.Marshal(run(input, uint64(maxSteps)))
+	if len(args) > 2 {
+		maxSteps = args[2].Int()
+	}
+	payload, err := json.Marshal(run(machineName, input, uint64(maxSteps)))
 	if err != nil {
-		return `{"status":"error","error":"Failed to encode result."}`
+		return fmt.Sprintf(`{"status":"%s","error":"Failed to encode result."}`, S_ERROR)
 	}
 	return string(payload)
 }
@@ -115,7 +133,7 @@ func TuringoRun(_ js.Value, args []js.Value) any {
 // Function that is to be registered in global JavaScript.
 func TuringoCompile(_ js.Value, args []js.Value) any {
 	if len(args) == 0 {
-		return `{"status":"error","error":"Missing program files."}`
+		return fmt.Sprintf(`{"status":"%s","error":"Missing program files."}`, S_ERROR)
 	}
 	entrypointFile := NAME_MAINFILE
 	if len(args) > 1 {
@@ -123,7 +141,7 @@ func TuringoCompile(_ js.Value, args []js.Value) any {
 	}
 	payload, err := json.Marshal(compile(args[0], entrypointFile))
 	if err != nil {
-		return `{"status":"error","error":"Failed to encode result."}`
+		return fmt.Sprintf(`{"status":"%s","error":"Failed to encode result."}`, S_ERROR)
 	}
 	return string(payload)
 }

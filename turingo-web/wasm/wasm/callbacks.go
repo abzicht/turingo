@@ -101,7 +101,7 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 			return result{Status: S_TM_ILLEGAL_STATE, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
 		}
 		if machine.GetState().IsTerminating() {
-			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter + 1, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
+			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 	}
 	stepErrorMsg := "Step limit reached."

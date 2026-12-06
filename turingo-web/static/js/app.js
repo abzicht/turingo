@@ -1,8 +1,15 @@
-window.turingoWasmReady = () => {
+window.turingoWasmReady = async () => {
   tmRunButton.disabled = false;
   tmRunButton.textContent = 'Run';
   tmStepButton.disabled = false;
-  message.textContent = 'Simulation ready.';
+  const compileResult = await compileTuringMachine();
+  renderGraph(compileResult.graph);
+  if (compileResult.error) {
+    message.textContent = compileResult.error;
+    message.dataset.status = 'error';
+  } else {
+    message.textContent = 'Simulation ready.';
+  }
 };
 
 tmRunButton.addEventListener('click', runTuringMachine);

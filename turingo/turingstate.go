@@ -62,6 +62,11 @@ func (t *TuringState[F]) IsTerminating() bool {
 	return t.isTerminatingState
 }
 
+// GetTransitions returns all transitions originating at this state.
+func (t *TuringState[F]) GetTransitions() []*TuringStateTransition[F] {
+	return append([]*TuringStateTransition[F](nil), t.transitions...)
+}
+
 // Add transitions. Doesn't care, if state is terminating and, hence, won't
 // utilize the transitions in its ClockCycle
 func (t *TuringState[F]) AddTransition(transitions ...*TuringStateTransition[F]) {

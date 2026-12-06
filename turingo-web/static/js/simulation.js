@@ -32,6 +32,7 @@ entryFile.addEventListener('change', () => resetTuringMachine());
 async function resetTuringMachine() {
   tmResetButton.disabled = true;
   tmRunButton.textContent = 'Run';
+  renderGraph(null);
   render({"status":"reset", "steps":0});
 }
 
@@ -47,6 +48,7 @@ async function runTuringMachineSub(numSteps) {
   try {
     if (stepCount === 0) {
       const compileResult = await compileTuringMachine();
+      renderGraph(compileResult.graph);
       if (compileResult.error) {
         render(compileResult);
         return;

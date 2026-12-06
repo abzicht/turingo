@@ -7,7 +7,7 @@ input: ""
 entryFile: main.tm
 isReadonly: true
 filePaths:
-  main.tm: static/programs/binary-count.tm
+  binary-count.tm: static/programs/binary-count.tm
 ---
 
 This example increments a binary number, starting at zero.

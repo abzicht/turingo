@@ -34,6 +34,7 @@ type result struct {
 	State  string         `json:"state,omitempty"`
 	Error  string         `json:"error,omitempty"`
 	Tapes  []TapeSnapshot `json:"tapes,omitempty"`
+	Graph  *ProgramGraph  `json:"graph,omitempty"`
 }
 
 var turingMachines TuringMachineManager[turingo.CellValueString]
@@ -69,7 +70,8 @@ func compile(files js.Value, mainFile string) (out result) {
 		return result{Status: S_ERROR, Error: "The program needs a main state."}
 	}
 	turingMachines[TuringMachineID(mainFile)] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
-	return result{Status: S_SUCCESS}
+	graph := ProgramGraphCreate(program)
+	return result{Status: S_SUCCESS, Graph: &graph}
 }
 
 func run(machineName TuringMachineID, input string, maxSteps uint64) (out result) {

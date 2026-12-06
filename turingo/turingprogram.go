@@ -38,6 +38,15 @@ func (t *TuringProgram[F]) GetState(id TuringStateID) (*TuringState[F], bool) {
 	return state, ok
 }
 
+// GetStates returns all states in the program.
+func (t *TuringProgram[F]) GetStates() []*TuringState[F] {
+	states := make([]*TuringState[F], 0, len(t.states))
+	for _, state := range t.states {
+		states = append(states, state)
+	}
+	return states
+}
+
 func (t *TuringProgram[F]) WithInitialState(state *TuringState[F]) *TuringProgram[F] {
 	t.initialState = state
 	t.states[state.ID()] = state

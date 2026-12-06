@@ -19,7 +19,7 @@ Then open `http://localhost:8000`. A web server is needed because browsers do no
 
 ## Notes
 
-- Add files using **+ File** and choose their names, or use **Upload files** to add several local program files at once. Uploads retain their file names and skip existing tabs. All open files are registered as virtual files, so an entry file can use standard `include filename.tm` directives.
+- Add files using **+ File** and choose their names, or use **Upload files** to add several local program files at once. Use **Download files** to save all open virtual files as a ZIP archive. Uploads retain their file names and skip existing tabs. All open files are registered as virtual files, so an entry file can use standard `include filename.tm` directives.
 - Programs stop after 100,000 steps by default, which can be adjusted in the interface.
 - Pages in `content/examples/` are rendered with the same Hugo base template as the editor. Add a Markdown file there to publish another example.
 

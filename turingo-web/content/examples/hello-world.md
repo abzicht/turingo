@@ -5,11 +5,8 @@ description: Write two symbols to the output tape and halt.
 input: ""
 entryFile: main.tm
 isReadonly: true
-files:
-  main.tm: |
-    main -> write out:Hello
-    write -> terminate out:World
-    terminate
+filePaths:
+  main.tm: static/programs/hello-world.tm
 ---
 
 The editor below is preloaded with the program.

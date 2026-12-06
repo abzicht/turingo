@@ -35,3 +35,14 @@ files:
     helper -> done
     done
 ```
+
+Program files can also be loaded from paths under `content/` or `static/`:
+
+```yaml
+entryFile: main.tm
+filePaths:
+  main.tm: content/examples/programs/main.tm
+  helpers.tm: static/programs/helpers.tm
+```
+
+The keys in `filePaths` are the virtual filenames used by the editor and by `include` directives. Inline `files` and `filePaths` can be used together; a path takes precedence when both define the same virtual filename.

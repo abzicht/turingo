@@ -1,5 +1,19 @@
 {{ $defaultProgram := "// Copy the input tape to the output tape.\nmain in:# -> done\nmain in:0 -> main in::R out:0\nmain in:1 -> main in::R out:1\ndone" }}
-{{ $files := .files | default (dict "main.tm" $defaultProgram) }}
+{{ $files := dict }}
+{{ range $name, $path := .filePaths }}
+  {{ $cleanPath := path.Clean (printf "%s" $path) }}
+  {{ if or (hasPrefix $cleanPath "content/") (hasPrefix $cleanPath "static/") }}
+    {{ $files = merge $files (dict $name (readFile $cleanPath)) }}
+  {{ else }}
+    {{ errorf "program file path %q must be inside content/ or static/" $path }}
+  {{ end }}
+{{ end }}
+{{ with .files }}
+  {{ $files = merge $files . }}
+{{ end }}
+{{ if not $files }}
+  {{ $files = dict "main.tm" $defaultProgram }}
+{{ end }}
 {{ $entryFile := .entryFile | default "main.tm" }}
 {{ $input := .input | default "" }}
 {{ $maxSteps := .maxSteps | default "100000" }}

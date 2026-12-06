@@ -1,59 +1,96 @@
 const stateGraph = document.querySelector('#state-graph');
+let stateGraphInstance;
 
 function renderGraph(graph) {
+  if (stateGraphInstance) {
+    stateGraphInstance.destroy();
+    stateGraphInstance = undefined;
+  }
   if (!graph || !graph.states || !graph.states.length) {
     stateGraph.innerHTML = '<p>No program states to display.</p>';
     return;
   }
+  if (typeof cytoscape !== 'function') {
+    stateGraph.innerHTML = '<p>Could not load the graph renderer.</p>';
+    return;
+  }
 
-  const width = 960;
-  const height = Math.max(360, Math.ceil(graph.states.length / 5) * 150);
-  const centerX = width / 2;
-  const centerY = height / 2;
-  const radius = Math.max(100, Math.min(width * 0.38, height * 0.38));
-  const positions = new Map();
-  graph.states.forEach((state, index) => {
-    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / graph.states.length;
-    positions.set(state.id, {
-      x: centerX + radius * Math.cos(angle),
-      y: centerY + radius * Math.sin(angle),
-    });
+  stateGraph.innerHTML = '';
+  stateGraphInstance = cytoscape({
+    container: stateGraph,
+    elements: [
+      ...graph.states.map((state) => ({
+        data: {
+          id: state.id,
+          label: state.id,
+          ...(state.terminating ? { terminating: true } : {}),
+        },
+      })),
+      ...graph.edges.map((edge, index) => ({
+        data: { id: `transition-${index}`, source: edge.from, target: edge.to, label: edge.label },
+      })),
+    ],
+    style: [
+      {
+        selector: 'node',
+        style: {
+          'background-color': '#263653',
+          'border-color': '#61d4b3',
+          'border-width': 2,
+          color: '#e7edf9',
+          label: 'data(label)',
+          'font-family': 'ui-monospace, monospace',
+          'font-size': 12,
+          'text-valign': 'center',
+          'text-halign': 'center',
+          'text-wrap': 'wrap',
+          'text-max-width': 100,
+          width: 70,
+          height: 45,
+          shape: 'round-rectangle',
+        },
+      },
+      {
+        selector: 'node[terminating]',
+        style: { 'background-color': '#61d4b3', color: '#06150f' },
+      },
+      {
+        selector: 'edge',
+        style: {
+          'curve-style': 'bezier',
+          'line-color': '#7185a5',
+          'target-arrow-color': '#7185a5',
+          'target-arrow-shape': 'triangle',
+          label: 'data(label)',
+          color: '#c4cee0',
+          'font-family': 'ui-monospace, monospace',
+          'font-size': 10,
+          'text-background-color': '#111a2e',
+          'text-background-opacity': 1,
+          'text-background-padding': 2,
+          'text-wrap': 'wrap',
+          'text-max-width': 180,
+          width: 2,
+        },
+      },
+      {
+        selector: ':selected',
+        style: { 'overlay-color': '#61d4b3', 'overlay-opacity': 0.18 },
+      },
+    ],
   });
 
-  const edges = graph.edges.map((edge, index) => {
-    const from = positions.get(edge.from);
-    const to = positions.get(edge.to);
-    if (!from || !to) return '';
-    let path;
-    let labelX;
-    let labelY;
-    if (edge.from === edge.to) {
-      path = `M ${from.x} ${from.y - 28} C ${from.x - 55} ${from.y - 100}, ${from.x + 55} ${from.y - 100}, ${from.x} ${from.y - 28}`;
-      labelX = from.x;
-      labelY = from.y - 92;
-    } else {
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const length = Math.hypot(dx, dy) || 1;
-      const offset = (index % 3 - 1) * 18;
-      const normalX = -dy / length;
-      const normalY = dx / length;
-      const startX = from.x + normalX * offset;
-      const startY = from.y + normalY * offset;
-      const endX = to.x + normalX * offset;
-      const endY = to.y + normalY * offset;
-      path = `M ${startX} ${startY} L ${endX} ${endY}`;
-      labelX = (startX + endX) / 2 + normalX * 12;
-      labelY = (startY + endY) / 2 + normalY * 12;
-    }
-    return `<path class="state-graph-edge" d="${path}" marker-end="url(#state-graph-arrow)"><title>${escapeHTML(edge.label)}</title></path><text class="state-graph-edge-label" x="${labelX}" y="${labelY}">${escapeHTML(edge.label)}</text>`;
-  }).join('');
-
-  const vertices = graph.states.map((state) => {
-    const position = positions.get(state.id);
-    const terminating = state.terminating ? ' terminating' : '';
-    return `<g class="state-graph-vertex${terminating}" transform="translate(${position.x} ${position.y})"><title>${escapeHTML(state.id)}</title><circle r="30"></circle><text text-anchor="middle" dy=".35em">${escapeHTML(state.id)}</text></g>`;
-  }).join('');
-
-  stateGraph.innerHTML = `<svg class="state-graph" viewBox="0 0 ${width} ${height}" role="img" aria-label="Directed graph of program states"><defs><marker id="state-graph-arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M 0 0 L 8 4 L 0 8 z"></path></marker></defs>${edges}${vertices}</svg>`;
+  stateGraphInstance.on('tap', 'edge', (event) => {
+    message.textContent = event.target.data('label');
+    message.dataset.status = '';
+  });
+  stateGraphInstance.layout({
+    name: 'cose',
+    animate: true,
+    fit: true,
+    padding: 40,
+    idealEdgeLength: 140,
+    nodeRepulsion: 8000,
+    gravity: 0.25,
+  }).run();
 }

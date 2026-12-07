@@ -89,21 +89,18 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 	for _, value := range strings.Fields(input) {
 		machine.WriteInput(turingo.ParseCellValueString(value))
 	}
-	if maxSteps < 1 {
-		maxSteps = DEFAULT_MAX_STEPS
-		// TODO: if zero, no maximum should be applied
-	}
-
-	for steps := uint64(0); steps < maxSteps; steps++ {
+	steps := uint64(0)
+	for {
+		if (maxSteps > 0) && (steps > maxSteps) {
+			break
+		}
+		steps++
 		_, terminated, illegal := machine.ClockCycle()
 		if terminated {
 			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 		if illegal {
 			return result{Status: S_TM_ILLEGAL_STATE, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
-		}
-		if machine.GetState().IsTerminating() {
-			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
 		}
 	}
 	stepErrorMsg := "Step limit reached."

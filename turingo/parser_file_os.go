@@ -14,6 +14,12 @@ type FileReaderOs struct {
 	files map[*os.File]bool
 }
 
+func NewFileReaderOs() *FileReaderOs {
+	f := new(FileReaderOs)
+	f.files = make(map[*os.File]bool, 1)
+	return f
+}
+
 func (f *FileReaderOs) Open(path string) (io.Reader, error) {
 	file, err := os.Open(path)
 	f.files[file] = true

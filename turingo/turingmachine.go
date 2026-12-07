@@ -159,6 +159,7 @@ func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], terminated, ille
 	}
 	state = transition.Apply(m)
 	m.currentState = state
+	terminated = state.IsTerminating()
 	m.StepCounter++
 	if m.StepCounter%1e6 == 0 {
 		m.PruneTapes()

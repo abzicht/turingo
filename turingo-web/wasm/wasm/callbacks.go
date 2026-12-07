@@ -26,7 +26,8 @@ const (
 )
 
 type graphResult struct {
-	Graph *ProgramGraph `json:"graph,omitempty"`
+	Graph     *ProgramGraph             `json:"graph,omitempty"`
+	Namespace turingo_plugins.Namespace `json:"namespace,omitempty"`
 }
 
 type result struct {
@@ -35,7 +36,7 @@ type result struct {
 	State       string         `json:"state,omitempty"`
 	Error       string         `json:"error,omitempty"`
 	Tapes       []TapeSnapshot `json:"tapes,omitempty"`
-	GraphResult graphResult    `json:"graph,omitempty"`
+	GraphResult graphResult    `json:"graphresult,omitempty"`
 }
 
 type TuringMachineID string
@@ -74,7 +75,13 @@ func compile(files js.Value, mainFile string) (out result) {
 		return result{Status: S_ERROR, Error: "The program needs a main state."}
 	}
 	turingMachines[TuringMachineID(mainFile)] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
-	return result{Status: S_SUCCESS, GraphResult: graphResult{Graph: NewProgramGraph(program)}}
+	return result{
+		Status: S_SUCCESS,
+		GraphResult: graphResult{
+			Graph:     NewProgramGraph(program),
+			Namespace: turingo_plugins.Namespace(turingo.SYM_INITIALSTATE),
+		},
+	}
 }
 
 func run(machineName TuringMachineID, input string, maxSteps uint64) (out result) {
@@ -100,17 +107,43 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 		steps++
 		_, terminated, illegal := machine.ClockCycle()
 		if terminated {
-			return result{Status: S_TM_TERMINATED, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Tapes: TapeSnapshotCreate(machine)}
+			return result{
+				Status: S_TM_TERMINATED,
+				Steps:  machine.StepCounter,
+				State:  string(machine.GetState().ID()),
+				Tapes:  TapeSnapshotCreate(machine),
+				GraphResult: graphResult{
+					Namespace: turingo_plugins.NamespaceForStateID(machine.GetState().ID()),
+				},
+			}
 		}
 		if illegal {
-			return result{Status: S_TM_ILLEGAL_STATE, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: "No transition matches the current tapes.", Tapes: TapeSnapshotCreate(machine)}
+			return result{
+				Status: S_TM_ILLEGAL_STATE,
+				Steps:  machine.StepCounter,
+				State:  string(machine.GetState().ID()),
+				Error:  "No transition matches the current tapes.",
+				Tapes:  TapeSnapshotCreate(machine),
+				GraphResult: graphResult{
+					Namespace: turingo_plugins.NamespaceForStateID(machine.GetState().ID()),
+				},
+			}
 		}
 	}
 	stepErrorMsg := "Step limit reached."
 	if 1 == maxSteps {
 		stepErrorMsg = "Performed one step."
 	}
-	return result{Status: S_STEP_LIMIT, Steps: machine.StepCounter, State: string(machine.GetState().ID()), Error: stepErrorMsg, Tapes: TapeSnapshotCreate(machine)}
+	return result{
+		Status: S_STEP_LIMIT,
+		Steps:  machine.StepCounter,
+		State:  string(machine.GetState().ID()),
+		Error:  stepErrorMsg,
+		Tapes:  TapeSnapshotCreate(machine),
+		GraphResult: graphResult{
+			Namespace: turingo_plugins.NamespaceForStateID(machine.GetState().ID()),
+		},
+	}
 }
 
 // Functions that are to be registered in global JavaScript { { {

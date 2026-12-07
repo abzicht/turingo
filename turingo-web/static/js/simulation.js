@@ -48,13 +48,14 @@ async function runTuringMachineSub(numSteps) {
   try {
     if (stepCount === 0) {
       const compileResult = await compileTuringMachine();
-      renderGraph(compileResult.graph);
+      renderGraph(compileResult.graphresult);
       if (compileResult.error) {
         render(compileResult);
         return;
       }
     }
     const result = JSON.parse(await window.turingoRun(entryFile.value, input.value, numSteps));
+    updateGraphActivity(result.graphresult, result.state);
     if (result.status !== "error") tmRunButton.textContent = 'Continue';
     input.value = "";
     return result;

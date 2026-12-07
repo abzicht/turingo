@@ -3,29 +3,51 @@ const stateGraphHeading = document.querySelector('#state-graph-heading');
 const stateGraphBack = document.querySelector('#state-graph-back');
 let stateGraphInstance;
 let currentGraph;
+let currentViewNamespace;
+let activeNamespace;
+let activeState;
 
-function renderGraph(graph) {
-  if (graph.graph) {
-    currentGraph = graph.graph;
-  }
+function renderGraph(graphResult) {
+  if (graphResult && graphResult.graph) currentGraph = graphResult.graph;
+  activeNamespace = graphResult && graphResult.namespace;
+  activeState = undefined;
   renderNamespaceGraph();
 }
 
+function updateGraphActivity(graphResult, state) {
+  if (!graphResult || !currentGraph) return;
+  activeNamespace = graphResult.namespace || activeNamespace;
+  activeState = state;
+
+  if (currentViewNamespace) {
+    if (currentViewNamespace === activeNamespace) {
+      colorActiveNode(activeState);
+    } else {
+      renderNamespaceGraph();
+    }
+    return;
+  }
+  colorActiveNode(activeNamespace);
+}
+
 function renderNamespaceGraph() {
+  currentViewNamespace = undefined;
   stateGraphHeading.textContent = 'Program state graph';
   stateGraphBack.classList.add('hidden');
-  renderCytoscape(currentGraph ? currentGraph.states : [], currentGraph ? currentGraph.edges : [], true);
+  renderCytoscape(currentGraph ? currentGraph.states : [], currentGraph ? currentGraph.edges : [], true, activeNamespace);
 }
 
 function renderNamespaceSubgraph(namespace) {
   const subgraph = (currentGraph.subgraphs || []).find((candidate) => candidate.id === namespace);
   if (!subgraph) return;
+  currentViewNamespace = namespace;
   stateGraphHeading.textContent = `States in namespace “${namespace}”`;
   stateGraphBack.classList.remove('hidden');
-  renderCytoscape(subgraph.states, subgraph.edges, false);
+  const selectedState = activeNamespace === namespace ? activeState : undefined;
+  renderCytoscape(subgraph.states, subgraph.edges, false, selectedState);
 }
 
-function renderCytoscape(nodes, edges, namespaceOverview) {
+function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
   if (stateGraphInstance) {
     stateGraphInstance.destroy();
     stateGraphInstance = undefined;
@@ -79,6 +101,15 @@ function renderCytoscape(nodes, edges, namespaceOverview) {
         style: { 'background-color': '#61d4b3', color: '#06150f' },
       },
       {
+        selector: 'node.active',
+        style: {
+          'background-color': '#f6c85f',
+          'border-color': '#fff1b8',
+          'border-width': 4,
+          color: '#201900',
+        },
+      },
+      {
         selector: 'edge',
         style: {
           'curve-style': 'bezier',
@@ -104,6 +135,7 @@ function renderCytoscape(nodes, edges, namespaceOverview) {
     ],
   });
 
+  if (activeNodeID) colorActiveNode(activeNodeID);
   stateGraphInstance.on('tap', 'edge', (event) => {
     message.textContent = event.target.data('label');
     message.dataset.status = '';
@@ -120,6 +152,12 @@ function renderCytoscape(nodes, edges, namespaceOverview) {
     nodeRepulsion: 8000,
     gravity: 0.25,
   }).run();
+}
+
+function colorActiveNode(nodeID) {
+  if (!stateGraphInstance) return;
+  stateGraphInstance.nodes().removeClass('active');
+  if (nodeID) stateGraphInstance.getElementById(nodeID).addClass('active');
 }
 
 stateGraphBack.addEventListener('click', renderNamespaceGraph);

@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	NAMESPACE_PREFIX_SEPARATOR string = "_"
+	SYM_NAMESPACE_SEPARATOR string = "_"
 )
 
 type Namespace string
@@ -47,7 +47,7 @@ func NewNamespaceLogger[F turingo.CellValue]() *NamespaceLogger[F] {
 }
 
 func splitPrefix(value string) (namespace Namespace, suffix NamespaceSuffix, found bool) {
-	before, after, found := strings.Cut(value, NAMESPACE_PREFIX_SEPARATOR)
+	before, after, found := strings.Cut(value, SYM_NAMESPACE_SEPARATOR)
 	return Namespace(before), NamespaceSuffix(after), found
 }
 

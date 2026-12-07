@@ -70,8 +70,7 @@ func compile(files js.Value, mainFile string) (out result) {
 		return result{Status: S_ERROR, Error: "The program needs a main state."}
 	}
 	turingMachines[TuringMachineID(mainFile)] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
-	graph := ProgramGraphCreate(program)
-	return result{Status: S_SUCCESS, Graph: &graph}
+	return result{Status: S_SUCCESS, Graph: NewProgramGraph(program)}
 }
 
 func run(machineName TuringMachineID, input string, maxSteps uint64) (out result) {

@@ -18,43 +18,55 @@ package turingo_plugins
 
 import (
 	"maps"
+	"strings"
 
 	"github.com/abzicht/turingo/turingo"
 )
+
+const (
+	NAMESPACE_PREFIX_SEPARATOR string = "_"
+)
+
+type Namespace string
+type NamespaceSuffix string
 
 // NamespaceLogger keeps track of utilized states and tapes at runtime and
 // sorts them into namespaces.
 // Namespaces are generally represented by prefixes in state and tape names.
 type NamespaceLogger[F turingo.CellValue] struct {
-	states map[turingo.TuringStateID]bool
-	tapes  map[turingo.TapeID]bool
+	states map[Namespace]map[NamespaceSuffix]bool
+	tapes  map[Namespace]map[NamespaceSuffix]bool
 }
 
 func NewNamespaceLogger[F turingo.CellValue]() *NamespaceLogger[F] {
 	n := new(NamespaceLogger[F])
-	n.states = make(map[turingo.TuringStateID]bool, 0)
-	n.tapes = make(map[turingo.TapeID]bool, 0)
+	n.states = make(map[Namespace]map[NamespaceSuffix]bool, 0)
+	n.tapes = make(map[Namespace]map[NamespaceSuffix]bool, 0)
 	return n
 }
 
-// TODO: add function that parses prefix from StateID or TapeID and adjust maps
-// such that they point to corresponding prefix cluster.
+func splitPrefix(value string) (namespace Namespace, suffix NamespaceSuffix, found bool) {
+	before, after, found := strings.Cut(value, NAMESPACE_PREFIX_SEPARATOR)
+	return Namespace(before), NamespaceSuffix(after), found
+}
 
 func (n *NamespaceLogger[F]) RegisterStates(stateIDs ...turingo.TuringStateID) {
 	for _, stateID := range stateIDs {
-		_, ok := n.states[stateID]
-		if !ok {
-			n.states[stateID] = true
+		namespace, suffix, _ := splitPrefix(string(stateID))
+		if _, ok := n.states[namespace]; !ok {
+			n.states[namespace] = make(map[NamespaceSuffix]bool)
 		}
+		n.states[namespace][suffix] = true
 	}
 }
 
 func (n *NamespaceLogger[F]) RegisterTapes(tapeIDs ...turingo.TapeID) {
 	for _, tapeID := range tapeIDs {
-		_, ok := n.tapes[tapeID]
-		if !ok {
-			n.tapes[tapeID] = true
+		namespace, suffix, _ := splitPrefix(string(tapeID))
+		if _, ok := n.tapes[namespace]; !ok {
+			n.tapes[namespace] = make(map[NamespaceSuffix]bool)
 		}
+		n.tapes[namespace][suffix] = true
 	}
 }
 

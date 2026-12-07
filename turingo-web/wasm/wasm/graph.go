@@ -22,16 +22,16 @@ type ProgramGraph struct {
 	Edges  []ProgramGraphEdge  `json:"edges"`
 }
 
-func ProgramGraphCreate(program *turingo.TuringProgram[turingo.CellValueString]) ProgramGraph {
+func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *ProgramGraph {
+	graph := new(ProgramGraph)
 	states := program.GetStates()
 	sort.Slice(states, func(i, j int) bool {
 		return states[i].ID() < states[j].ID()
 	})
 
-	graph := ProgramGraph{
-		States: make([]ProgramGraphState, 0, len(states)),
-		Edges:  make([]ProgramGraphEdge, 0),
-	}
+	graph.States = make([]ProgramGraphState, 0, len(states))
+	graph.Edges = make([]ProgramGraphEdge, 0)
+
 	for _, state := range states {
 		graph.States = append(graph.States, ProgramGraphState{
 			ID: string(state.ID()), Terminating: state.IsTerminating(),

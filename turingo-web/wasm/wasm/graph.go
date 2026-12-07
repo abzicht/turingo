@@ -2,6 +2,7 @@ package wasm
 
 import (
 	"sort"
+	"strings"
 
 	"github.com/abzicht/turingo/turingo"
 	"github.com/abzicht/turingo/turingo_plugins"
@@ -9,6 +10,7 @@ import (
 
 type ProgramGraphState struct {
 	ID          string `json:"id"`
+	Active      bool   `json:"active,omitempty"`
 	Terminating bool   `json:"terminating,omitempty"`
 }
 
@@ -49,15 +51,35 @@ func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *P
 			ID: string(namespace), Terminating: terminating[namespace],
 		})
 	}
+	type namespaceEdge struct {
+		from turingo_plugins.Namespace
+		to   turingo_plugins.Namespace
+	}
+	edgeLabels := make(map[namespaceEdge][]string)
 	for _, state := range states {
-		from := string(turingo_plugins.NamespaceForStateID(state.ID()))
+		from := turingo_plugins.NamespaceForStateID(state.ID())
 		for _, transition := range state.GetTransitions() {
-			graph.Edges = append(graph.Edges, ProgramGraphEdge{
-				From:  from,
-				To:    string(turingo_plugins.NamespaceForStateID(transition.Result.State.ID())),
-				Label: transition.String(),
-			})
+			to := turingo_plugins.NamespaceForStateID(transition.Result.State.ID())
+			edgeLabels[namespaceEdge{from: from, to: to}] = append(edgeLabels[namespaceEdge{from: from, to: to}], transition.String())
 		}
+	}
+
+	edges := make([]namespaceEdge, 0, len(edgeLabels))
+	for edge := range edgeLabels {
+		edges = append(edges, edge)
+	}
+	sort.Slice(edges, func(i, j int) bool {
+		if edges[i].from == edges[j].from {
+			return edges[i].to < edges[j].to
+		}
+		return edges[i].from < edges[j].from
+	})
+	for _, edge := range edges {
+		graph.Edges = append(graph.Edges, ProgramGraphEdge{
+			From:  string(edge.from),
+			To:    string(edge.to),
+			Label: strings.Join(edgeLabels[edge], "\n"),
+		})
 	}
 	return graph
 }

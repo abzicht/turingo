@@ -25,9 +25,6 @@ const (
 	S_TM_ILLEGAL_STATE = JsonStatus("illegal-state")
 )
 
-type TuringMachineID string
-type TuringMachineManager[F turingo.CellValue] map[TuringMachineID]*turingo.TuringMachine[F]
-
 type result struct {
 	Status JsonStatus     `json:"status"`
 	Steps  uint64         `json:"steps"`
@@ -36,6 +33,9 @@ type result struct {
 	Tapes  []TapeSnapshot `json:"tapes,omitempty"`
 	Graph  *ProgramGraph  `json:"graph,omitempty"`
 }
+
+type TuringMachineID string
+type TuringMachineManager[F turingo.CellValue] map[TuringMachineID]*turingo.TuringMachine[F]
 
 var turingMachines TuringMachineManager[turingo.CellValueString]
 

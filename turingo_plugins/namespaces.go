@@ -58,6 +58,14 @@ func NamespaceForStateID(stateID turingo.TuringStateID) Namespace {
 	return namespace
 }
 
+// GetStateNamespaces returns the namespaces registered for states in sorted
+// order.
+func (n *NamespaceLogger[F]) GetStateNamespaces() []Namespace {
+	namespaces := slices.Collect(maps.Keys(n.states))
+	slices.Sort(namespaces)
+	return namespaces
+}
+
 func (n *NamespaceLogger[F]) RegisterStates(stateIDs ...turingo.TuringStateID) {
 	for _, stateID := range stateIDs {
 		namespace, suffix, _ := splitPrefix(string(stateID))
@@ -66,14 +74,6 @@ func (n *NamespaceLogger[F]) RegisterStates(stateIDs ...turingo.TuringStateID) {
 		}
 		n.states[namespace][suffix] = true
 	}
-}
-
-// GetStateNamespaces returns the namespaces registered for states in sorted
-// order.
-func (n *NamespaceLogger[F]) GetStateNamespaces() []Namespace {
-	namespaces := slices.Collect(maps.Keys(n.states))
-	slices.Sort(namespaces)
-	return namespaces
 }
 
 func (n *NamespaceLogger[F]) RegisterTapes(tapeIDs ...turingo.TapeID) {

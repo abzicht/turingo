@@ -25,13 +25,17 @@ const (
 	S_TM_ILLEGAL_STATE = JsonStatus("illegal-state")
 )
 
+type graphResult struct {
+	Graph *ProgramGraph `json:"graph,omitempty"`
+}
+
 type result struct {
-	Status JsonStatus     `json:"status"`
-	Steps  uint64         `json:"steps"`
-	State  string         `json:"state,omitempty"`
-	Error  string         `json:"error,omitempty"`
-	Tapes  []TapeSnapshot `json:"tapes,omitempty"`
-	Graph  *ProgramGraph  `json:"graph,omitempty"`
+	Status      JsonStatus     `json:"status"`
+	Steps       uint64         `json:"steps"`
+	State       string         `json:"state,omitempty"`
+	Error       string         `json:"error,omitempty"`
+	Tapes       []TapeSnapshot `json:"tapes,omitempty"`
+	GraphResult graphResult    `json:"graph,omitempty"`
 }
 
 type TuringMachineID string
@@ -70,7 +74,7 @@ func compile(files js.Value, mainFile string) (out result) {
 		return result{Status: S_ERROR, Error: "The program needs a main state."}
 	}
 	turingMachines[TuringMachineID(mainFile)] = turingo.NewTuringMachineLList[turingo.CellValueString]().LoadProgram(program)
-	return result{Status: S_SUCCESS, Graph: NewProgramGraph(program)}
+	return result{Status: S_SUCCESS, GraphResult: graphResult{Graph: NewProgramGraph(program)}}
 }
 
 func run(machineName TuringMachineID, input string, maxSteps uint64) (out result) {

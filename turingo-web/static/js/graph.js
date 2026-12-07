@@ -1,12 +1,36 @@
 const stateGraph = document.querySelector('#state-graph');
+const stateGraphHeading = document.querySelector('#state-graph-heading');
+const stateGraphBack = document.querySelector('#state-graph-back');
 let stateGraphInstance;
+let currentGraph;
 
 function renderGraph(graph) {
+  if (graph.graph) {
+    currentGraph = graph.graph;
+  }
+  renderNamespaceGraph();
+}
+
+function renderNamespaceGraph() {
+  stateGraphHeading.textContent = 'Program state graph';
+  stateGraphBack.classList.add('hidden');
+  renderCytoscape(currentGraph ? currentGraph.states : [], currentGraph ? currentGraph.edges : [], true);
+}
+
+function renderNamespaceSubgraph(namespace) {
+  const subgraph = (currentGraph.subgraphs || []).find((candidate) => candidate.id === namespace);
+  if (!subgraph) return;
+  stateGraphHeading.textContent = `States in namespace “${namespace}”`;
+  stateGraphBack.classList.remove('hidden');
+  renderCytoscape(subgraph.states, subgraph.edges, false);
+}
+
+function renderCytoscape(nodes, edges, namespaceOverview) {
   if (stateGraphInstance) {
     stateGraphInstance.destroy();
     stateGraphInstance = undefined;
   }
-  if (!graph || !graph.states || !graph.states.length) {
+  if (!nodes.length) {
     stateGraph.innerHTML = '<p>No program states to display.</p>';
     return;
   }
@@ -19,14 +43,14 @@ function renderGraph(graph) {
   stateGraphInstance = cytoscape({
     container: stateGraph,
     elements: [
-      ...graph.states.map((state) => ({
+      ...nodes.map((state) => ({
         data: {
           id: state.id,
           label: state.id,
           ...(state.terminating ? { terminating: true } : {}),
         },
       })),
-      ...graph.edges.map((edge, index) => ({
+      ...edges.map((edge, index) => ({
         data: { id: `transition-${index}`, source: edge.from, target: edge.to, label: edge.label },
       })),
     ],
@@ -45,8 +69,8 @@ function renderGraph(graph) {
           'text-halign': 'center',
           'text-wrap': 'wrap',
           'text-max-width': 100,
-          width: 70,
-          height: 45,
+          width: namespaceOverview ? 100 : 80,
+          height: namespaceOverview ? 55 : 45,
           shape: 'round-rectangle',
         },
       },
@@ -84,13 +108,18 @@ function renderGraph(graph) {
     message.textContent = event.target.data('label');
     message.dataset.status = '';
   });
+  if (namespaceOverview) {
+    stateGraphInstance.on('tap', 'node', (event) => renderNamespaceSubgraph(event.target.id()));
+  }
   stateGraphInstance.layout({
     name: 'cose',
     animate: true,
     fit: true,
     padding: 40,
-    idealEdgeLength: 140,
+    idealEdgeLength: namespaceOverview ? 180 : 140,
     nodeRepulsion: 8000,
     gravity: 0.25,
   }).run();
 }
+
+stateGraphBack.addEventListener('click', renderNamespaceGraph);

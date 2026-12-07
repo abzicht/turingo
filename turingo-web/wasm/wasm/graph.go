@@ -21,6 +21,13 @@ type ProgramGraphEdge struct {
 }
 
 type ProgramGraph struct {
+	States    []ProgramGraphState    `json:"states"`
+	Edges     []ProgramGraphEdge     `json:"edges"`
+	Subgraphs []ProgramGraphSubgraph `json:"subgraphs"`
+}
+
+type ProgramGraphSubgraph struct {
+	ID     string              `json:"id"`
 	States []ProgramGraphState `json:"states"`
 	Edges  []ProgramGraphEdge  `json:"edges"`
 }
@@ -45,11 +52,37 @@ func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *P
 
 	graph.States = make([]ProgramGraphState, 0, len(namespaces))
 	graph.Edges = make([]ProgramGraphEdge, 0)
+	graph.Subgraphs = make([]ProgramGraphSubgraph, 0, len(namespaces))
 
 	for _, namespace := range namespaces {
 		graph.States = append(graph.States, ProgramGraphState{
 			ID: string(namespace), Terminating: terminating[namespace],
 		})
+
+		subgraph := ProgramGraphSubgraph{
+			ID:     string(namespace),
+			States: make([]ProgramGraphState, 0),
+			Edges:  make([]ProgramGraphEdge, 0),
+		}
+		for _, state := range states {
+			if turingo_plugins.NamespaceForStateID(state.ID()) != namespace {
+				continue
+			}
+			subgraph.States = append(subgraph.States, ProgramGraphState{
+				ID: string(state.ID()), Terminating: state.IsTerminating(),
+			})
+			for _, transition := range state.GetTransitions() {
+				if turingo_plugins.NamespaceForStateID(transition.Result.State.ID()) != namespace {
+					continue
+				}
+				subgraph.Edges = append(subgraph.Edges, ProgramGraphEdge{
+					From:  string(state.ID()),
+					To:    string(transition.Result.State.ID()),
+					Label: transition.String(),
+				})
+			}
+		}
+		graph.Subgraphs = append(graph.Subgraphs, subgraph)
 	}
 	type namespaceEdge struct {
 		from turingo_plugins.Namespace

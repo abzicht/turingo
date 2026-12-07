@@ -1,6 +1,8 @@
 const stateGraph = document.querySelector('#state-graph');
 const stateGraphHeading = document.querySelector('#state-graph-heading');
 const stateGraphBack = document.querySelector('#state-graph-back');
+const stateGraphTransitions = document.querySelector('#state-graph-transitions');
+const stateGraphTransitionList = document.querySelector('#state-graph-transition-list');
 let stateGraphInstance;
 let currentGraph;
 let currentViewNamespace;
@@ -48,6 +50,7 @@ function renderNamespaceSubgraph(namespace) {
 }
 
 function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
+  clearSelectedEdge();
   if (stateGraphInstance) {
     stateGraphInstance.destroy();
     stateGraphInstance = undefined;
@@ -73,7 +76,8 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
         },
       })),
       ...edges.map((edge, index) => ({
-        data: { id: `transition-${index}`, source: edge.from, target: edge.to, label: edge.label },
+        classes: edge.from === edge.to ? 'self-loop' : '',
+        data: { id: `transition-${index}`, source: edge.from, target: edge.to, transitions: edge.transitions || [] },
       })),
     ],
     style: [
@@ -116,16 +120,24 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
           'line-color': '#7185a5',
           'target-arrow-color': '#7185a5',
           'target-arrow-shape': 'triangle',
-          label: 'data(label)',
-          color: '#c4cee0',
-          'font-family': 'ui-monospace, monospace',
-          'font-size': 10,
-          'text-background-color': '#111a2e',
-          'text-background-opacity': 1,
-          'text-background-padding': 2,
-          'text-wrap': 'wrap',
-          'text-max-width': 180,
           width: 2,
+        },
+      },
+      {
+        selector: 'edge.selected-transition',
+        style: {
+          'line-color': '#f6c85f',
+          'target-arrow-color': '#f6c85f',
+          width: 3,
+          'z-index': 9999,
+        },
+      },
+      {
+        selector: 'edge.self-loop',
+        style: {
+          'curve-style': 'bezier',
+          'loop-direction': '-90deg',
+          'loop-sweep': '90deg',
         },
       },
       {
@@ -137,8 +149,19 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
 
   if (activeNodeID) colorActiveNode(activeNodeID);
   stateGraphInstance.on('tap', 'edge', (event) => {
-    message.textContent = event.target.data('label');
-    message.dataset.status = '';
+    clearSelectedEdge();
+    event.target.addClass('selected-transition');
+    stateGraphTransitionList.replaceChildren(...event.target.data('transitions').map((transition) => {
+      const item = document.createElement('li');
+      item.textContent = transition;
+      return item;
+    }));
+    stateGraphTransitions.classList.remove('hidden');
+  });
+  stateGraphInstance.on('tap', (event) => {
+    if (event.target === stateGraphInstance) {
+      clearSelectedEdge();
+    }
   });
   if (namespaceOverview) {
     stateGraphInstance.on('tap', 'node', (event) => renderNamespaceSubgraph(event.target.id()));
@@ -152,6 +175,12 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
     nodeRepulsion: 8000,
     gravity: 0.25,
   }).run();
+}
+
+function clearSelectedEdge() {
+  if (stateGraphInstance) stateGraphInstance.edges().removeClass('selected-transition');
+  stateGraphTransitionList.replaceChildren();
+  stateGraphTransitions.classList.add('hidden');
 }
 
 function colorActiveNode(nodeID) {

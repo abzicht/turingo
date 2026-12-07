@@ -1,8 +1,8 @@
 package wasm
 
 import (
+	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/abzicht/turingo/turingo"
 	"github.com/abzicht/turingo/turingo_plugins"
@@ -15,9 +15,9 @@ type ProgramGraphState struct {
 }
 
 type ProgramGraphEdge struct {
-	From  string `json:"from"`
-	To    string `json:"to"`
-	Label string `json:"label"`
+	From        string   `json:"from"`
+	To          string   `json:"to"`
+	Transitions []string `json:"transitions"`
 }
 
 type ProgramGraph struct {
@@ -64,6 +64,7 @@ func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *P
 			States: make([]ProgramGraphState, 0),
 			Edges:  make([]ProgramGraphEdge, 0),
 		}
+		subgraphEdgeLabels := make(map[graphEdgeKey][]string)
 		for _, state := range states {
 			if turingo_plugins.NamespaceForStateID(state.ID()) != namespace {
 				continue
@@ -75,29 +76,31 @@ func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *P
 				if turingo_plugins.NamespaceForStateID(transition.Result.State.ID()) != namespace {
 					continue
 				}
-				subgraph.Edges = append(subgraph.Edges, ProgramGraphEdge{
-					From:  string(state.ID()),
-					To:    string(transition.Result.State.ID()),
-					Label: transition.String(),
-				})
+				subgraphEdgeLabels[graphEdgeKey{from: string(state.ID()), to: string(transition.Result.State.ID())}] = append(subgraphEdgeLabels[graphEdgeKey{from: string(state.ID()), to: string(transition.Result.State.ID())}], fmt.Sprintf("%s %s", state.ID(), transition.String()))
 			}
 		}
+		subgraph.Edges = graphEdges(subgraphEdgeLabels)
 		graph.Subgraphs = append(graph.Subgraphs, subgraph)
 	}
-	type namespaceEdge struct {
-		from turingo_plugins.Namespace
-		to   turingo_plugins.Namespace
-	}
-	edgeLabels := make(map[namespaceEdge][]string)
+	edgeLabels := make(map[graphEdgeKey][]string)
 	for _, state := range states {
-		from := turingo_plugins.NamespaceForStateID(state.ID())
+		from := string(turingo_plugins.NamespaceForStateID(state.ID()))
 		for _, transition := range state.GetTransitions() {
-			to := turingo_plugins.NamespaceForStateID(transition.Result.State.ID())
-			edgeLabels[namespaceEdge{from: from, to: to}] = append(edgeLabels[namespaceEdge{from: from, to: to}], transition.String())
+			to := string(turingo_plugins.NamespaceForStateID(transition.Result.State.ID()))
+			edgeLabels[graphEdgeKey{from: from, to: to}] = append(edgeLabels[graphEdgeKey{from: from, to: to}], fmt.Sprintf("%s %s", from, transition.String()))
 		}
 	}
+	graph.Edges = graphEdges(edgeLabels)
+	return graph
+}
 
-	edges := make([]namespaceEdge, 0, len(edgeLabels))
+type graphEdgeKey struct {
+	from string
+	to   string
+}
+
+func graphEdges(edgeLabels map[graphEdgeKey][]string) []ProgramGraphEdge {
+	edges := make([]graphEdgeKey, 0, len(edgeLabels))
 	for edge := range edgeLabels {
 		edges = append(edges, edge)
 	}
@@ -107,12 +110,11 @@ func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *P
 		}
 		return edges[i].from < edges[j].from
 	})
+	result := make([]ProgramGraphEdge, 0, len(edges))
 	for _, edge := range edges {
-		graph.Edges = append(graph.Edges, ProgramGraphEdge{
-			From:  string(edge.from),
-			To:    string(edge.to),
-			Label: strings.Join(edgeLabels[edge], "\n"),
+		result = append(result, ProgramGraphEdge{
+			From: edge.from, To: edge.to, Transitions: edgeLabels[edge],
 		})
 	}
-	return graph
+	return result
 }

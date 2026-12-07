@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"github.com/abzicht/turingo/turingo"
+	"github.com/abzicht/turingo/turingo_plugins"
 )
 
 type ProgramGraphState struct {
@@ -29,17 +30,31 @@ func NewProgramGraph(program *turingo.TuringProgram[turingo.CellValueString]) *P
 		return states[i].ID() < states[j].ID()
 	})
 
-	graph.States = make([]ProgramGraphState, 0, len(states))
+	namespaceLogger := turingo_plugins.NewNamespaceLogger[turingo.CellValueString]()
+	for _, state := range states {
+		namespaceLogger.RegisterStates(state.ID())
+	}
+	namespaces := namespaceLogger.GetStateNamespaces()
+	terminating := make(map[turingo_plugins.Namespace]bool, len(namespaces))
+	for _, state := range states {
+		namespace := turingo_plugins.NamespaceForStateID(state.ID())
+		terminating[namespace] = terminating[namespace] || state.IsTerminating()
+	}
+
+	graph.States = make([]ProgramGraphState, 0, len(namespaces))
 	graph.Edges = make([]ProgramGraphEdge, 0)
 
-	for _, state := range states {
+	for _, namespace := range namespaces {
 		graph.States = append(graph.States, ProgramGraphState{
-			ID: string(state.ID()), Terminating: state.IsTerminating(),
+			ID: string(namespace), Terminating: terminating[namespace],
 		})
+	}
+	for _, state := range states {
+		from := string(turingo_plugins.NamespaceForStateID(state.ID()))
 		for _, transition := range state.GetTransitions() {
 			graph.Edges = append(graph.Edges, ProgramGraphEdge{
-				From:  string(state.ID()),
-				To:    string(transition.Result.State.ID()),
+				From:  from,
+				To:    string(turingo_plugins.NamespaceForStateID(transition.Result.State.ID())),
 				Label: transition.String(),
 			})
 		}

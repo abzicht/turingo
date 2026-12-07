@@ -18,6 +18,7 @@ package turingo_plugins
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/abzicht/turingo/turingo"
@@ -50,6 +51,13 @@ func splitPrefix(value string) (namespace Namespace, suffix NamespaceSuffix, fou
 	return Namespace(before), NamespaceSuffix(after), found
 }
 
+// NamespaceForStateID returns the namespace represented by a state ID. IDs
+// without a separator are their own namespace.
+func NamespaceForStateID(stateID turingo.TuringStateID) Namespace {
+	namespace, _, _ := splitPrefix(string(stateID))
+	return namespace
+}
+
 func (n *NamespaceLogger[F]) RegisterStates(stateIDs ...turingo.TuringStateID) {
 	for _, stateID := range stateIDs {
 		namespace, suffix, _ := splitPrefix(string(stateID))
@@ -58,6 +66,14 @@ func (n *NamespaceLogger[F]) RegisterStates(stateIDs ...turingo.TuringStateID) {
 		}
 		n.states[namespace][suffix] = true
 	}
+}
+
+// GetStateNamespaces returns the namespaces registered for states in sorted
+// order.
+func (n *NamespaceLogger[F]) GetStateNamespaces() []Namespace {
+	namespaces := slices.Collect(maps.Keys(n.states))
+	slices.Sort(namespaces)
+	return namespaces
 }
 
 func (n *NamespaceLogger[F]) RegisterTapes(tapeIDs ...turingo.TapeID) {

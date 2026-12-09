@@ -49,6 +49,7 @@ function render(result) {
       }).join('');
       return `<article class="tape"><h3>${escapeHTML(tape.name)}</h3><div class="cells">${cells}</div><small>head: ${tape.head}</small></article>`;
     }).join('');
+    if (namespaceTapes.length === 1) return tapeCards;
     return `<section class="tape-namespace" aria-labelledby="tape-namespace-${escapeHTML(namespace)}"><h2 id="tape-namespace-${escapeHTML(namespace)}">${escapeHTML(namespace)}</h2><div class="tape-namespace-list">${tapeCards}</div></section>`;
   }).join('');
 }
@@ -75,7 +76,7 @@ async function runTuringMachineSub(numSteps) {
     if (stepCount === 0) {
       const compileResult = await compileTuringMachine();
       renderGraph(compileResult.graphresult);
-      if (compileResult.error) {
+      if (S_ERROR == compileResult.status) {
         render(compileResult);
         return;
       }

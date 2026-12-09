@@ -78,8 +78,7 @@ func compile(files js.Value, mainFile string) (out result) {
 	return result{
 		Status: S_SUCCESS,
 		GraphResult: graphResult{
-			Graph:     NewProgramGraph(program),
-			Namespace: turingo_plugins.Namespace(turingo.SYM_INITIALSTATE),
+			Graph: NewProgramGraph(program),
 		},
 	}
 }

@@ -44,8 +44,6 @@ function render(result) {
   }).join('');
 }
 
-entryFile.addEventListener('change', () => resetTuringMachine());
-
 async function resetTuringMachine() {
   tmResetButton.disabled = true;
   tmRunButton.disabled  = false;

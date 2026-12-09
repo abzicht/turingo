@@ -4,7 +4,7 @@ window.turingoWasmReady = async () => {
   tmStepButton.disabled = false;
   const compileResult = await compileTuringMachine();
   renderGraph(compileResult.graphresult);
-  if (compileResult.error) {
+  if (S_ERROR == compileResult.status) {
     message.textContent = compileResult.error;
     message.dataset.status = 'error';
   } else {

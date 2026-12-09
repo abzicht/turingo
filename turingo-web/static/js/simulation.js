@@ -3,16 +3,33 @@ const limit = document.querySelector('#limit');
 const tmRunButton = document.querySelector('#tm-run');
 const tmStepButton = document.querySelector('#tm-step');
 const tmResetButton = document.querySelector('#tm-reset');
-const tmStepCounterMsg = document.querySelector('#step-counter-msg');
+const tmMachineStats = document.querySelector('#machine-stats');
 const tmStepCounter = document.querySelector('#step-counter');
+const currentState = document.querySelector('#current-state');
 const tapes = document.querySelector('#tapes');
 
+// see consts in callbacks.go
+const S_SUCCESS          = "success";
+const S_ERROR            = "error";
+const S_STEP_LIMIT       = "step-limit";
+const S_TM_TERMINATED    = "terminated";
+const S_TM_ILLEGAL_STATE = "illegal-state";
+
+let stepCount = 0;
+
 function render(result) {
-  stepCount = result.steps;
-  const isError = "error" == result.status;
+  const isError = S_ERROR == result.status;
   if (!isError) {
+    stepCount = result.steps;
     tmStepCounter.innerHTML = stepCount;
-    tmStepCounterMsg.classList.remove("hidden");
+    currentState.textContent = result.state || '—';
+    tmMachineStats.classList.remove("hidden");
+  }
+  switch(result.status) {
+    case S_TM_TERMINATED:
+      tmRunButton.disabled = true;
+      tmStepButton.disabled = true;
+      break;
   }
   const detail = result.error ? ` — ${result.error}` : '';
   message.textContent = `${result.status.replace('-', ' ')}${detail}`;
@@ -31,6 +48,8 @@ entryFile.addEventListener('change', () => resetTuringMachine());
 
 async function resetTuringMachine() {
   tmResetButton.disabled = true;
+  tmRunButton.disabled  = false;
+  tmStepButton.disabled = false;
   tmRunButton.textContent = 'Run';
   renderGraph(null);
   render({"status":"reset", "steps":0});

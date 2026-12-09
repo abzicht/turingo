@@ -101,7 +101,7 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 	}
 	steps := uint64(0)
 	for {
-		if (maxSteps > 0) && (steps > maxSteps) {
+		if (maxSteps > 0) && (steps >= maxSteps) {
 			break
 		}
 		steps++

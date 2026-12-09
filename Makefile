@@ -11,7 +11,7 @@ webbuilddir=$(webstaticdir)/build
 hugobuilddir=$(webdir)/public
 targetwasm=$(webbuilddir)/$(webname)
 targetweb=$(hugobuilddir)
-wasmjs=$(webstaticdir)/js/wasm_exec.js
+wasmjs=$(webbuilddir)/wasm_exec.js
 
 go_files=$(wildcard ./*.go ./**/*.go)
 wasm_files=$(wildcard ./turingo-web/wasm/*.go ./turingo-web/wasm/**/*.go)

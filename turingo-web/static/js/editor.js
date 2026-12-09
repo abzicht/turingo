@@ -9,8 +9,6 @@ let activeFile = initialFilesElement.dataset.entryFile;
 if (!files.has(activeFile)) activeFile = files.keys().next().value;
 program.value = files.get(activeFile);
 
-let stepCount = 0;
-
 function saveActiveFile() {
   files.set(activeFile, program.value);
 }

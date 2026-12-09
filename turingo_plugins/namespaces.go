@@ -58,10 +58,25 @@ func NamespaceForStateID(stateID turingo.TuringStateID) Namespace {
 	return namespace
 }
 
+// NamespaceForTapeID returns the namespace represented by a tape ID. IDs
+// without a separator are their own namespace.
+func NamespaceForTapeID(tapeID turingo.TapeID) Namespace {
+	namespace, _, _ := splitPrefix(string(tapeID))
+	return namespace
+}
+
 // GetStateNamespaces returns the namespaces registered for states in sorted
 // order.
 func (n *NamespaceLogger[F]) GetStateNamespaces() []Namespace {
 	namespaces := slices.Collect(maps.Keys(n.states))
+	slices.Sort(namespaces)
+	return namespaces
+}
+
+// GetTapeNamespaces returns the namespaces registered for tapes in sorted
+// order.
+func (n *NamespaceLogger[F]) GetTapeNamespaces() []Namespace {
+	namespaces := slices.Collect(maps.Keys(n.tapes))
 	slices.Sort(namespaces)
 	return namespaces
 }

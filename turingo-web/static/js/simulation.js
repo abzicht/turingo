@@ -34,13 +34,22 @@ function render(result) {
   const detail = result.error ? ` — ${result.error}` : '';
   message.textContent = `${result.status.replace('-', ' ')}${detail}`;
   message.dataset.status = result.status;
-  tapes.innerHTML = (result.tapes || []).map((tape) => {
-    const cells = tape.cells.map((value, offset) => {
-      const index = tape.start + offset;
-      const head = index === tape.head ? ' head' : '';
-      return `<span class="cell${head}" title="cell ${index}">${escapeHTML(value)}</span>`;
+  const tapeNamespaces = new Map();
+  for (const tape of result.tapes || []) {
+    const namespace = tape.namespace || tape.name;
+    if (!tapeNamespaces.has(namespace)) tapeNamespaces.set(namespace, []);
+    tapeNamespaces.get(namespace).push(tape);
+  }
+  tapes.innerHTML = [...tapeNamespaces].map(([namespace, namespaceTapes]) => {
+    const tapeCards = namespaceTapes.map((tape) => {
+      const cells = tape.cells.map((value, offset) => {
+        const index = tape.start + offset;
+        const head = index === tape.head ? ' head' : '';
+        return `<span class="cell${head}" title="cell ${index}">${escapeHTML(value)}</span>`;
+      }).join('');
+      return `<article class="tape"><h3>${escapeHTML(tape.name)}</h3><div class="cells">${cells}</div><small>head: ${tape.head}</small></article>`;
     }).join('');
-    return `<article class="tape"><h2>${escapeHTML(tape.name)}</h2><div class="cells">${cells}</div><small>head: ${tape.head}</small></article>`;
+    return `<section class="tape-namespace" aria-labelledby="tape-namespace-${escapeHTML(namespace)}"><h2 id="tape-namespace-${escapeHTML(namespace)}">${escapeHTML(namespace)}</h2><div class="tape-namespace-list">${tapeCards}</div></section>`;
   }).join('');
 }
 

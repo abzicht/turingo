@@ -81,7 +81,7 @@ downloadFilesButton.addEventListener('click', () => {
   const url = URL.createObjectURL(zip);
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'turingo-files.zip';
+  link.download = 'turingo-program.zip';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 });

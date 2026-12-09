@@ -44,18 +44,20 @@
   <span class="machine-stat"><span class="machine-stat-label">Step</span><span id="step-counter" class="machine-stat-value">0</span></span>
   <span class="machine-stat"><span class="machine-stat-label">State</span><code id="current-state" class="machine-stat-value">—</code></span>
 </p>
-<section id="tapes" class="tapes" aria-live="polite"></section>
-<section class="state-graph-panel" aria-labelledby="state-graph-heading">
-  <div class="state-graph-toolbar">
-    <h2 id="state-graph-heading">Program state graph</h2>
-    <button id="state-graph-back" class="secondary hidden" type="button">Back</button>
-  </div>
-  <div id="state-graph" aria-live="polite"><p>Run or step the program to compile it and display its states.</p></div>
-  <aside id="state-graph-transitions" class="state-graph-transitions hidden" aria-live="polite">
-    <h3>Transitions</h3>
-    <ul id="state-graph-transition-list"></ul>
-  </aside>
-</section>
+<div class="simulation-visuals">
+  <section id="tapes" class="tapes" aria-live="polite"></section>
+  <section class="state-graph-panel" aria-labelledby="state-graph-heading">
+    <div class="state-graph-toolbar">
+      <h2 id="state-graph-heading">Program state graph</h2>
+      <button id="state-graph-back" class="secondary hidden" type="button">Back</button>
+    </div>
+    <div id="state-graph" aria-live="polite"><p>Run or step the program to compile it and display its states.</p></div>
+    <aside id="state-graph-transitions" class="state-graph-transitions hidden" aria-live="polite">
+      <h3>Transitions</h3>
+      <ul id="state-graph-transition-list"></ul>
+    </aside>
+  </section>
+</div>
 <details>
   <summary>About Turingo</summary>
   <p>

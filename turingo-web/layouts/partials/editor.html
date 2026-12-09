@@ -35,9 +35,11 @@
   <label>Entrypoint <select id="entry-file" aria-label="Entrypoint"></select></label>
   <label>Input tape (append) <input id="input" value="{{ $input }}" aria-label="Input tape values"></label>
 	<label># Steps <input id="limit" type="number" min="1" value="{{ $maxSteps }}" aria-label="Step limit"></label>
-  <button id="tm-run" disabled>Loading WebAssembly…</button>
-  <button id="tm-step" disabled>Step</button>
-  <button id="tm-reset" disabled>Reset</button>
+  <div class="control-actions" role="group" aria-label="Simulation controls">
+    <button id="tm-run" disabled>Loading WebAssembly…</button>
+    <button id="tm-step" disabled>Step</button>
+    <button id="tm-reset" disabled>Reset</button>
+  </div>
 </div>
 <p id="message" class="message" role="status">Starting the Go runtime…</p>
 <p id="machine-stats" class="machine-stats hidden" aria-live="polite">

@@ -467,7 +467,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 								termState.isManual = true
 							} else {
 								// All ' ' thereafter step a single cycle
-								_, termState.terminated, termState.illegalState = tm.ClockCycle()
+								_, _, termState.terminated, termState.illegalState = tm.ClockCycle()
 							}
 							termState.renderScreen()
 						case ':':
@@ -489,7 +489,7 @@ func TermRunTuringMachine[F turingo.CellValue](tm *turingo.TuringMachine[F], cel
 				// auto-step if not halted
 				termState.prepareScreen()
 				var currentState *turingo.TuringState[F]
-				currentState, termState.terminated, termState.illegalState = tm.ClockCycle()
+				currentState, _, termState.terminated, termState.illegalState = tm.ClockCycle()
 				if nil != currentState {
 					termState.handleBreakpoints(currentState.ID(), tm)
 				} else if termState.terminated || termState.illegalState {

@@ -140,11 +140,10 @@ func (m *TuringMachine[F]) LoadProgram(tProg *TuringProgram[F]) *TuringMachine[F
 }
 
 // Perform one clock cycle of the Turing machine
-func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], terminated, illegalState bool) {
+func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], transition *TuringStateTransition[F], terminated, illegalState bool) {
 	if nil == m.currentState {
 		llog.Panic("Cannot perform clock cycle. Turing machine state is nil. Set a state via SetState.")
 	}
-	var transition *TuringStateTransition[F]
 	transition, terminated, illegalState = m.currentState.MatchTransition(m)
 	if terminated || illegalState {
 		return
@@ -169,7 +168,7 @@ func (m *TuringMachine[F]) ClockCycle() (state *TuringState[F], terminated, ille
 
 func (m *TuringMachine[F]) Run() (state *TuringState[F], terminated, illegalState bool) {
 	for !terminated && !illegalState {
-		state, terminated, illegalState = m.ClockCycle()
+		state, _, terminated, illegalState = m.ClockCycle()
 	}
 	return
 }

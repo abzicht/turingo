@@ -76,7 +76,7 @@ func RunPerformanceTest[F CellValue](tm *TuringMachine[F], p *PerformanceConfig)
 		defer ticker.Stop()
 	}
 	for {
-		_, terminated, illegalState = tm.ClockCycle()
+		_, _, terminated, illegalState = tm.ClockCycle()
 		numSteps++
 		if p.timeout > 0 {
 			select {

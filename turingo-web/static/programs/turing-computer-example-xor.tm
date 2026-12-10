@@ -5,8 +5,6 @@ include cpu.tm
 include asm.tm
 
 cpu_s:term:R
-asm_sti(reg_a, reg_c)
-asm_ldv4(reg_c, 0, 1, 0, 0)
 asm_xor(reg_b, reg_a)
 asm_ldv4(reg_b, 1, 0, 0, 1)
 asm_ldv4(reg_a, 1, 1, 0, 0)

@@ -6,6 +6,7 @@ const tmResetButton = document.querySelector('#tm-reset');
 const tmMachineStats = document.querySelector('#machine-stats');
 const tmStepCounter = document.querySelector('#step-counter');
 const currentState = document.querySelector('#current-state');
+const currentTransition = document.querySelector('#current-transition');
 const tapes = document.querySelector('#tapes');
 const includeDirsElement = document.querySelector('#include-dirs');
 const includeDirs = includeDirsElement ? JSON.parse(includeDirsElement.textContent || '[]') || [] : [];
@@ -24,7 +25,12 @@ function render(result) {
   if (!isError) {
     stepCount = result.steps;
     tmStepCounter.innerHTML = stepCount;
-    currentState.textContent = result.state || '—';
+    if(result.transition) {
+      currentTransition.textContent = (currentState.textContent || "main") + ' ' + result.transition;
+    } else {
+      currentTransition.textContent = '—';
+    }
+    currentState.textContent = result.state || "main";
     tmMachineStats.classList.remove("hidden");
   }
   switch(result.status) {

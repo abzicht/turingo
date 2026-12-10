@@ -36,6 +36,7 @@ type result struct {
 	State       string         `json:"state,omitempty"`
 	Error       string         `json:"error,omitempty"`
 	Tapes       []TapeSnapshot `json:"tapes,omitempty"`
+	Transition  string         `json:"transition,omitempty"`
 	GraphResult graphResult    `json:"graphresult,omitempty"`
 }
 
@@ -98,13 +99,17 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 	for _, value := range strings.Fields(input) {
 		machine.WriteInput(turingo.ParseCellValueString(value))
 	}
+	var transition_string string = ""
 	steps := uint64(0)
 	for {
 		if (maxSteps > 0) && (steps >= maxSteps) {
 			break
 		}
 		steps++
-		_, terminated, illegal := machine.ClockCycle()
+		_, transition, terminated, illegal := machine.ClockCycle()
+		if transition != nil {
+			transition_string = transition.String()
+		}
 		if terminated {
 			return result{
 				Status: S_TM_TERMINATED,
@@ -134,11 +139,12 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 		stepErrorMsg = "Performed one step."
 	}
 	return result{
-		Status: S_STEP_LIMIT,
-		Steps:  machine.StepCounter,
-		State:  string(machine.GetState().ID()),
-		Error:  stepErrorMsg,
-		Tapes:  TapeSnapshotCreate(machine),
+		Status:     S_STEP_LIMIT,
+		Transition: transition_string,
+		Steps:      machine.StepCounter,
+		State:      string(machine.GetState().ID()),
+		Error:      stepErrorMsg,
+		Tapes:      TapeSnapshotCreate(machine),
 		GraphResult: graphResult{
 			Namespace: turingo_plugins.NamespaceForStateID(machine.GetState().ID()),
 		},

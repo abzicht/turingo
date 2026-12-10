@@ -15,7 +15,7 @@ __Turingo__ is
 
 Use Turingo to create your own Turing machine and watch it being simulated!
 
-Check out the [docs](docs/turing-machine-101.md), for a quick revisit of
+Check out the [docs](docs/turing-machine-101.md) for a quick revisit of
 the architecture of Turing machines!
 
 ## Outline
@@ -27,22 +27,22 @@ the architecture of Turing machines!
 * [Turing Computer](#turing-computer)
 * [Curing](#curing)
 
-## Installation
+## Prerequisites
 
-Ensure that Go (version 1.26) is installed.
+* Ensure that `go` (version 1.26) is installed.
+* For the web-version, ensure that `hugo` (version 0.165.0) is installed.
+
+## Usage (Terminal)
 
 Either 
-* install `turingo` via `make install`, or
-* build it locally via `make` and run it from `./build/turingo`.
-
-## Usage
+* install `turingo` via `make install` or
+* build it locally via `make` to run it from `./build/turingo`.
 
 To run `turingo`, specify a Turing program (identified by its file path).
 
 ```bash
 turingo --program turing-programs/turingo/binarycount.tm
 ```
-
 
 For more options, see `turingo --help`
 
@@ -54,6 +54,17 @@ Use the keyboard to control the simulation.
 
 ![Video of the turingo program](turingo-viewer-30.avif)
 
+## Usage (Browser)
+
+Either
+- compile the static website via `make web` and host a web server in
+  `turingo-web/public` or
+- run `hugo` live via `make run_web`.
+
+The browser version uses Turingo via Web Assembly.
+This enables Turingo programs to be compiled and simulated locally within the
+browser.
+
 ## Turingo Language
 
 The program files passed to `turingo` are written in the Turingo language.
@@ -64,7 +75,7 @@ The language has support for __macros__ that are
 evaluated by a preprocessor that is built into `turingo`.
 
 The following is an example program that demonstrates some of the language's
-features. For complete documentation and [grammar specification](docs/language-grammar.md), see [the docs](docs/).
+features. For complete documentation and [grammar specification](docs/grammar.md), see [the docs](docs/).
 
 ```text
 // Line comments start with "//"

@@ -65,10 +65,18 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
   }
 
   stateGraph.innerHTML = '';
+  const expandableNamespaces = new Set(
+    namespaceOverview
+      ? (currentGraph && currentGraph.subgraphs || [])
+        .filter((subgraph) => subgraph.states && subgraph.states.length > 1)
+        .map((subgraph) => subgraph.id)
+      : [],
+  );
   stateGraphInstance = cytoscape({
     container: stateGraph,
     elements: [
       ...nodes.map((state) => ({
+        classes: namespaceOverview && !expandableNamespaces.has(state.id) ? 'non-interactive-namespace' : '',
         data: {
           id: state.id,
           label: state.id,
@@ -103,6 +111,22 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
       {
         selector: 'node[terminating]',
         style: { 'background-color': '#61d4b3', color: '#06150f' },
+      },
+      {
+        selector: 'node.non-interactive-namespace',
+        style: {
+          'background-color': '#18233a',
+          'border-color': '#7185a5',
+          color: '#aebbd0',
+        },
+      },
+      {
+        selector: 'node.non-interactive-namespace[terminating]',
+        style: {
+          'background-color': '#285248',
+          'border-color': '#61d4b3',
+          color: '#dffbef',
+        },
       },
       {
         selector: 'node.active',
@@ -164,7 +188,10 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
     }
   });
   if (namespaceOverview) {
-    stateGraphInstance.on('tap', 'node', (event) => renderNamespaceSubgraph(event.target.id()));
+    stateGraphInstance.on('tap', 'node', (event) => {
+      const namespace = event.target.id();
+      if (expandableNamespaces.has(namespace)) renderNamespaceSubgraph(namespace);
+    });
   }
   stateGraphInstance.layout({
     name: 'cose',

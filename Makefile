@@ -1,9 +1,18 @@
+# Turingo Terminal Program { { {
 name=turingo
 builddir=build
 testresultdir=test-results
 target=$(builddir)/$(name)
 target_dbg=$(builddir)/$(name)-dbg
+go_files=$(wildcard ./*.go ./**/*.go)
+# } } }
 
+# Turing Computer stuff { { {
+compdir=turing-computer
+comp_files=$(wildcard $(compdir)/*.tm $(compdir)/**/*.tm )
+# } } }
+
+# Website and WASM stuff { { {
 webname=turingo.wasm
 webdir=$(name)-web
 webstaticdir=$(webdir)/static
@@ -13,9 +22,12 @@ targetwasm=$(webbuilddir)/$(webname)
 targetweb=$(hugobuilddir)
 wasmjs=$(webbuilddir)/wasm_exec.js
 
-go_files=$(wildcard ./*.go ./**/*.go)
-wasm_files=$(wildcard ./turingo-web/wasm/*.go ./turingo-web/wasm/**/*.go)
-web_files=$(wildcard ./turingo-web/static/* ./turingo-web/static/**/* ./turingo-web/content/* ./turingo-web/content/**/* ./turingo-web/layouts/* ./turingo-web/layouts/**/* )
+web_comp_files=$(patsubst %,$(webbuilddir)/%,$(comp_files))
+
+wasm_files=$(wildcard $(webdir)/wasm/*.go $(webdir)/wasm/**/*.go)
+web_files=$(wildcard $(webdir)/static/* $(webdir)/static/**/* $(webdir)/content/* $(webdir)/content/**/* $(webdir)/layouts/* $(webdir)/layouts/**/* )
+
+# } } }
 
 BUILDLDFLAGS=-s -w
 
@@ -26,8 +38,8 @@ TM_UNITTEST_RESULTS_FAIL=$(patsubst %.pass,%.fail,$(TM_UNITTEST_RESULTS_PASS))
 
 all: $(target) $(target_dbg)
 
-$(testresultdir) $(builddir) $(webbuilddir):
-	- mkdir $@
+$(testresultdir) $(builddir) $(webbuilddir) $(webbuilddir)/$(compdir) $(dir $(wasmjs)):
+	- mkdir -p $@
 
 # Pure turingo and terminal stuff { { {
 
@@ -42,8 +54,7 @@ $(target): $(builddir) $(go_files)
 $(target_dbg): $(builddir) $(go_files)
 	go build -o $@ main.go
 
-$(testresultdir)/%.pass: ./unittests/%.tm $(testresultdir) $(target_dbg)
-	mkdir -p $(dir $@)
+$(testresultdir)/%.pass: ./unittests/%.tm $(testresultdir) $(target_dbg) $(testresultdir)
 	- rm $(patsubst %.pass,%.fail,$@)
 	./$(target_dbg) $(TM_UNITTEST_INCLUDE_FLAGS) -log-level=debug -no-ui --program $< > $@ 2>&1; \
 		if [ "$$?" != "0" ]; then mv $@ $(patsubst %.pass,%.fail,$@) && exit 1; fi
@@ -66,15 +77,19 @@ gdb: $(target_dbg)
 
 # Website and WASM stuff { { {
 
-$(wasmjs):
-	- mkdir -p $(dir $@)
+# Copy turing-computer to static web site
+$(webbuilddir)/$(compdir)/%.tm: $(compdir)/%.tm $(webbuilddir)/$(compdir)
+	cp $< $@
+
+$(wasmjs): $(dir $(wasmjs))
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $@
 
-$(targetwasm): $(webbuilddir) $(go_files) $(wasm_files) $(wasmjs)
+$(targetwasm): $(web_comp_files) $(go_files) $(wasm_files) $(wasmjs)
 	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
 
-$(targetweb): $(targetwasm) $(web_files)
+$(targetweb): $(targetwasm) $(web_files) $(web_comp_files)
 	hugo --source $(webdir)
+
 web: $(targetweb)
 
 run_web: $(targetweb)

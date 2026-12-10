@@ -4,7 +4,7 @@ type: EXAMPLE PROGRAM
 description: Increment a binary counter represented by a single tape.
 maxSteps: "4016"
 input: ""
-entryFile: main.tm
+entryFile: binary-count.tm
 isReadonly: true
 filePaths:
   binary-count.tm: static/programs/binary-count.tm

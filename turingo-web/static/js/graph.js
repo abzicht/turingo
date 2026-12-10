@@ -222,13 +222,15 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
     });
   }
   stateGraphInstance.layout({
-    name: 'cose',
+    name: 'breadthfirst',
     animate: true,
     fit: true,
-    padding: 40,
-    idealEdgeLength: namespaceOverview ? 180 : 140,
-    nodeRepulsion: 8000,
-    gravity: 0.25,
+    padding: 70,
+    idealEdgeLength: namespaceOverview ? 240 : 190,
+    nodeRepulsion: 18000,
+    nodeOverlap: 30,
+    componentSpacing: 160,
+    gravity: 0.1,
   }).run();
 }
 

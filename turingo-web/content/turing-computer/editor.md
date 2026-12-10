@@ -1,6 +1,6 @@
 ---
 title: Turing Computer
-type: TURING COMPUTER
+type: EDITOR
 description: Editor that includes the Turing Computer lib.
 input: ""
 entryFile: example-xor.tm
@@ -26,6 +26,10 @@ filePaths:
   lib/str.tm:          static/build/turing-computer/str.tm
   lib/str_hex.tm:      static/build/turing-computer/str_hex.tm
   lib/tapes.tm:        static/build/turing-computer/tapes.tm
+  LICENSE:             static/build/LICENSE
 ---
 
-Write programs using the Turing Computer.
+Write programs using the Turing Computer library.
+
+Select the example program `example-xor.tm` or `example-subroutines.tm` as
+entrypoint to test the library.

@@ -1,6 +1,3 @@
-> This is an early version of the web-based Turingo.
-> It is mostly written by Codex (AI).
-
 # Turingo Web
 
 A static browser interface for the Turingo Go package. The simulator is compiled to WebAssembly, so a loaded page runs entirely locally.

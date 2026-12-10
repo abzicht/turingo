@@ -2,7 +2,7 @@
 title: Turing Computer
 ---
 
-The Turing Computer is a Turingo library (i.e., a Turing Machine) that
+The Turing Computer is a Turingo library (i.e., a Turing machine) that
 is capable of executing assembler code.
 
 The library can be integrated into Turingo programs for running custom

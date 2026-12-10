@@ -1,7 +1,0 @@
-{{ define "main" }}
-  {{ partial "editor.html" (dict "files" (dict "main.tm" "// Copy the input tape to the output tape.\nmain in:# -> done\nmain in:0 -> main in::R out:0\nmain in:1 -> main in::R out:1\ndone") "entryFile" "main.tm" "input" "1 0 1 1") }}
-{{ end }}
-
-{{ define "scripts" }}
-  {{ partial "editor-scripts.html" . }}
-{{ end }}

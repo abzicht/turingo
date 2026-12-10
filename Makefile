@@ -1,3 +1,4 @@
+license=LICENSE
 # Turingo Terminal Program { { {
 name=turingo
 builddir=build
@@ -81,10 +82,13 @@ gdb: $(target_dbg)
 $(webbuilddir)/$(compdir)/%.tm: $(compdir)/%.tm $(webbuilddir)/$(compdir)
 	cp $< $@
 
+$(webbuilddir)/LICENSE: $(license)
+	cp $< $@
+
 $(wasmjs): $(dir $(wasmjs))
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $@
 
-$(targetwasm): $(web_comp_files) $(go_files) $(wasm_files) $(wasmjs)
+$(targetwasm): $(webbuilddir)/LICENSE $(web_comp_files) $(go_files) $(wasm_files) $(wasmjs)
 	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
 
 $(targetweb): $(targetwasm) $(web_files) $(web_comp_files)

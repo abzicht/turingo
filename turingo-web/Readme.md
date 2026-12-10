@@ -43,6 +43,9 @@ entryFile: main.tm
 filePaths:
   main.tm: content/examples/programs/main.tm
   helpers.tm: static/programs/helpers.tm
+includedirs:
+  - lib
 ```
 
 The keys in `filePaths` are the virtual filenames used by the editor and by `include` directives. Inline `files` and `filePaths` can be used together; a path takes precedence when both define the same virtual filename.
+`includedirs` adds virtual directories searched by the parser when resolving `include` directives.

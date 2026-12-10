@@ -6,6 +6,8 @@ maxSteps: "4016"
 input: ""
 entryFile: lib/cpu.tm
 isReadonly: false
+includedirs: 
+  - lib
 filePaths:
   lib/alu.tm:          static/build/turing-computer/alu.tm
   lib/alu8.tm:         static/build/turing-computer/alu8.tm

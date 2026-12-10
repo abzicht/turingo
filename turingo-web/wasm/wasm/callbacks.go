@@ -46,7 +46,7 @@ var turingMachines TuringMachineManager[turingo.CellValueString]
 
 // Compile and register a turing machine. Machine is named after mainFile which
 // is also the file that must hold the machine's entrypoint.
-func compile(files js.Value, mainFile string) (out result) {
+func compile(files js.Value, mainFile string, includeDirs []string) (out result) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			out = result{Status: S_ERROR, Error: fmt.Sprint(recovered)}
@@ -69,7 +69,7 @@ func compile(files js.Value, mainFile string) (out result) {
 	if mainFile == "" {
 		mainFile = NAME_MAINFILE
 	}
-	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString, parserFileReader)
+	parser := turingo.NewParser[turingo.CellValueString](turingo.ParseCellValueString, parserFileReader).WithIncludeDir(includeDirs...)
 	program := parser.ParseFile(mainFile)
 	if _, ok := program.GetInitialState(); !ok {
 		return result{Status: S_ERROR, Error: "The program needs a main state."}
@@ -173,7 +173,14 @@ func TuringoCompile(_ js.Value, args []js.Value) any {
 	if len(args) > 1 {
 		entrypointFile = args[1].String()
 	}
-	payload, err := json.Marshal(compile(args[0], entrypointFile))
+	includeDirs := make([]string, 0)
+	if len(args) > 2 && args[2].Truthy() {
+		includeDirValue := args[2]
+		for index := 0; index < includeDirValue.Length(); index++ {
+			includeDirs = append(includeDirs, includeDirValue.Index(index).String())
+		}
+	}
+	payload, err := json.Marshal(compile(args[0], entrypointFile, includeDirs))
 	if err != nil {
 		return fmt.Sprintf(`{"status":"%s","error":"Failed to encode result."}`, S_ERROR)
 	}

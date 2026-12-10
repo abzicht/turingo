@@ -7,6 +7,8 @@ const tmMachineStats = document.querySelector('#machine-stats');
 const tmStepCounter = document.querySelector('#step-counter');
 const currentState = document.querySelector('#current-state');
 const tapes = document.querySelector('#tapes');
+const includeDirsElement = document.querySelector('#include-dirs');
+const includeDirs = includeDirsElement ? JSON.parse(includeDirsElement.textContent || '[]') || [] : [];
 
 // see consts in callbacks.go
 const S_SUCCESS          = "success";
@@ -94,5 +96,5 @@ async function runTuringMachineSub(numSteps) {
 async function compileTuringMachine() {
   saveActiveFile();
   tmResetButton.disabled = false;
-  return JSON.parse(window.turingoCompile(Object.fromEntries(files), entryFile.value));
+  return JSON.parse(window.turingoCompile(Object.fromEntries(files), entryFile.value, includeDirs));
 }

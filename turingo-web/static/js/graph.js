@@ -9,6 +9,28 @@ let currentViewNamespace;
 let activeNamespace;
 let activeState;
 
+function graphLabel(label) {
+  return Array.from(label).map((character, index) =>
+    `${character}${(index + 1) % 18 === 0 ? '\u200b' : ''}`,
+  ).join('');
+}
+
+function graphNodeDimensions(label, namespaceOverview) {
+  const minimumWidth = namespaceOverview ? 100 : 80;
+  const maximumWidth = namespaceOverview ? 220 : 190;
+  const horizontalPadding = 24;
+  const characterWidth = 7.2;
+  const width = Math.min(
+    maximumWidth,
+    Math.max(minimumWidth, label.length * characterWidth + horizontalPadding),
+  );
+  const charactersPerLine = Math.max(1, Math.floor((width - horizontalPadding) / characterWidth));
+  const lines = Math.ceil(label.length / charactersPerLine);
+  const minimumHeight = namespaceOverview ? 55 : 45;
+  const height = Math.max(minimumHeight, lines * 16 + 20);
+  return { width, height, textMaxWidth: width - horizontalPadding };
+}
+
 function renderGraph(graphResult) {
   if (graphResult && graphResult.graph) currentGraph = graphResult.graph;
   activeNamespace = graphResult && graphResult.namespace;
@@ -75,14 +97,20 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
   stateGraphInstance = cytoscape({
     container: stateGraph,
     elements: [
-      ...nodes.map((state) => ({
-        classes: namespaceOverview && !expandableNamespaces.has(state.id) ? 'non-interactive-namespace' : '',
-        data: {
-          id: state.id,
-          label: state.id,
-          ...(state.terminating ? { terminating: true } : {}),
-        },
-      })),
+      ...nodes.map((state) => {
+        const dimensions = graphNodeDimensions(state.id, namespaceOverview);
+        return {
+          classes: namespaceOverview && !expandableNamespaces.has(state.id) ? 'non-interactive-namespace' : '',
+          data: {
+            id: state.id,
+            label: graphLabel(state.id),
+            nodeHeight: dimensions.height,
+            nodeWidth: dimensions.width,
+            textMaxWidth: dimensions.textMaxWidth,
+            ...(state.terminating ? { terminating: true } : {}),
+          },
+        };
+      }),
       ...edges.map((edge, index) => ({
         classes: edge.from === edge.to ? 'self-loop' : '',
         data: { id: `transition-${index}`, source: edge.from, target: edge.to, transitions: edge.transitions || [] },
@@ -102,9 +130,9 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
           'text-valign': 'center',
           'text-halign': 'center',
           'text-wrap': 'wrap',
-          'text-max-width': 100,
-          width: namespaceOverview ? 100 : 80,
-          height: namespaceOverview ? 55 : 45,
+          'text-max-width': 'data(textMaxWidth)',
+          width: 'data(nodeWidth)',
+          height: 'data(nodeHeight)',
           shape: 'round-rectangle',
         },
       },

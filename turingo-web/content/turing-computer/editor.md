@@ -2,13 +2,14 @@
 title: Turing Computer
 type: TURING COMPUTER
 description: Editor that includes the Turing Computer lib.
-maxSteps: "4016"
 input: ""
-entryFile: lib/cpu.tm
+entryFile: example-xor.tm
 isReadonly: false
 includedirs: 
   - lib
 filePaths:
+  example-xor.tm:             static/programs/turing-computer-example-xor.tm
+  example-subroutines.tm:             static/programs/turing-computer-example-subroutines.tm
   lib/alu.tm:          static/build/turing-computer/alu.tm
   lib/alu8.tm:         static/build/turing-computer/alu8.tm
   lib/asm.tm:          static/build/turing-computer/asm.tm

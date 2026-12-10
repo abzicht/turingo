@@ -222,7 +222,7 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
     });
   }
   stateGraphInstance.layout({
-    name: 'breadthfirst',
+    name: 'cose',
     animate: true,
     fit: true,
     padding: 70,

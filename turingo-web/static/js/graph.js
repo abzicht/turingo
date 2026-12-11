@@ -205,7 +205,8 @@ function renderCytoscape(nodes, edges, namespaceOverview, activeNodeID) {
         style: {
           'curve-style': 'bezier',
           'loop-direction': '-90deg',
-          'loop-sweep': '90deg',
+          'loop-sweep': '-120deg',
+          'z-index': 10,
         },
       },
       {

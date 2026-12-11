@@ -1,6 +1,6 @@
 ---
 layout: article
-title: Turing Computer Documentation
+title: Documentation
 type: TURING COMPUTER
 description: Architecture and Assembler Syntax.
 ---

@@ -4,21 +4,25 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111827">
-    <title>{{ if .IsHome }}Turingo Web{{ else }}{{ .Title }} · Turingo Web{{ end }}</title>
+    <title>{{ if .IsHome }}Turingo{{ else }}{{ .Title }} · Turingo{{ end }}</title>
     <link rel="stylesheet" href="{{ "style.css" | relURL }}">
   </head>
   <body>
     <main>
       <header>
         <p class="eyebrow">TURING MACHINE + GO</p>
-        <h1><a href="{{ "/" | relURL }}">Turingo <span>Web</span></a></h1>
+        <h1>
+          <a href="{{ "/" | relURL }}">Turingo<span>Wasm</span></a>
+        </h1>
+        {{ if .IsHome }}
         <p>A Turing Machine simulator that runs in your browser.</p>
+        {{ end }}
         <a class="project-link" href="https://github.com/abzicht/turingo" target="_blank" rel="noopener noreferrer">
           Turingo on GitHub <span aria-hidden="true">↗</span>
         </a>
         <nav aria-label="Main navigation">
+          <a href="{{ "/documentation/" | relURL }}">Turingo Docs</a>
           <a href="{{ "/examples/" | relURL }}">Examples</a>
-          <a href="{{ "/documentation/" | relURL }}">Documentation</a>
           <a href="{{ "/turing-computer/" | relURL }}">Turing Computer</a>
         </nav>
       </header>

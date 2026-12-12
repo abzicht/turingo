@@ -21,7 +21,8 @@ the architecture of Turing machines!
 ## Outline
 
 * [Installation](#installation)
-* [Usage](#usage)
+* [Usage (Terminal)](#usage-terminal)
+* [Usage (Browser)](#usage-browser)
 * [Turing Machine Viewer](#turing-machine-viewer)
 * [Turingo Language](#turingo-language)
 * [Turing Computer](#turing-computer)

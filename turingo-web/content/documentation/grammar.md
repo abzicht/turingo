@@ -226,34 +226,61 @@ With the capability to include code from other files, Turingo encourages modular
 
 ### Macros
 
-Macros are textual substitutions. A macro name and each parameter must start
-with a letter or `_`, followed only by letters, digits, or `_`.
+Macros are textual substitutions that are expanded during preprocessing.
 
-An object-like macro has no parameter list; a function-like macro requires a
-parenthesized invocation. Parameter replacement occurs only at whole
-identifier boundaries. Nested parentheses in an invocation are supported.
+A macro name and each parameter must start with a letter or `_`, followed only
+by letters, digits, or `_`.
+Macro bodies may contain continued lines and may expand to multiple logical
+instructions.
 Expansion repeats until stable and is limited to 100 passes to catch recursive
 macros.
-
-```turingo
-define move_right(state, tape) state -> state tape::R
-move_right(scan, data)
-undef move_right
-```
-
-Macro bodies may contain continued lines and may expand to multiple logical
-instructions:
-```turingo
-define invert(tape) \
-    foo tape:0 -> foo tape:1:R \
-    foo tape:1 -> foo tape:0:R \
-    foo tape:# -> bar tape::L
-
-invert(data)
-```
 
 Using the `turingo` console program, preprocessed and macro-expanded code can
 be inspected using the `--preprocess-only` flag:
 ```bash
 turingo --preprocess-only --program example.tm
+```
+
+__Object-like Macros__
+
+An object-like macro has no parameter list:
+
+```turingo
+// Define macro "one" that expands to "1"
+define one 1
+
+// This
+foo bar:one -> foo bar:#
+// expands to
+foo bar:1 -> foo bar:#
+```
+
+__Function-like Macros__
+
+A function-like macro requires a parenthesized invocation.
+Parameter replacement occurs only at whole identifier boundaries.
+Nested parentheses in an invocation are supported.
+
+```turingo
+define skip_tape(tape) \
+  skip        -> skip_finished \
+  skip tape:1 -> skip tape::R \
+  skip tape:0 -> skip tape::R
+
+// This
+skip_tape(data)
+// expands to
+skip        -> skip_finished
+skip data:1 -> skip data::R
+skip data:0 -> skip data::R
+```
+
+__Undefine__
+
+Macros can be undefined using the `undef` keyword.
+Once undefined, macros are no longer expanded by the preprocessor
+```turingo
+undef one
+// This no longer expands macro "one":
+foo bar:one -> foo bar:#
 ```

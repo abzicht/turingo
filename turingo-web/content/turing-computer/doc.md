@@ -76,26 +76,87 @@ The Turing Machine that implements the computer is kept modular.
 The main component, `cpu.tm`, defines a primary state `cpu` and a primary tape
 `cpu_s` that is treated as a stack of sub-states.
 
-Submodules such as `alu.tm` offer interfaces that are typically entered by pushing a
+Sub-modules such as `alu.tm` offer interfaces that are typically entered by pushing a
 submodule-related state entry into `cpu_s`.
-Submodules are expected to return to state `cpu` with transition `cpu cpu_s:#:L`. I.e.,
+Sub-modules are expected to return to state `cpu` with transition `cpu cpu_s:#:L`. I.e.,
 they pop the `cpu_s` state stack.
 
 `asm.tm` is no such submodule. It provides macros for easier coding of computer
 programs that can be run by the Turing Computer.
 
 Programs are written to the tape `program`. The `program.tm` submodule
-interpretes the tape and delegates tasks to the `cpu`.
+parses the tape and delegates tasks to the `cpu`.
 
 ## CPU
 
-The CPU defines multiple registers that can be accessed by Assembler code. Each register has its own tape.
+The CPU defines multiple registers that can be accessed by assembler code. Each register has its own tape.
 
 | Register | Name | Description |
 | -------- | ---- | ----------- |
 | `reg_a`, `reg_b`, `reg_c`, `reg_d` | General purpose registers | Free to use by program. |
 | `reg_cond` | Condition register | Stores flags of a previous operation. E.g., may be `1` after instruction `eq`. |
 | `reg_pc` | Program counter | Holds the index of the currently executed instruction in the program. First instruction has program counter value `0` |
+| `reg_sp` | Stack Pointer | Unmanaged. See [RAM](#ram). |
+
+Not enough registers? Adding (custom) general purpose registers is easy!
+
+To make a new register available for use in assembler code, use the
+following macro call:
+
+```turingo
+/* "Register" the register "reg_e": */
+macro_tape_register_all(reg_e)
+```
+
+## ALU
+
+Data handled by the Turing computer is mostly binary and little-endian.
+This is especially true for the ALU, a module that is used by the CPU both
+internally and for processing multiple instructions of the [instruction
+set](#instruction-set).
+
+The ALU offers arithmetic operations including addition, subtraction, logical
+AND, equivalence checks, etc.
+
+It processes numbers with two tapes, `alu_a` and `alu_b`.
+The calculation results are written to `alu_a` and, e.g., equivalence flags are
+written to `reg_cond` (see [CPU](#cpu)).
+
+Note that, in Turing machine fashion, ALU operates in the number range from 0
+to infinity.
+For negative numbers, see [ALU8](#alu8).
+
+### ALU8
+
+On infinite tapes, integer overflows are a rare occasion.
+This becomes a problem with subtraction and negative numbers: with potentially infinite
+length, it is impossible to use the two's complement and decide, if a number is
+negative or just very large.
+
+The _ALU8_ module solves this problem by offering addition and subtraction operations for __8-bit__ numbers. Using the two's complement, it is possible to utilize the numbers from -128 to 127.
+
+## RAM
+
+RAM is based on a single tape that can be used for storing data.
+
+(Note: as moving along a tape one cell at a time is tedious, the term _random access memory_ is not really justified)
+
+Within the RAM tape, every tape cell is addressable with a binary address.
+It can be written to ([sti](#sti-store-indirect)) and read from ([ldi](#ldi-load-indirect)).
+
+There are no assumptions on the RAM's structure:
+whether to use it as stack and / or heap can be chosen
+freely.
+
+The [CPU](#cpu) holds a special register for stack pointers, termed `reg_sp`.
+
+This register is not managed by the CPU. It must be updated by the program.
+It is recommended to use it as follows:
+
+* When entering a sub-routine, increment `reg_sp` by the sub-routine's stack frame size.
+* Upon leaving sub-routines, subtract the stack frame size from `reg_sp`.
+
+Stack-frame sizes must be estimated / calculated by the program author.
 
 ## Instruction Set
 
@@ -246,10 +307,12 @@ If the condition is met, jump to the address stoerd in `reg`.
 
 Format: `jsrr reg ;`.
 
-Equal to `jmp` instruction. In addition, the current value of `reg_pc` is
+Extension of `jmp` instruction. In addition, the current value of `reg_pc` is
 pushed to a stack (tape `pc_stack`) before the jump is performed.
 
 Use `jsrr` to jump to sub-routines.
+
+See `ret` for returning from sub-routines.
 
 ### ret
 
@@ -270,7 +333,7 @@ Load a binary string (`0b11010`) of variable length into a register (`reg`): `re
 
 Format `ldi reg_x reg_y reg_z;`.
 
-Go to RAM address specified by register `reg_x` and copy `reg_y` bits to
+Go to RAM address specified by register `reg_x` and copy `reg_y` bits from RAM to
 register `reg_z`.
 
 ### sta (Store Address)

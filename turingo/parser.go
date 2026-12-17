@@ -214,13 +214,15 @@ func loadStates[F CellValue](tProg *TuringProgram[F], instructions []*Instructio
 	for _, instruction := range instructions {
 		state, ok := tProg.GetState(instruction.FromState)
 		if ok {
-			// State already exists, so nothing else is TBD
+			// State already exists, so nothing else is TBD besides potentially adding the
+			// info that it is a terminating state.
+			if instruction.IsTerminating {
+				state.isTerminatingState = true
+			}
 			continue
 		}
 		state = NewTuringState[F](instruction.FromState)
-		if instruction.IsTerminating {
-			state.isTerminatingState = true
-		}
+		state.isTerminatingState = instruction.IsTerminating
 		if SYM_INITIALSTATE.Equals(instruction.FromState) {
 			tProg.WithInitialState(state)
 		} else {

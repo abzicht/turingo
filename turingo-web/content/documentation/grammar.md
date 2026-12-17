@@ -133,7 +133,9 @@ main foo:# -> halt foo:1:R
 halt
 ```
 
-Upon reaching a terminating state that has no matching transitions, the Turing machine is considered to have finished successfully.
+Upon reaching a terminating state, the Turing machine is considered to have finished successfully.
+It is not possible to leave a terminating state, even if it defines
+transitions.
 
 Illegal states are non-terminating ones whose transitions each have at least one condition that cannot be met by the current tape values.
 

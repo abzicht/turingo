@@ -157,7 +157,7 @@ This includes a CPU, ALU, RAM, and BUS.
 
 The computer runs assembly programs that are stored in a corresponding tape.
 With the Turing computer, programmers can feed custom assembly programs into a
-Turing machine and, using `turingo`, watch it the assembly code being executed.
+Turing machine and, using `turingo`, watch the assembly code being executed.
 
 For more information, see [turing-computer](turing-computer).
 
@@ -166,7 +166,7 @@ For more information, see [turing-computer](turing-computer).
 Who would think that one Turing machine implementation is enough? Right!
 In addition to `turingo`, the folder [curing](curing) holds a C-implementation
 that sheds off all the go-induced overhead and, hence, may speed up the
-simulation. At least, that's the idea. Note, however, that `curing`'s has its
+simulation. At least, that's the idea. Note, however, that `curing` has its
 own program syntax that is not as rich as that of `turingo`.
 
 See the [Readme](curing/Readme.md) for more information.

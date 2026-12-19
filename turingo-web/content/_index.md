@@ -67,14 +67,9 @@ The Turingo simulator is written in Go. It is available for the
 [terminal](https://github.com/abzicht/turingo) and in the browser.
 Use the [editor below](#turingo-editor) to try out Turingo and run a Turing machine!
 
-See the [list of examples](/examples/) for exemplary Turingo programs and the
-[documentation](/documentation/) for a description of the programming language.
-
 Turingo is the foundation of an ambitious project: The [Turing
 Computer](/turing-computer/)!
 The Turing Computer is a _Turingo library_ that runs human-readable assembler
 code within a Turing machine.
-Learn, [how to write your own
-assembler programs and run them in a Turing machine](/turing-computer/)!
 
 To get familiar with Turingo, try it out with the editor below!

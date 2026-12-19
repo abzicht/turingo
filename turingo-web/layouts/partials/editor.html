@@ -19,7 +19,7 @@
 {{ $maxSteps := .maxSteps | default "100000" }}
 {{ $isReadonly := .isReadonly | default false }}
 {{ $includeDirs := .includeDirs | default (slice) }}
-<script id="initial-files" type="application/json" data-entry-file="{{ $entryFile }}">{{ $files | jsonify | safeJS }}</script>
+<script id="initial-files" type="application/json" data-entry-file="{{ $entryFile }}" data-wasm-url="{{ "build/turingo.wasm" | relURL }}">{{ $files | jsonify | safeJS }}</script>
 <script id="include-dirs" type="application/json">{{ $includeDirs | jsonify | safeJS }}</script>
 <section class="editor" id="turingo-editor" aria-label="Turingo program files">
   <div class="file-bar">

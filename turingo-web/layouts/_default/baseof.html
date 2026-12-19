@@ -12,7 +12,7 @@
       <header>
         <p class="eyebrow">TURING MACHINE + GO</p>
         <h1>
-          <a href="{{ "/" | relURL }}">Turin<span>go</span></a>
+          <a href="{{ site.BaseURL }}">Turin<span>go</span></a>
         </h1>
         {{ if .IsHome }}
         <p>A Turing Machine simulator that runs in your browser.</p>
@@ -21,10 +21,10 @@
           Turingo on GitHub <span aria-hidden="true">↗</span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="{{ "/editor/" | relURL }}">Editor</a>
-          <a href="{{ "/documentation/" | relURL }}">Turingo Docs</a>
-          <a href="{{ "/examples/" | relURL }}">Examples</a>
-          <a href="{{ "/turing-computer/" | relURL }}">Turing Computer</a>
+          <a href="{{ "editor/" | relURL }}">Editor</a>
+          <a href="{{ "documentation/" | relURL }}">Turingo Docs</a>
+          <a href="{{ "examples/" | relURL }}">Examples</a>
+          <a href="{{ "turing-computer/" | relURL }}">Turing Computer</a>
         </nav>
       </header>
       {{ block "main" . }}{{ end }}

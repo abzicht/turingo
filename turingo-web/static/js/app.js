@@ -38,10 +38,11 @@ program.addEventListener('keydown', (event) => {
 renderFiles();
 
 const go = new Go();
-WebAssembly.instantiateStreaming(fetch('/build/turingo.wasm'), go.importObject)
+const wasmURL = document.querySelector('#initial-files')?.dataset.wasmUrl || 'build/turingo.wasm';
+WebAssembly.instantiateStreaming(fetch(wasmURL), go.importObject)
   .then(({ instance }) => go.run(instance))
   .catch(async () => {
-    const response = await fetch('/build/turingo.wasm');
+    const response = await fetch(wasmURL);
     const bytes = await response.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
     go.run(instance);

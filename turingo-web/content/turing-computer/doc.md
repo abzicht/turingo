@@ -54,7 +54,7 @@ tape initialization: in order to have the tape head point to the first
 instruction when the Turing machine starts, it is the easiest to write the first
 instruction last.
 
-To facilitate initialization of assembly code, dedicated macros are defined in [asm.tm](/build/turing-computer/asm.tm).
+To facilitate initialization of assembly code, dedicated macros are defined in [asm.tm](../../build/turing-computer/asm.tm).
 Using these macros, the code above can also be expressed as follows:
 
 ```tm
@@ -347,4 +347,3 @@ Write the value in a register (`reg`) to RAM at a given binary address (`0b1100`
 Format `sta reg_x reg_y ;`.
 
 Write the value in register (`reg_x`) to RAM at a given binary address stored in `reg_y`.
-

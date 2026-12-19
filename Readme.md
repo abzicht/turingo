@@ -9,14 +9,13 @@ term
 ```
 
 __Turingo__ is
-1. a Turing Machine Viewer (terminal and browser),
+1. a Turing Machine simulator (terminal and [browser](https://turingo.unorder.xyz/)),
 2. a dedicated programming language for Turing machines, and
 3. the basis for a Turing machine termed [Turing computer](#turing-computer) that runs assembler code.
 
 Use Turingo to create your own Turing machine and watch it being simulated!
 
-Check out the [docs](docs/turing-machine-101.md) for a quick revisit of
-the architecture of Turing machines!
+Use the browser application to [learn Turingo online](https://turingo.unorder.xyz/)!
 
 ## Outline
 

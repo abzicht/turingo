@@ -5,10 +5,22 @@ type: TURINGO DOCUMENTATION
 description: Grammar of the Turingo programming language.
 ---
 
-Turingo describes a named, multi-tape Turing machine. A program supplies tape
-initialization instructions and state transitions; the state named `main` is
-the required entry point. This reference describes the syntax accepted by the
-current parser and the behavior that gives each construct meaning.
+Turingo describes a named, multi-tape Turing machine.
+A program supplies tape initialization instructions and state transitions.
+This reference describes the syntax accepted by the Turingo parser and the
+behavior that gives each construct meaning.
+
+Before diving into the technical specification below, have a look at the
+following example code to get familiar with Turingo:
+```turingo
+/* Declare an unconditional transition from state main to state foo */
+main -> foo
+
+/* Transition to state bar, if tapeA has value "1" */
+foo tapeA:1 -> bar
+/* Transition back to foo, write "0" to tapeA and move the tape head to the right */
+bar -> foo tapeA:0:R
+```
 
 ## Notation
 
@@ -50,11 +62,12 @@ undef             = "undef", space, token ;
 
 The parser trims leading and trailing whitespace and ignores blank logical
 lines. Put one instruction on each logical line.
+A line that ends with a backslash (`\`) is joined to the following
+line, forming a _logical line_.
+This is useful for readable long transitions.
 
-A physical line that ends with a backslash (`\`) is joined to the following
-line, which is useful for readable long transitions.
 In the case of macros (`define`), using `\` allows macro bodies to define
-multiple logical-lines (see [Macros](#macros)).
+multiple logical lines (see [Macros](#macros)).
 
 ## Comments
 

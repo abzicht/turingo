@@ -54,10 +54,14 @@ files:
 
 ---
 
-Turingo is a programming language that describes and simulates [Turing
+__Turingo__ is a programming language that describes and simulates [Turing
 Machines](/documentation/turing-machine-101/).  
-_It's true: Thanks to Turingo's C-style macro support, creating Turing machines has never been
-easier!_
+
+__Features:__
+- Simple syntax for __multi-tape__ programming
+- Preprocessor with __C-style macro support__
+- __"include"__ statements for using libraries and for development in multiple files
+- Terminal program with __debugging__ capabilities (conditional breakpoints, etc.)
 
 The Turingo simulator is written in Go. It is available for the
 [terminal](https://github.com/abzicht/turingo) and in the browser.
@@ -72,3 +76,5 @@ The Turing Computer is a _Turingo library_ that runs human-readable assembler
 code within a Turing machine.
 Learn, [how to write your own
 assembler programs and run them in a Turing machine](/turing-computer/)!
+
+To get familiar with Turingo, try it out with the editor below!

@@ -82,7 +82,7 @@ gdb: $(target_dbg)
 $(webbuilddir)/$(compdir)/%.tm: $(compdir)/%.tm $(webbuilddir)/$(compdir)
 	cp $< $@
 
-$(webbuilddir)/LICENSE: $(license)
+$(webbuilddir)/LICENSE: $(license) $(webbuilddir)
 	cp $< $@
 
 $(wasmjs): $(dir $(wasmjs))

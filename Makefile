@@ -18,6 +18,7 @@ webname=turingo.wasm
 webdir=$(name)-web
 webstaticdir=$(webdir)/static
 webbuilddir=$(webstaticdir)/build
+cytoscapejs=$(webbuilddir)/cytoscape.min.js
 hugobuilddir=$(webdir)/public
 targetwasm=$(webbuilddir)/$(webname)
 targetweb=$(hugobuilddir)
@@ -85,13 +86,17 @@ $(webbuilddir)/$(compdir)/%.tm: $(compdir)/%.tm $(webbuilddir)/$(compdir)
 $(webbuilddir)/LICENSE: $(license) $(webbuilddir)
 	cp $< $@
 
+# Obtain js for graph rendering
+$(cytoscapejs): $(dir $(webbuilddir))
+	curl https://cdn.jsdelivr.net/npm/cytoscape@3.35.0/dist/cytoscape.min.js > $@
+
 $(wasmjs): $(dir $(wasmjs))
 	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $@
 
 $(targetwasm): $(webbuilddir)/LICENSE $(web_comp_files) $(go_files) $(wasm_files) $(wasmjs)
 	GOOS=js GOARCH=wasm go build -o $@ ./$(webdir)/wasm
 
-$(targetweb): $(targetwasm) $(web_files) $(web_comp_files)
+$(targetweb): $(targetwasm) $(cytoscapejs) $(web_files) $(web_comp_files)
 	hugo --source $(webdir)
 
 web: $(targetweb)

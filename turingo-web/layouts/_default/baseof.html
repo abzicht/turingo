@@ -14,20 +14,26 @@
         <h1>
           <a href="{{ site.BaseURL }}">Turin<span>go</span></a>
         </h1>
-        {{ if .IsHome }}
-        <p>A Turing Machine simulator that runs in your browser.</p>
-        {{ end }}
-        <a class="project-link" href="https://github.com/abzicht/turingo" target="_blank" rel="noopener noreferrer">
-          Turingo on GitHub <span aria-hidden="true">↗</span>
-        </a>
         <nav aria-label="Main navigation">
           <a href="{{ "editor/" | relURL }}">Editor</a>
           <a href="{{ "documentation/" | relURL }}">Turingo Docs</a>
           <a href="{{ "examples/" | relURL }}">Examples</a>
           <a href="{{ "turing-computer/" | relURL }}">Turing Computer</a>
         </nav>
+        {{ if .IsHome }}
+        <p>A Turing Machine simulator that runs in your browser.</p>
+        {{ end }}
+        <a class="project-link" href="https://github.com/abzicht/turingo" target="_blank" rel="noopener noreferrer">
+          Turingo on GitHub <span aria-hidden="true">↗</span>
+        </a>
       </header>
       {{ block "main" . }}{{ end }}
+      <footer>
+        <a class="gdpr-link" href="{{ .Site.Params.footer.gdpr_link }}">
+          GDPR / Impressum
+        </a>
+        <span class="footer__copy">{{ .Site.Params.footer.copyright }}</span>
+      </footer>
     </main>
     {{ block "scripts" . }}{{ end }}
   </body>

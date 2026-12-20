@@ -24,9 +24,15 @@ h1 { font-size: clamp(2.6rem, 7vw, 5rem); letter-spacing: -.06em; margin: .2rem 
 h1 span { color: #61d4b3; }
 h1 a { color: inherit; text-decoration: none; }
 header p:not(.eyebrow) { color: #aebbd0; font-size: 1.1rem; }
-.project-link { align-items: center; background: #61d4b3; border-radius: .55rem; color: #06150f; display: inline-flex; font-weight: 800; gap: .45rem; margin-top: .35rem; padding: .65rem .85rem; text-decoration: none; transition: background .15s ease, transform .15s ease; }
-.project-link:hover, .project-link:focus-visible { background: #8be8cf; color: #06150f; transform: translateY(-1px); }
-nav { display: flex; gap: 1rem; margin-top: 1rem; } nav a, .secondary-link { color: #61d4b3; font-weight: 700; }
+footer {margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #263653;}
+
+footer {display:flex;justify-content:space-between;align-items:center}
+
+.gdpr-link { align-items: center; font-weight: 700; color: #61d4b3;}
+
+.project-link { align-items: center; background: #61d4b3; border-radius: .55rem; color: #06150f; display: inline-flex; font-weight: 700; gap: .45rem; padding: .35rem .45rem; text-decoration: none; transition: background .15s ease, transform .15s ease; }
+.project-link:hover, .project-link:focus-visible { background: #8be8cf; color: #06150f; transform: translateY(-2px); }
+nav { display: flex; gap: 1rem; margin-top: 1rem; margin-bottom:1rem; } nav a, .secondary-link { color: #61d4b3; font-weight: 700; }
 label { display: block; font-weight: 650; }
 textarea, input, select { background: #141c31; border: 1px solid #2b3a59; border-radius: .5rem; color: inherit; font: .95rem ui-monospace, SFMono-Regular, Consolas, monospace; }
 textarea { display: block; width: 100%; height: 300px; margin-top: .5rem; padding: 1rem; line-height: 1.45; resize: vertical; }

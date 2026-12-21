@@ -1,13 +1,13 @@
 ---
 title: Fibonacci Sequence
 type: EXAMPLE PROGRAM
-description: Calculate the Fibonacci Sequence until infinity.
+description: Calculate the Fibonacci sequence to infinity.
 maxSteps: "46"
 input: ""
-entryFile: binary-count.tm
+entryFile: fibonacci.tm
 isReadonly: true
 filePaths:
-  binary-count.tm: static/programs/fibonacci.tm
+  fibonacci.tm: static/programs/fibonacci.tm
 ---
 
 This example calculates the Fibonacci sequence.

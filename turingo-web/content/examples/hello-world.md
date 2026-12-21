@@ -9,4 +9,5 @@ filePaths:
   main.tm: static/programs/hello-world.tm
 ---
 
-The editor below is preloaded with the program.
+A simple _Hello World_ program for Turingo.
+It appends two symbols to the output tape and then terminates.

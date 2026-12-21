@@ -16,5 +16,3 @@ files:
 ---
 
 Use input such as `1 0 1 1` to copy each symbol to the output tape.
-
-The editor below is preloaded with a main program and a separate file containing its copy rules.

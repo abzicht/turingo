@@ -31,10 +31,13 @@ window.turingoWasmReady = async () => {
 tmRunButton.addEventListener('click', runTuringMachine);
 tmStepButton.addEventListener('click', stepTuringMachine);
 tmResetButton.addEventListener('click', resetTuringMachine);
+tmStopButton.addEventListener('click', stopTuringMachine);
 program.addEventListener('keydown', (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') runTuringMachine();
 });
+clockSpeed.addEventListener('change', reportClockSpeed);
 
+reportClockSpeed();
 renderFiles();
 
 const go = new Go();

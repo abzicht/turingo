@@ -17,6 +17,7 @@
 {{ $entryFile := .entryFile | default "main.tm" }}
 {{ $input := .input | default "" }}
 {{ $maxSteps := .maxSteps | default "100000" }}
+{{ $speed := .speed | default "75" }}
 {{ $isReadonly := .isReadonly | default false }}
 {{ $includeDirs := .includeDirs | default (slice) }}
 <script id="initial-files" type="application/json" data-entry-file="{{ $entryFile }}" data-wasm-url="{{ "build/turingo.wasm" | relURL }}">{{ $files | jsonify | safeJS }}</script>
@@ -34,12 +35,22 @@
 	<textarea id="program" spellcheck="false" {{ if $isReadonly }}disabled{{ end }}></textarea>
 </section>
 <div class="controls">
-  <label>Entrypoint <select id="entry-file" aria-label="Entrypoint"></select></label>
-  <label>Input tape (append) <input id="input" value="{{ $input }}" aria-label="Input tape values"></label>
-	<label># Steps <input id="limit" type="number" min="1" value="{{ $maxSteps }}" aria-label="Step limit"></label>
+  <label>Entrypoint
+    <select id="entry-file" aria-label="Entrypoint"></select>
+  </label>
+  <label>Clock Speed <span id="clock-speed-report"></span>
+    <input id="clock-speed" type="range" min="1" max="100" value="{{ $speed }}">
+  </label>
+	<label># Steps
+    <input id="limit" type="number" min="1" value="{{ $maxSteps }}" aria-label="Step limit">
+  </label>
+  <label>Input tape (append)
+    <input id="input" value="{{ $input }}" aria-label="Input tape values">
+  </label>
   <div class="control-actions" role="group" aria-label="Simulation controls">
     <button id="tm-run" disabled>Loading WebAssembly…</button>
     <button id="tm-step" disabled>Step</button>
+    <button id="tm-stop" disabled>Stop</button>
     <button id="tm-reset" disabled>Reset</button>
   </div>
 </div>

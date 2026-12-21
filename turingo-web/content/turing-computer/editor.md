@@ -3,6 +3,7 @@ title: Turing Computer
 type: EDITOR
 description: Editor that includes the Turing Computer lib.
 input: ""
+speed: 84
 entryFile: example-xor.tm
 isReadonly: false
 includedirs: 

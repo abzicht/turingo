@@ -16,9 +16,13 @@
  */
 const input = document.querySelector('#input');
 const limit = document.querySelector('#limit');
+const clockSpeed = document.querySelector('#clock-speed');
+const clockSpeedReport = document.querySelector('#clock-speed-report');
+let clockTimer;
 const tmRunButton = document.querySelector('#tm-run');
 const tmStepButton = document.querySelector('#tm-step');
 const tmResetButton = document.querySelector('#tm-reset');
+const tmStopButton = document.querySelector('#tm-stop');
 const tmMachineStats = document.querySelector('#machine-stats');
 const tmStepCounter = document.querySelector('#step-counter');
 const currentState = document.querySelector('#current-state');
@@ -53,6 +57,7 @@ function render(result) {
     case S_TM_TERMINATED:
       tmRunButton.disabled = true;
       tmStepButton.disabled = true;
+      tmStopButton.disabled  = true;
       break;
   }
   const detail = result.error ? ` — ${result.error}` : '';
@@ -69,17 +74,39 @@ function render(result) {
       const cells = tape.cells.map((value, offset) => {
         const index = tape.start + offset;
         const head = index === tape.head ? ' head' : '';
-        return `<span class="cell${head}" title="cell ${index}">${escapeHTML(value)}</span>`;
+        const empty = value === '#' ? ' empty' : '';
+        return `<span class="cell${head}${empty}" title="cell ${index}">${escapeHTML(value)}</span>`;
       }).join('');
-      return `<article class="tape"><h3>${escapeHTML(tape.name)}</h3><div class="cells">${cells}</div><small>head: ${tape.head}</small></article>`;
+      return `<article class="tape"><h3>${escapeHTML(tape.name)}</h3><div class="cells">${cells}</div><small>Head: ${tape.head}</small></article>`;
     }).join('');
     if (namespaceTapes.length === 1) return tapeCards;
     return `<section class="tape-namespace" aria-labelledby="tape-namespace-${escapeHTML(namespace)}"><h2 id="tape-namespace-${escapeHTML(namespace)}">${escapeHTML(namespace)}</h2><div class="tape-namespace-list">${tapeCards}</div></section>`;
   }).join('');
 }
 
+function reportClockSpeed() {
+  let interval = clockIntervalFloat();
+  let hertz_str;
+  if(interval !== 0) {
+    let hertz = (1000/interval).toFixed(2);
+    hertz_str = hertz + " Hz";
+  } else {
+    hertz_str = '∞';
+  }
+  clockSpeedReport.textContent = '(' + hertz_str + ')';
+}
+
+function clockIntervalFloat() {
+  return (clockSpeed.max - clockSpeed.value)**1.6;
+}
+function clockInterval() {
+  return Math.round(clockIntervalFloat());
+}
+
 async function resetTuringMachine() {
+  stopTuringMachine();
   tmResetButton.disabled = true;
+  tmStopButton.disabled  = true;
   tmRunButton.disabled  = false;
   tmStepButton.disabled = false;
   tmRunButton.textContent = 'Run';
@@ -91,8 +118,38 @@ async function stepTuringMachine() {
   render(await runTuringMachineSub(Number(1)));
 }
 
+function stopTuringMachine() {
+  if(clockTimer) {
+    clearInterval(clockTimer);
+    tmStopButton.disabled = true;
+    tmRunButton.disabled  = false;
+    tmStepButton.disabled = false;
+  }
+  clockTimer = undefined;
+}
+
 async function runTuringMachine() {
-  render(await runTuringMachineSub(Number(limit.value)));
+  tmStopButton.disabled = false;
+  tmStepButton.disabled = true;
+  tmRunButton.disabled = true;
+  if(clockSpeed.value === clockSpeed.max) {
+    // At max speed, we don't register intervals
+    return render(await runTuringMachineSub(Number(limit.value)));
+  } else {
+    if(clockTimer) {
+      // already registered, cannot register twice.
+      return;
+    }
+    let i = 0;
+    clockTimer = setInterval(async () => {
+      if(limit.value && i >= limit.value) {
+        stopTuringMachine();
+        return;
+      }
+      render(await runTuringMachineSub(Number(1)));
+      i++;
+    }, clockInterval());
+  }
 }
 
 async function runTuringMachineSub(numSteps) {

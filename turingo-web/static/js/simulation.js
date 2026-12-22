@@ -38,15 +38,11 @@ const S_STEP_LIMIT       = "step-limit";
 const S_TM_TERMINATED    = "terminated";
 const S_TM_ILLEGAL_STATE = "illegal-state";
 
-let stepCount = 0;
-
 function render(result) {
-  const isError = S_ERROR == result.status;
-  if (!isError) {
-    stepCount = result.steps;
-    tmStepCounter.innerHTML = stepCount;
+  if (result.status !== S_ERROR) {
+    tmStepCounter.innerHTML = result.steps;
     if(result.transition) {
-      currentTransition.textContent = (currentState.textContent || "main") + ' ' + result.transition;
+      currentTransition.textContent = (currentState.textContent || "") + ' ' + result.transition;
     } else {
       currentTransition.textContent = '—';
     }
@@ -54,15 +50,20 @@ function render(result) {
     tmMachineStats.classList.remove("hidden");
   }
   switch(result.status) {
+    case S_ERROR:
+      break;
     case S_TM_TERMINATED:
       tmRunButton.disabled = true;
       tmStepButton.disabled = true;
       tmStopButton.disabled  = true;
       break;
+    case S_STEP_LIMIT:
+      stopTuringMachine();
+      break;
   }
-  const detail = result.error ? ` — ${result.error}` : '';
-  message.textContent = `${result.status.replace('-', ' ')}${detail}`;
-  message.dataset.status = result.status;
+  const detail = result.error ? `${result.error}` : '';
+  message.textContent = `${detail}`;
+  message.dataset.status = result.status || '';
   const tapeNamespaces = new Map();
   for (const tape of result.tapes || []) {
     const namespace = tape.namespace || tape.name;
@@ -84,6 +85,7 @@ function render(result) {
   }).join('');
 }
 
+// Write clock speed in Hertz to slider label
 function reportClockSpeed() {
   let interval = clockIntervalFloat();
   let hertz_str;
@@ -96,45 +98,41 @@ function reportClockSpeed() {
   clockSpeedReport.textContent = '(' + hertz_str + ')';
 }
 
+// Calculate clock interval (ms) as float
 function clockIntervalFloat() {
   return (clockSpeed.max - clockSpeed.value)**1.6;
 }
+
+// Calculate clock interval (ms) as integer
 function clockInterval() {
   return Math.round(clockIntervalFloat());
 }
 
-async function resetTuringMachine() {
-  stopTuringMachine();
-  tmResetButton.disabled = true;
-  tmStopButton.disabled  = true;
+function stopTuringMachine() {
+  if(clockTimer) {
+    clearInterval(clockTimer);
+    message.dataset.status = '';
+    message.textContent = 'Paused Turing machine';
+  }
+  clockTimer = undefined;
+  tmStopButton.disabled = true;
   tmRunButton.disabled  = false;
   tmStepButton.disabled = false;
-  tmRunButton.textContent = 'Run';
-  renderGraph(null);
-  render({"status":"reset", "steps":0});
 }
 
 async function stepTuringMachine() {
   render(await runTuringMachineSub(Number(1)));
 }
 
-function stopTuringMachine() {
-  if(clockTimer) {
-    clearInterval(clockTimer);
-    tmStopButton.disabled = true;
-    tmRunButton.disabled  = false;
-    tmStepButton.disabled = false;
-  }
-  clockTimer = undefined;
-}
-
 async function runTuringMachine() {
+  // Show Stop button
   tmStopButton.disabled = false;
-  tmStepButton.disabled = true;
-  tmRunButton.disabled = true;
+  // Disable Run / Step button
+  tmRunButton.disabled = tmStepButton.disabled = true;
   if(clockSpeed.value === clockSpeed.max) {
     // At max speed, we don't register intervals
-    return render(await runTuringMachineSub(Number(limit.value)));
+    render(await runTuringMachineSub(Number(limit.value)));
+    return;
   } else {
     if(clockTimer) {
       // already registered, cannot register twice.
@@ -142,33 +140,28 @@ async function runTuringMachine() {
     }
     let i = 0;
     clockTimer = setInterval(async () => {
-      if(limit.value && i >= limit.value) {
+      if (limit.value && i >= Number(limit.value)) {
         stopTuringMachine();
         return;
       }
-      render(await runTuringMachineSub(Number(1)));
       i++;
+      render(await runTuringMachineSub(Number(1)));
     }, clockInterval());
   }
 }
 
 async function runTuringMachineSub(numSteps) {
+  message.textContent = '';
   try {
-    if (stepCount === 0) {
-      const compileResult = await compileTuringMachine();
-      renderGraph(compileResult.graphresult);
-      if (S_ERROR == compileResult.status) {
-        render(compileResult);
-        return;
-      }
-    }
     const result = JSON.parse(await window.turingoRun(entryFile.value, input.value, numSteps));
     updateGraphActivity(result.graphresult, result.state);
-    if (result.status !== "error") tmRunButton.textContent = 'Continue';
+    if (result.status !== S_ERROR) {
+      tmRunButton.textContent = 'Continue';
+    }
     input.value = "";
     return result;
   } catch (error) {
-    return { status: 'error', error: error.message };
+    return { status: S_ERROR, error: error.message };
   }
 }
 
@@ -176,4 +169,20 @@ async function compileTuringMachine() {
   saveActiveFile();
   tmResetButton.disabled = false;
   return JSON.parse(window.turingoCompile(Object.fromEntries(files), entryFile.value, includeDirs));
+}
+
+async function resetTuringMachine() {
+  stopTuringMachine();
+  let result;
+  try {
+    result = await compileTuringMachine();
+    renderGraph(result.graphresult);
+  } catch (error) {
+    result = { status: S_ERROR, error: error.message };
+  }
+  tmStopButton.disabled  = true;
+  // Disable Run / Step button in case of an error
+  tmStepButton.disabled = tmRunButton.disabled = result.status === S_ERROR;
+  tmRunButton.textContent = 'Run';
+  render(result);
 }

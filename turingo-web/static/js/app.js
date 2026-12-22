@@ -25,6 +25,7 @@ window.turingoWasmReady = async () => {
     message.dataset.status = 'error';
   } else {
     message.textContent = 'Simulation ready.';
+    message.dataset.status = '';
   }
 };
 

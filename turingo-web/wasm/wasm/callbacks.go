@@ -98,6 +98,7 @@ func compile(files js.Value, mainFile string, includeDirs []string) (out result)
 		GraphResult: graphResult{
 			Graph: NewProgramGraph(program),
 		},
+		Error: "Compiled Turing machine",
 	}
 }
 
@@ -130,6 +131,7 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 		if terminated {
 			return result{
 				Status: S_TM_TERMINATED,
+				Error:  "Turing machine terminated",
 				Steps:  machine.StepCounter,
 				State:  string(machine.GetState().ID()),
 				Tapes:  TapeSnapshotCreate(machine),
@@ -152,11 +154,13 @@ func run(machineName TuringMachineID, input string, maxSteps uint64) (out result
 		}
 	}
 	stepErrorMsg := "Step limit reached."
+	status := S_STEP_LIMIT
 	if 1 == maxSteps {
-		stepErrorMsg = "Performed one step."
+		status = S_SUCCESS
+		stepErrorMsg = ""
 	}
 	return result{
-		Status:     S_STEP_LIMIT,
+		Status:     status,
 		Transition: transition_string,
 		Steps:      machine.StepCounter,
 		State:      string(machine.GetState().ID()),

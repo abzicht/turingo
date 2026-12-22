@@ -54,7 +54,8 @@ button.secondary { background: #263653; color: #e7edf9; padding: .5rem .75rem; w
 button:disabled { cursor: wait; opacity: .65; }
 .message { min-height: 1.5em; color: #aebbd0; white-space: pre-wrap; }
 .machine-stats { display: flex; flex-wrap: wrap; gap: .65rem; margin: .75rem 0 1rem; }.machine-stat { align-items: baseline; background: #111a2e; border: 1px solid #263653; border-radius: .5rem; display: inline-flex; gap: .5rem; padding: .45rem .7rem; }.machine-stat-label { color: #aebbd0; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }.machine-stat-value { color: #61d4b3; font: 700 .95rem ui-monospace, SFMono-Regular, Consolas, monospace; }
-.message[data-status="terminated"] { color: #61d4b3; }.message[data-status="error"], .message[data-status="illegal-state"] { color: #ff8b9a; }
+.message[data-status="success"], .message[data-status="terminated"] { color: #61d4b3; }
+.message[data-status="error"], .message[data-status="illegal-state"] { color: #ff8b9a; }
 .simulation-visuals { align-items: start; display: grid; gap: 1rem; grid-template-columns: minmax(220px, .7fr) minmax(0, 1.8fr); margin: 1.25rem 0; }
 .tapes { display: grid; gap: .6rem; grid-template-columns: 1fr; min-width: 0; }
 .tape-namespace { background: #0e1629; border: 1px solid #263653; border-radius: .6rem; min-width: 0; padding: .5rem; }.tape-namespace > h2 { color: #61d4b3; font-size: .75rem; letter-spacing: .08em; margin: 0 0 .4rem; overflow-wrap: anywhere; text-transform: uppercase; }.tape-namespace-list { display: grid; gap: .4rem; }
